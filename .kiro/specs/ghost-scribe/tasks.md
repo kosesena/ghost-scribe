@@ -34,25 +34,25 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 ## Phase 2: Safety core (rules and checks)
 
-- [ ] 2.1 Drug dictionary: canonical generics, brand names, spoken variants, class membership; `normalise()`.
+- [x] 2.1 Drug dictionary: canonical generics, brand names, spoken variants, class membership; `normalise()`.
   _Requirements: 6.12_
-- [ ] 2.2 **[PBT]** `normalise` is idempotent and case-insensitive.
+- [x] 2.2 **[PBT]** `normalise` is idempotent and case-insensitive.
   _Requirements: 6.12_
-- [ ] 2.3 Rule table with the 20 rules from design section 8, each with a `source` that is a public
+- [x] 2.3 Rule table with the 20 rules from design section 8, each with a `source` that is a public
   reference (FDA label or standard interaction reference) and risk text; allergy classes (penicillins,
   sulfonamides, NSAIDs). No clinician review.
   _Requirements: 6.1, 6.15_
-- [ ] 2.4 `validateRules()`: no duplicates, no unknown drugs, no empty classes, source present at load.
+- [x] 2.4 `validateRules()`: no duplicates, no unknown drugs, no empty classes, source present at load.
   _Requirements: 6.15, 6.16_
-- [ ] 2.5 **[PBT]** Validator accepts exactly the well-formed generated tables.
+- [x] 2.5 **[PBT]** Validator accepts exactly the well-formed generated tables.
   _Requirements: 6.16_
-- [ ] 2.6 `checkMedications(meds, allergies)`: pairs, classes, allergies, stable sort, no LLM input.
+- [x] 2.6 `checkMedications(meds, allergies)`: pairs, classes, allergies, stable sort, no LLM input.
   _Requirements: 6.2, 6.3, 6.6, 6.7, 6.8, 6.13, 6.14_
-- [ ] 2.7 **[PBT]** Determinism, symmetry, order independence.
+- [x] 2.7 **[PBT]** Determinism, symmetry, order independence.
   _Requirements: 6.3, 6.4, 6.5_
-- [ ] 2.8 **[PBT]** Completeness and precision against a naive reference for pairs and for allergy classes.
+- [x] 2.8 **[PBT]** Completeness and precision against a naive reference for pairs and for allergy classes.
   _Requirements: 6.6, 6.7_
-- [ ] 2.9 Example tests for each of the 20 rules and each allergy class (one test per rule).
+- [x] 2.9 Example tests for each of the 20 rules and each allergy class (one test per rule).
   _Requirements: 6.1, 6.8_
 
 ## Phase 3: Chart core

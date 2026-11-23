@@ -38,3 +38,17 @@ new task 7.4a for `updateKeyTerms` with a fake-server test, turned the UI tasks 
 removed every "see open question" note. It also told us, unprompted, that `docs/` showed as modified but it
 had not touched it, and that it kept `data/demos/` instead of the `demo/scripts/` folder our decision text
 named, because that folder does not exist (`.kiro/log-2-decisions.txt`).
+
+**23 Nov: phases 0 to 2 built by the agent, one run each.** Prompts `.kiro/prompt-3-phase0.txt`,
+`prompt-4-phase1.txt`, `prompt-5-phase2.txt`; we ran the tests and read the diff after every phase before
+starting the next. Phase 0: React + Vite project and `scripts/check-pbt.ts`, which fails while any **[PBT]**
+criterion has no property test citing it (it listed all 24 at first, as intended). When a long shell
+command was blocked by a sandbox rule, the agent said so in its steering note, did not try to get around
+it, and switched to small commands. Phase 1: zod schemas, four invented patients (the demo patient is on
+warfarin and allergic to penicillin), a loader whose errors name file and field, and tests that every
+record is synthetic and that no key-like string is in the repo. Phase 2, the safety core: a 67-drug
+dictionary, the 20 rules, `checkMedications` with no LLM input, property tests (determinism, symmetry,
+order independence, completeness against a naive reference) and one example test per rule: 106 tests
+green. The agent flagged what it was unsure of instead of hiding it: FDA label sections written from
+memory for R14, R16, R18, R20 (to check by hand), aspirin kept out of the NSAID interaction class, and an
+allergy to one penicillin warning on the whole class.
