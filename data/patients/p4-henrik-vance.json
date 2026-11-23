@@ -1,0 +1,26 @@
+{
+  "synthetic": true,
+  "id": "p4-henrik-vance",
+  "fullName": "Henrik Vance",
+  "age": 29,
+  "conditions": [
+    "Seasonal allergies"
+  ],
+  "medications": [
+    {
+      "name": "loratadine",
+      "dose": "10 mg daily"
+    }
+  ],
+  "allergies": [],
+  "pastNotes": [
+    {
+      "date": "2026-02-18",
+      "text": "Annual physical. No concerns."
+    },
+    {
+      "date": "2026-07-09",
+      "text": "Sprained ankle, resolved with rest."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "synthetic": true,
+  "id": "p3-priya-nandakumar",
+  "fullName": "Priya Nandakumar",
+  "age": 34,
+  "conditions": [
+    "Depression",
+    "Migraine"
+  ],
+  "medications": [
+    {
+      "name": "sertraline",
+      "dose": "50 mg daily"
+    }
+  ],
+  "allergies": [],
+  "pastNotes": [
+    {
+      "date": "2026-04-02",
+      "text": "Mood review. Reports steady improvement on current dose."
+    },
+    {
+      "date": "2026-09-30",
+      "text": "Migraine check. Two episodes this month, managed at home."
+    }
+  ]
+}

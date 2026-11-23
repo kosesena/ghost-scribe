@@ -1,0 +1,36 @@
+{
+  "synthetic": true,
+  "id": "p1-maria-lindqvist",
+  "fullName": "Maria Lindqvist",
+  "age": 67,
+  "conditions": [
+    "Atrial fibrillation",
+    "Hypertension"
+  ],
+  "medications": [
+    {
+      "name": "warfarin",
+      "dose": "5 mg daily"
+    },
+    {
+      "name": "lisinopril",
+      "dose": "10 mg daily"
+    }
+  ],
+  "allergies": [
+    {
+      "substance": "penicillin",
+      "reaction": "rash"
+    }
+  ],
+  "pastNotes": [
+    {
+      "date": "2026-05-12",
+      "text": "Routine INR check. INR 2.4, within target. Continue current dose."
+    },
+    {
+      "date": "2026-08-03",
+      "text": "Blood pressure review. BP 132/80. No complaints."
+    }
+  ]
+}

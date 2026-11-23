@@ -19,17 +19,17 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 ## Phase 1: Schemas and data
 
-- [ ] 1.1 Write zod schemas and types: `Turn`, `Evidence`, `Chart`, `ChartPatch`, `PatientRecord`,
+- [x] 1.1 Write zod schemas and types: `Turn`, `Evidence`, `Chart`, `ChartPatch`, `PatientRecord`,
   `Warning`, `Visit`, `Note`.
   _Requirements: 3.1, 4.1, 4.6, 7.5_
-- [ ] 1.2 Write the 4 synthetic patient JSON files (age, conditions, medications, allergies, two past
+- [x] 1.2 Write the 4 synthetic patient JSON files (age, conditions, medications, allergies, two past
   notes, `synthetic: true`). Include one patient on warfarin, one penicillin-allergic, one on an SSRI, one
   with no interactions.
   _Requirements: 3.1, 9.12_
-- [ ] 1.3 Record loader with schema validation and clear errors naming file and field; test with a broken
+- [x] 1.3 Record loader with schema validation and clear errors naming file and field; test with a broken
   file.
   _Requirements: 3.2, 3.10_
-- [ ] 1.4 Test that every record has `synthetic: true` and that the repo has no key-like strings.
+- [x] 1.4 Test that every record has `synthetic: true` and that the repo has no key-like strings.
   _Requirements: 9.12, 9.13_
 
 ## Phase 2: Safety core (rules and checks)

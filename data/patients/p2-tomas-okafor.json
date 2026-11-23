@@ -1,0 +1,35 @@
+{
+  "synthetic": true,
+  "id": "p2-tomas-okafor",
+  "fullName": "Tomas Okafor",
+  "age": 45,
+  "conditions": [
+    "Asthma"
+  ],
+  "medications": [
+    {
+      "name": "albuterol",
+      "dose": "90 mcg inhaler as needed"
+    }
+  ],
+  "allergies": [
+    {
+      "substance": "penicillin",
+      "reaction": "hives"
+    },
+    {
+      "substance": "sulfonamides",
+      "reaction": "rash"
+    }
+  ],
+  "pastNotes": [
+    {
+      "date": "2026-03-20",
+      "text": "Asthma follow-up. Wheeze mild. Inhaler technique reviewed."
+    },
+    {
+      "date": "2026-09-14",
+      "text": "Seasonal cough. Lungs clear."
+    }
+  ]
+}
