@@ -20,7 +20,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #E9EBE6; color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
   #css, #gl { position: fixed; inset: 0; }
-  #gl { pointer-events: none; }
+  #gl { z-index: 1; } #css { z-index: 2; }
   button { font: inherit; cursor: pointer; }
 
   /* HUD */
@@ -34,7 +34,7 @@
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); animation: pulse 1.8s infinite; }
   .dot.off { background: #B9C0BC; animation: none; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(14,107,99,.45); } 70% { box-shadow: 0 0 0 7px rgba(14,107,99,0); } 100% { box-shadow: 0 0 0 0 rgba(14,107,99,0); } }
-  .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 500; }
+  .btn { border: 1px solid rgba(0,0,0,.08); background: rgba(255,255,255,.75); color: var(--ink); padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 500; }
   .btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
   .btn.quiet { border-color: transparent; background: transparent; color: var(--ink-2); }
   .btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
@@ -44,7 +44,7 @@
   .switch button[aria-pressed="true"] { background: #fff; color: var(--ink); }
 
   /* in-room panels (CSS3D). Sizes in px; the script maps them to metres. */
-  .screen { background: #FBFCFA; border-radius: 6px; padding: 26px 30px; overflow: hidden; }
+  .screen { background: linear-gradient(135deg, rgba(255,255,255,.62), rgba(255,255,255,.34)); border: 1.5px solid rgba(255,255,255,.85); border-radius: 22px; padding: 26px 30px; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 24px 60px rgba(30,50,50,.16); }
   .screen h2 { margin: 0 0 12px; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; display: flex; justify-content: space-between; }
   .screen h2 span { text-transform: none; letter-spacing: 0; font-weight: 400; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
@@ -66,26 +66,26 @@
   .record .syn { display: inline-block; margin: 6px 0 10px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); border: 1px dashed #C9CEC8; border-radius: 4px; padding: 1px 6px; }
   .kv { display: flex; justify-content: space-between; padding: 4px 0; font-size: 20px; } .kv span:last-child { color: var(--ink-2); }
   .kv.risk span:first-child { color: var(--red); font-weight: 600; }
-  .allergy { background: var(--amber-soft); border-radius: 8px; padding: 6px 10px; font-size: 20px; } .allergy b { color: var(--amber); }
+  .allergy { background: rgba(253,236,200,.6); border-radius: 8px; padding: 6px 10px; font-size: 20px; } .allergy b { color: var(--amber); }
   .idle-screen { display: grid; place-items: center; text-align: center; height: 100%; }
   .idle-screen h1 { margin: 10px 0 6px; font-size: 40px; letter-spacing: -0.02em; }
   .idle-screen p { margin: 0; color: var(--ink-2); font-size: 20px; }
 
-  .warning { display: flex; align-items: center; gap: 18px; padding: 20px 24px; background: var(--red-soft); border: 1px solid var(--red-line); border-left: 6px solid var(--red); border-radius: 8px; box-shadow: 0 0 0 10px rgba(180,35,24,.10), 0 20px 50px rgba(180,35,24,.25); }
+  .warning { display: flex; align-items: center; gap: 18px; padding: 20px 24px; background: linear-gradient(135deg, rgba(255,236,233,.72), rgba(255,255,255,.38)); border: 1.5px solid rgba(255,255,255,.85); border-left: 6px solid var(--red); border-radius: 20px; box-shadow: 0 0 0 10px rgba(180,35,24,.10), 0 20px 50px rgba(180,35,24,.25); }
   .warning .icon { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 24px; }
   .warning .sev { font-size: 13px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--red); }
   .warning .what { font-size: 24px; font-weight: 600; }
   .warning .why { color: var(--ink-2); font-size: 16px; }
   .warning .src { font-family: var(--mono); font-size: 12px; color: var(--ink-3); margin-top: 4px; }
 
-  .bubble { background: #fff; border-radius: 14px; padding: 12px 16px; font-size: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.10); position: relative; }
+  .bubble { background: linear-gradient(135deg, rgba(255,255,255,.7), rgba(255,255,255,.4)); border: 1.5px solid rgba(255,255,255,.9); border-radius: 18px; padding: 12px 16px; font-size: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.10); position: relative; }
   .bubble .who { display: block; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 2px; }
   .bubble.doc .who { color: var(--teal); } .bubble.pat .who { color: var(--ink-2); }
   .bubble.live { color: var(--ink-2); }
   .caret { display: inline-block; width: 2px; height: 1em; background: var(--ink-3); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
 
-  .paper { background: #FFFEFB; border-radius: 4px; padding: 30px 38px; box-shadow: 0 30px 60px rgba(0,0,0,.18); }
+  .paper { background: linear-gradient(160deg, rgba(255,255,255,.72), rgba(255,255,255,.45)); border: 1.5px solid rgba(255,255,255,.9); border-radius: 22px; padding: 30px 38px; box-shadow: 0 30px 60px rgba(0,0,0,.18); }
   .paper h3 { margin: 16px 0 6px; font-size: 14px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--teal); }
   .paper h3:first-child { margin-top: 0; }
   .paper .st { display: flex; gap: 12px; font-size: 17px; padding: 2px 0; } .paper .st p { margin: 0; flex: 1; }
@@ -255,10 +255,33 @@ at(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.1, 24), mat(0x0E6B63
 const pot = at(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.14, 24), mat(0xE7DCCB)), 0.82, 0.86, -0.72); pot.castShadow = true;
 for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), mat(0x5E8C6A, 0.8)); l.scale.set(0.6, 1.4, 0.6); l.position.set(0.82 + Math.sin(i * 0.9) * 0.06, 1.0 + (i % 3) * 0.03, -0.72 + Math.cos(i * 0.9) * 0.06); l.rotation.z = Math.sin(i) * 0.5; l.castShadow = true; scene.add(l); }
 
-// exam couch on the right, a tall plant at the back left
-at(box(0.8, 0.5, 2.0, mat(0xD7DCD8), 0.04), 4.3, 0.45, -1.4);
-at(box(0.78, 0.12, 1.96, mat(0x9CC7BF, 0.7), 0.05), 4.3, 0.76, -1.4);
-at(box(0.7, 0.1, 0.45, mat(0x9CC7BF, 0.7), 0.04), 4.3, 0.88, -2.15).rotation.x = -0.35;
+// exam corner on the right: couch along the back wall, curtain, wall BP monitor, lamp, stool
+const exam = new THREE.Group(); scene.add(exam); exam.position.set(3.75, 0, -2.45);
+const put = (m, x, y, z) => { m.position.set(x, y, z); exam.add(m); return m; };
+put(box(2.0, 0.55, 0.75, mat(0xDCE1DD), 0.05), 0, 0.42, 0);
+put(box(1.96, 0.12, 0.72, mat(0x9CC7BF, 0.7), 0.05), 0, 0.76, 0);
+put(box(0.55, 0.1, 0.68, mat(0x9CC7BF, 0.7), 0.04), -0.8, 0.9, 0).rotation.z = -0.35;
+put(box(1.6, 0.01, 0.6, mat(0xF7F7F2, 0.9), 0.005), 0.2, 0.83, 0); // paper roll on the couch
+put(box(0.5, 0.18, 0.4, mat(0xCBD1CD), 0.03), 1.25, 0.09, 0.15); // step
+const stool = put(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 32), mat(0x3F4A4D, 0.7)), 0.4, 0.55, 1.0); stool.castShadow = true;
+put(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 12), steel), 0.4, 0.27, 1.0);
+put(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 24), steel), 0.4, 0.02, 1.0);
+// wall BP monitor and glove box
+put(box(0.34, 0.24, 0.08, mat(0xF4F5F2, 0.5), 0.03), -0.45, 1.6, -0.32);
+put(box(0.24, 0.12, 0.01, new THREE.MeshBasicMaterial({ color: 0x0E6B63 }), 0.005), -0.45, 1.63, -0.275);
+put(box(0.3, 0.14, 0.12, mat(0x9DB7D5, 0.6), 0.02), 0.2, 1.45, -0.32);
+// exam lamp on an arm
+put(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 12), steel), 1.15, 0.75, -0.15);
+const arm = put(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.6, 12), steel), 0.95, 1.55, -0.1); arm.rotation.z = Math.PI / 2.6;
+const shade = put(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.14, 32, 1, true), mat(0xFFFFFF, 0.4, { side: THREE.DoubleSide })), 0.7, 1.42, -0.05);
+const bulb = put(new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshBasicMaterial({ color: 0xFFF4D6 })), 0.7, 1.37, -0.05);
+// curtain on a ceiling rail, half drawn
+put(box(2.1, 0.04, 0.04, steel, 0.01), 0.4, 2.6, 0.95);
+const curtainM = new THREE.MeshStandardMaterial({ color: 0xBFDCD6, roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
+const cg = new THREE.PlaneGeometry(0.55, 2.45, 30, 1); const cp = cg.attributes.position;
+for (let i = 0; i < cp.count; i++) cp.setZ(i, Math.sin(cp.getX(i) * 40) * 0.05);
+cg.computeVertexNormals();
+const curtain = put(new THREE.Mesh(cg, curtainM), 1.2, 1.35, 0.95); curtain.castShadow = true;
 const bigPot = at(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.6, 32), mat(0xE7DCCB)), -4.4, 0.3, -2.6); bigPot.castShadow = true;
 for (let i = 0; i < 14; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), mat(0x5E8C6A, 0.8)); l.scale.set(0.5, 1.6, 0.5); l.position.set(-4.4 + Math.sin(i * 2.3) * 0.25, 1.0 + (i % 4) * 0.25, -2.6 + Math.cos(i * 2.3) * 0.2); l.rotation.set(Math.cos(i) * 0.6, i, Math.sin(i * 1.7) * 0.6); l.castShadow = true; scene.add(l); }
 
@@ -304,22 +327,22 @@ const ringPat = ring(0x0E6B63); ringPat.position.x = 1.35; ringPat.position.z = 
 const ringWarn = ring(0xB42318); ringWarn.position.set(0, 0.795, -0.4); ringWarn.scale.setScalar(1.6);
 
 // HTML panels in the room. A transparent "hole" mesh at each panel lets people stand in front of it.
-const hole = new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, transparent: true, blending: THREE.NoBlending, side: THREE.DoubleSide });
+const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, roughness: 0.38, thickness: 0.08, ior: 1.45, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.2 });
 const panels = {};
 function place(id, wpx, hpx, worldW, pos, rot = [0, 0, 0], face = false) {
   const el = document.getElementById(id);
   el.style.width = wpx + "px"; if (hpx) el.style.height = hpx + "px";
   const s = worldW / wpx;
   const o = new CSS3DObject(el); o.scale.setScalar(s); o.position.set(...pos); o.rotation.set(...rot); cssScene.add(o);
-  const h = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), hole); h.position.copy(o.position); h.rotation.copy(o.rotation); scene.add(h);
+  const h = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), glass); h.position.copy(o.position); h.rotation.copy(o.rotation); h.translateZ(-0.03); scene.add(h);
   panels[id] = { o, h, el, s, face };
   return panels[id];
 }
 // wall screens: dark bezel in WebGL, HTML inside
-const bezel = (w, h, x, y) => at(box(w + 0.12, h + 0.12, 0.06, mat(0x23292B, 0.4), 0.03), x, y, -3.16);
-bezel(3.6, 1.8, -0.7, 2.4); bezel(1.6, 1.8, 2.15, 2.4);
-place("p-screen", 1060, 530, 3.6, [-0.7, 2.4, -3.12]);
-place("p-record", 470, 530, 1.6, [2.15, 2.4, -3.12]);
+// small steel stand-offs hold the wall glass
+for (const [x, y] of [[-2.4, 3.2], [1.0, 3.2], [-2.4, 1.6], [1.0, 1.6], [1.45, 3.2], [2.85, 3.2], [1.45, 1.6], [2.85, 1.6]]) at(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.12, 16), steel), x, y, -3.14).rotation.x = Math.PI / 2;
+place("p-screen", 1060, 530, 3.6, [-0.7, 2.45, -3.05]);
+place("p-record", 470, 530, 1.6, [2.15, 2.45, -3.05]);
 place("p-warning", 700, 0, 1.75, [0, 1.38, -0.35], [0, 0, 0], true);
 place("p-bubble-doc", 330, 0, 0.95, [-1.8, 1.82, -0.4], [0, 0, 0], true);
 place("p-bubble-pat", 360, 0, 1.0, [1.8, 1.82, -0.4], [0, 0, 0], true);
@@ -327,8 +350,8 @@ place("p-note", 640, 0, 1.0, [0, 1.42, 0.35], [-0.18, 0, 0]);
 
 // states: what is visible and where the camera sits
 const shots = {
-  idle: { pos: [0.2, 1.9, 4.6], look: [0.2, 1.75, -2.5] },
-  live: { pos: [0.2, 1.95, 3.7], look: [0.2, 1.85, -2.5] },
+  idle: { pos: [0.9, 1.95, 5.0], look: [0.8, 1.7, -2.5] },
+  live: { pos: [0.9, 2.0, 4.1], look: [0.7, 1.8, -2.5] },
   note: { pos: [0, 1.75, 2.75], look: [0, 1.38, 0.2] },
 };
 const showIn = { "p-warning": ["live"], "p-bubble-doc": ["live"], "p-bubble-pat": ["live"], "p-note": ["note"], "p-screen": ["idle", "live", "note"], "p-record": ["idle", "live", "note"] };
@@ -348,7 +371,7 @@ const first = location.hash.slice(1);
 setState(shots[first] ? first : "live");
 camPos.copy(tPos); camLook.copy(tLook);
 
-function sizeHoles() { for (const p of Object.values(panels)) { if (!p.o.visible) continue; p.h.scale.set(p.el.offsetWidth * p.s, p.el.offsetHeight * p.s, 1); } }
+function sizeHoles() { for (const p of Object.values(panels)) { if (!p.o.visible) continue; p.h.scale.set(p.el.offsetWidth * p.s, p.el.offsetHeight * p.s, 0.04); } }
 addEventListener("resize", () => { camera.aspect = W() / H(); camera.updateProjectionMatrix(); gl.setSize(W(), H()); css.setSize(W(), H()); });
 // gentle parallax with the mouse, no movement on its own
 const mouse = new THREE.Vector2();
@@ -359,7 +382,7 @@ function frame() {
   camPos.lerp(tPos, 0.06); camLook.lerp(tLook, 0.06);
   camera.position.set(camPos.x + mouse.x * 0.35, camPos.y - mouse.y * 0.15, camPos.z);
   camera.lookAt(camLook);
-  for (const p of Object.values(panels)) if (p.face) { p.o.quaternion.copy(camera.quaternion); p.h.quaternion.copy(camera.quaternion); }
+  for (const p of Object.values(panels)) if (p.face) { p.o.quaternion.copy(camera.quaternion); p.h.quaternion.copy(camera.quaternion); p.h.position.copy(p.o.position); p.h.translateZ(-0.03); }
   const k = (t % 1.6) / 1.6; ringPat.scale.setScalar(1 + k * 0.35); ringPat.material.opacity = 0.9 * (1 - k);
   const w = 0.5 + 0.5 * Math.sin(t * 3); ringWarn.material.opacity = 0.35 + 0.45 * w;
   sizeHoles();

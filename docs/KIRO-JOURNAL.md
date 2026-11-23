@@ -66,3 +66,5 @@ floating between them above a pulsing red ring on the desk, and the SOAP note as
 front of the camera. The text is real HTML placed in the room with CSS3DRenderer (not painted onto
 textures), so it stays sharp, selectable and readable by screen readers; transparent "hole" meshes let the
 people stand in front of the screens. The flat mockup stays as the fallback and the reference layout.
+Second pass the same evening: frosted glass panels (WebGL transmission panes behind the HTML, so the room
+blurs through them) and an exam corner in frame (couch, curtain, wall BP monitor, lamp, stool).
