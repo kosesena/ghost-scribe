@@ -52,3 +52,9 @@ order independence, completeness against a naive reference) and one example test
 green. The agent flagged what it was unsure of instead of hiding it: FDA label sections written from
 memory for R14, R16, R18, R20 (to check by hand), aspirin kept out of the NSAID interaction class, and an
 allergy to one penicillin warning on the whole class.
+
+**23 Nov: a screen mockup before Phase 9.** Design is a judged criterion, so before the agent builds the
+React components we drew the screen as a static page: `docs/design/screen-mockup.html` (states: before,
+live visit at the warning moment, SOAP note) with screenshots next to it. It follows Req 10.4 to 10.8: all
+four parts on one screen, severity shown by colour, icon and label, a persistent synthetic-data line, and
+every chart item and note line citing a turn. Phase 9 prompts will point the agent at this file.

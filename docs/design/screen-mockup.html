@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Scribe: screen mockup</title>
+<!-- Static design mockup for Phase 9 (Req 10.4 to 10.8). Demo data from visit 1, Maria Lindqvist (synthetic).
+     Open in a browser; the switcher at the bottom right shows the three states. Not application code. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F4F5F2;
+    --surface: #FFFFFF;
+    --ink: #1C2629;
+    --ink-2: #4A575B;
+    --ink-3: #7D898C;
+    --line: #E2E5E0;
+    --teal: #0E6B63;
+    --teal-soft: #E6F1EF;
+    --red: #B42318;
+    --red-soft: #FDF1F0;
+    --red-line: #F3C9C4;
+    --amber: #9A5B00;
+    --amber-soft: #FDF6E8;
+    --radius: 10px;
+    --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; cursor: pointer; }
+
+  /* top bar */
+  .top { display: flex; align-items: center; gap: 20px; height: 64px; padding: 0 28px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
+  .brand svg { width: 26px; height: 26px; }
+  .patient-chip { display: flex; align-items: baseline; gap: 8px; padding-left: 20px; border-left: 1px solid var(--line); }
+  .patient-chip b { font-weight: 600; }
+  .patient-chip span { color: var(--ink-3); font-size: 14px; }
+  .spacer { flex: 1; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 0 rgba(14,107,99,.5); animation: pulse 1.8s infinite; }
+  .status .time { font-family: var(--mono); color: var(--ink); }
+  .status .sep { color: var(--line); }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(14,107,99,.45); } 70% { box-shadow: 0 0 0 7px rgba(14,107,99,0); } 100% { box-shadow: 0 0 0 0 rgba(14,107,99,0); } }
+  .btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 500; }
+  .btn:hover { border-color: #C9CEC8; }
+  .btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .btn.primary:hover { background: #0B5C55; }
+  .btn.quiet { border-color: transparent; color: var(--ink-2); }
+  .btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  /* warning banner */
+  .warning { margin: 20px 28px 0; display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid var(--red-line); border-left: 4px solid var(--red); background: var(--red-soft); border-radius: var(--radius); animation: slide .35s ease-out; }
+  .warning .icon { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; }
+  .warning .sev { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--red); }
+  .warning .what { font-weight: 600; font-size: 16px; }
+  .warning .why { color: var(--ink-2); font-size: 14px; }
+  .warning .new { font-size: 12px; font-weight: 600; color: #fff; background: var(--red); padding: 2px 8px; border-radius: 99px; margin-left: 8px; vertical-align: 2px; }
+  .warning .src { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+  @keyframes slide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+  /* three panels */
+  .grid { display: grid; grid-template-columns: 1.05fr 1.15fr .85fr; gap: 20px; padding: 20px 28px 64px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); min-height: 560px; display: flex; flex-direction: column; }
+  .panel h2 { margin: 0; padding: 16px 20px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+  .panel h2 .aside { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 13px; }
+  .body { padding: 8px 20px 20px; flex: 1; }
+
+  /* transcript */
+  .turn { display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 12px 8px; margin: 0 -8px; border-radius: 8px; transition: background .2s; }
+  .turn .who { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding-top: 2px; }
+  .turn.doc .who { color: var(--teal); }
+  .turn.pat .who { color: var(--ink-2); }
+  .turn .meta { display: block; font-family: var(--mono); font-size: 11px; color: var(--ink-3); font-weight: 400; letter-spacing: 0; text-transform: none; }
+  .turn mark { background: none; border-bottom: 2px solid #9FCFC8; color: inherit; padding: 0; }
+  .turn.hl { background: var(--teal-soft); }
+  .turn.partial .text { color: var(--ink-3); }
+  .caret { display: inline-block; width: 2px; height: 1em; background: var(--ink-3); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* chart */
+  .section { padding: 14px 0 6px; }
+  .section + .section { border-top: 1px solid var(--line); }
+  .section h3 { margin: 0 0 8px; font-size: 13px; font-weight: 500; color: var(--ink-3); }
+  .item { display: flex; align-items: baseline; gap: 10px; padding: 7px 8px; margin: 0 -8px; border-radius: 8px; animation: appear .5s ease-out both; transition: background .2s; }
+  .item:hover, .item.hl { background: var(--teal-soft); }
+  .item .name { font-weight: 500; }
+  .item .detail { color: var(--ink-2); }
+  .item .cite { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; white-space: nowrap; }
+  .item.flag .name { color: var(--red); }
+  .tag { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; border-radius: 4px; padding: 1px 6px; }
+  .tag.planned { background: var(--amber-soft); color: var(--amber); }
+  .tag.current { background: #EEF0ED; color: var(--ink-2); }
+  .tag.risk { background: var(--red); color: #fff; }
+  .vital { font-family: var(--mono); font-size: 20px; font-weight: 500; }
+  @keyframes appear { from { opacity: 0; transform: translateY(4px); background: var(--teal-soft); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+  /* record */
+  .who-card { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .who-card .n { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .who-card .s { color: var(--ink-2); font-size: 14px; }
+  .synthetic { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); border: 1px dashed #C9CEC8; border-radius: 4px; padding: 1px 6px; }
+  .kv { list-style: none; margin: 0; padding: 0; }
+  .kv li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; }
+  .kv li span:last-child { color: var(--ink-2); font-size: 14px; }
+  .kv li.risk span:first-child { color: var(--red); font-weight: 600; }
+  .allergy { display: flex; align-items: center; gap: 8px; background: var(--amber-soft); border-radius: 8px; padding: 8px 10px; }
+  .allergy b { color: var(--amber); }
+  .past { font-size: 14px; color: var(--ink-2); padding: 6px 0; }
+  .past time { font-family: var(--mono); font-size: 12px; color: var(--ink-3); display: block; }
+
+  /* footer line */
+  .foot { position: fixed; left: 0; right: 0; bottom: 0; height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--ink-3); background: var(--bg); border-top: 1px solid var(--line); }
+
+  /* idle */
+  .idle { display: grid; place-items: center; min-height: calc(100vh - 104px); text-align: center; }
+  .idle h1 { margin: 18px 0 6px; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+  .idle p { margin: 0 0 24px; color: var(--ink-2); }
+  .idle .row { display: flex; gap: 10px; justify-content: center; align-items: center; }
+  .idle select { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+  .idle .big { padding: 12px 28px; font-size: 16px; }
+  .idle .hint { margin-top: 26px; font-size: 13px; color: var(--ink-3); }
+
+  /* note */
+  .note-wrap { display: grid; grid-template-columns: 1fr 320px; gap: 20px; padding: 20px 28px 64px; max-width: 1240px; margin: 0 auto; }
+  .note { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 32px 28px; }
+  .note h3 { margin: 22px 0 8px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--teal); }
+  .stmt { display: flex; gap: 12px; align-items: baseline; padding: 4px 0; }
+  .stmt p { margin: 0; flex: 1; }
+  .stmt .cite { font-family: var(--mono); font-size: 11px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; white-space: nowrap; }
+  .stmt.ns p { color: var(--ink-3); font-style: italic; }
+  .note .wbox { border-left: 3px solid var(--red); background: var(--red-soft); padding: 8px 12px; border-radius: 0 8px 8px 0; }
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0 0 14px; color: var(--ink-2); font-size: 14px; }
+  .card .btn { width: 100%; margin-top: 8px; }
+
+  /* mockup-only state switcher */
+  .switch { position: fixed; right: 16px; bottom: 52px; display: flex; gap: 4px; padding: 4px; background: var(--ink); border-radius: 10px; z-index: 9; }
+  .switch button { border: 0; background: transparent; color: #C7D0D2; padding: 6px 10px; border-radius: 7px; font-size: 12px; }
+  .switch button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 32 32">
+    <path d="M16 3c-6.1 0-10 4.6-10 10.4V27l3.3-2.4L12.7 27l3.3-2.4 3.3 2.4 3.4-2.4L26 27V13.4C26 7.6 22.1 3 16 3z" fill="#0E6B63"/>
+    <path d="M11 13.5h10M11 17.5h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<!-- STATE 1: idle -->
+<section id="s-idle" hidden>
+  <header class="top">
+    <div class="brand"><svg><use href="#logo"/></svg>Ghost Scribe</div>
+    <div class="spacer"></div>
+    <div class="status"><span style="width:8px;height:8px;border-radius:50%;background:#C9CEC8;display:inline-block"></span>Ready</div>
+  </header>
+  <div class="idle">
+    <div>
+      <svg width="56" height="56"><use href="#logo"/></svg>
+      <h1>Ready when you are</h1>
+      <p>Talk with your patient. The chart fills itself in, and you sign the note at the end.</p>
+      <div class="row">
+        <label for="src" class="visually-hidden" style="position:absolute;left:-9999px">Audio source</label>
+        <select id="src">
+          <option>Microphone</option>
+          <option>Demo visit 1: headache and fever</option>
+          <option>Demo visit 2: sore throat</option>
+          <option>Demo visit 3: low mood</option>
+        </select>
+        <button class="btn primary big">Begin visit</button>
+      </div>
+      <div class="hint">Records and warns only. It never diagnoses or prescribes.</div>
+    </div>
+  </div>
+</section>
+
+<!-- STATE 2: live visit, the warning moment -->
+<section id="s-live">
+  <header class="top">
+    <div class="brand"><svg><use href="#logo"/></svg>Ghost Scribe</div>
+    <div class="patient-chip"><b>Maria Lindqvist</b><span>67 · record opened from “Mrs. Lindqvist”</span></div>
+    <div class="spacer"></div>
+    <div class="status" role="status" aria-live="polite"><span class="dot"></span>Listening<span class="sep">|</span><span class="time">02:14</span><span class="sep">|</span>Medical mode</div>
+    <button class="btn quiet" aria-label="Swap doctor and patient labels">Swap speakers</button>
+    <button class="btn primary">End visit</button>
+  </header>
+
+  <div class="warning" role="alert">
+    <div class="icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg></div>
+    <div style="flex:1">
+      <div class="sev">High severity · interaction <span class="new">New</span></div>
+      <div class="what">Ibuprofen + warfarin</div>
+      <div class="why">Higher risk of bleeding. Ibuprofen was mentioned at <b>t5</b>; warfarin is on the patient's record.</div>
+    </div>
+    <div class="src">Rule R01 · Coumadin label, Drug Interactions</div>
+    <button class="btn">Acknowledge</button>
+  </div>
+
+  <main class="grid">
+    <section class="panel" aria-label="Transcript">
+      <h2>Transcript <span class="aside">Doctor · Patient</span></h2>
+      <div class="body">
+        <div class="turn doc" data-turn="t1"><div class="who">Doctor<span class="meta">t1 · 00:04</span></div><div class="text">Good morning, Mrs. Lindqvist. Come in, have a seat.</div></div>
+        <div class="turn pat" data-turn="t2"><div class="who">Patient<span class="meta">t2 · 00:09</span></div><div class="text">Morning, doctor. I've had a <mark>headache for three days</mark> now, and <mark>a fever since last night</mark>.</div></div>
+        <div class="turn doc" data-turn="t3"><div class="who">Doctor<span class="meta">t3 · 00:31</span></div><div class="text">Let me take your temperature. It's <mark>thirty-eight point four</mark>.</div></div>
+        <div class="turn pat" data-turn="t4"><div class="who">Patient<span class="meta">t4 · 00:52</span></div><div class="text">It's mostly <mark>behind my eyes</mark>. I took <mark>paracetamol</mark>, but it didn't help much.</div></div>
+        <div class="turn doc" data-turn="t5"><div class="who">Doctor<span class="meta">t5 · 01:58</span></div><div class="text">All right. <mark>I'll give you ibuprofen</mark> for the pain.</div></div>
+        <div class="turn pat partial"><div class="who">Patient<span class="meta">live</span></div><div class="text">Is that okay with my blood thin<span class="caret"></span></div></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Chart">
+      <h2>Chart <span class="aside">Every item links to what was said</span></h2>
+      <div class="body">
+        <div class="section">
+          <h3>Chief complaint</h3>
+          <div class="item" data-turn="t2"><span class="name">Headache</span><span class="detail">3 days</span><span class="cite">t2</span></div>
+        </div>
+        <div class="section">
+          <h3>Symptoms</h3>
+          <div class="item" data-turn="t2"><span class="name">Headache</span><span class="detail">3 days</span><span class="cite">t2</span></div>
+          <div class="item" data-turn="t2"><span class="name">Fever</span><span class="detail">since last night</span><span class="cite">t2</span></div>
+          <div class="item" data-turn="t4" style="animation-delay:.15s"><span class="name">Pain behind the eyes</span><span class="cite">t4</span></div>
+        </div>
+        <div class="section">
+          <h3>Vitals</h3>
+          <div class="item" data-turn="t3"><span class="detail">Temperature</span><span class="vital">38.4 °C</span><span class="cite">t3</span></div>
+        </div>
+        <div class="section">
+          <h3>Medications mentioned</h3>
+          <div class="item" data-turn="t4"><span class="name">Paracetamol</span><span class="tag current">Taken</span><span class="detail">“didn't help much”</span><span class="cite">t4</span></div>
+          <div class="item flag" data-turn="t5" style="animation-delay:.3s"><span class="name">Ibuprofen</span><span class="tag planned">Planned</span><span class="tag risk">Warning</span><span class="cite">t5</span></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="Patient record">
+      <h2>Record <span class="aside">Read-only</span></h2>
+      <div class="body">
+        <div class="who-card">
+          <div class="n">Maria Lindqvist</div>
+          <div class="s">67 years · Atrial fibrillation, Hypertension</div>
+          <span class="synthetic">Synthetic patient</span>
+        </div>
+        <div class="section">
+          <h3>Current medications</h3>
+          <ul class="kv">
+            <li class="risk"><span>Warfarin</span><span>5 mg daily</span></li>
+            <li><span>Lisinopril</span><span>10 mg daily</span></li>
+          </ul>
+        </div>
+        <div class="section">
+          <h3>Allergies</h3>
+          <div class="allergy"><b>Penicillin</b><span>rash</span></div>
+        </div>
+        <div class="section">
+          <h3>Past notes</h3>
+          <div class="past"><time>2026-08-03</time>Blood pressure review. BP 132/80. No complaints.</div>
+          <div class="past"><time>2026-05-12</time>Routine INR check. INR 2.4, within target.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</section>
+
+<!-- STATE 3: visit ended, SOAP note -->
+<section id="s-note" hidden>
+  <header class="top">
+    <div class="brand"><svg><use href="#logo"/></svg>Ghost Scribe</div>
+    <div class="patient-chip"><b>Maria Lindqvist</b><span>67 · visit 23 Nov 2026, 04:36</span></div>
+    <div class="spacer"></div>
+    <div class="status"><span style="width:8px;height:8px;border-radius:50%;background:var(--ink-3);display:inline-block"></span>Visit ended · note ready to review</div>
+  </header>
+  <div class="note-wrap">
+    <article class="note" aria-label="SOAP note">
+      <h3>Subjective</h3>
+      <div class="stmt"><p>Headache for three days, mostly behind the eyes.</p><span class="cite">t2 t4</span></div>
+      <div class="stmt"><p>Fever since last night.</p><span class="cite">t2</span></div>
+      <div class="stmt"><p>Took paracetamol with little relief.</p><span class="cite">t4</span></div>
+      <h3>Objective</h3>
+      <div class="stmt"><p>Temperature 38.4 °C.</p><span class="cite">t3</span></div>
+      <div class="stmt"><p>On warfarin 5 mg daily and lisinopril 10 mg daily. Allergic to penicillin (rash).</p><span class="cite">record</span></div>
+      <h3>Assessment</h3>
+      <div class="stmt ns"><p>Not stated during the visit.</p><span class="cite">—</span></div>
+      <h3>Plan</h3>
+      <div class="stmt"><p>Ibuprofen was considered, then dropped after the warning. Paracetamol to continue.</p><span class="cite">t5 t7</span></div>
+      <h3>Warnings shown</h3>
+      <div class="wbox"><b>High · Ibuprofen + warfarin:</b> higher risk of bleeding. Acknowledged 02:21. Rule R01.</div>
+    </article>
+    <div class="side">
+      <div class="card">
+        <h4>Review and sign</h4>
+        <p>Every line cites what was said or the record. Edit any line before you sign.</p>
+        <button class="btn primary">Sign note</button>
+        <button class="btn">Try again</button>
+      </div>
+      <div class="card">
+        <h4>This visit</h4>
+        <p style="margin:0">7 turns · 4 chart items · 1 warning · <span style="white-space:nowrap">3 min 40 s</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="foot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01" stroke-linecap="round"/></svg>Synthetic demo data. Not for clinical use.</div>
+
+<nav class="switch" aria-label="Mockup state (not part of the app)">
+  <button data-s="s-idle" aria-pressed="false">Before</button>
+  <button data-s="s-live" aria-pressed="true">Live visit</button>
+  <button data-s="s-note" aria-pressed="false">SOAP note</button>
+</nav>
+
+<script>
+  // mockup only: state switcher and two-way provenance highlight (Req 5.8, 5.9)
+  document.querySelectorAll('.switch button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('body > section').forEach(s => s.hidden = s.id !== b.dataset.s);
+    document.querySelectorAll('.switch button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  const start = document.querySelector(`.switch button[data-s="${location.hash.slice(1)}"]`);
+  if (start) start.click();
+  const hl = (t, on) => document.querySelectorAll(`[data-turn="${t}"]`).forEach(e => e.classList.toggle('hl', on));
+  document.querySelectorAll('[data-turn]').forEach(e => {
+    e.addEventListener('mouseenter', () => hl(e.dataset.turn, true));
+    e.addEventListener('mouseleave', () => hl(e.dataset.turn, false));
+  });
+</script>
+</body>
+</html>
