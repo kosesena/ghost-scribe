@@ -68,3 +68,6 @@ textures), so it stays sharp, selectable and readable by screen readers; transpa
 people stand in front of the screens. The flat mockup stays as the fallback and the reference layout.
 Second pass the same evening: frosted glass panels (WebGL transmission panes behind the HTML, so the room
 blurs through them) and an exam corner in frame (couch, curtain, wall BP monitor, lamp, stool).
+Third pass: realism. Image-based light (a real hospital HDRI), ambient occlusion, procedural oak floor and
+plaster walls, and seven CC0 Poly Haven models (armchairs, plants, cabinet, clock, clipboard, lamp).
+Open it with `npm run mockup` (the models load over HTTP, not from file://).

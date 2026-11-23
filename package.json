@@ -10,7 +10,8 @@
     "dev": "vite --config vite.config.ts",
     "test": "vitest run",
     "lint": "tsc --noEmit",
-    "check:pbt": "tsx scripts/check-pbt.ts"
+    "check:pbt": "tsx scripts/check-pbt.ts",
+    "mockup": "vite docs/design --open /room-mockup.html"
   },
   "dependencies": {
     "@testing-library/react": "^16.3.3",
