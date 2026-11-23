@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Scribe: 3D room mockup</title>
+<!-- Static design mockup for Phase 9: the whole app as a 3D exam room (Sena's choice, 23 Nov 2026).
+     WebGL draws the room and the people; the chart, record, warning and note are real HTML placed in the
+     room with CSS3DRenderer, so text stays sharp and accessible. Demo data: visit 1, Maria Lindqvist
+     (synthetic). Not application code. Open with #idle, #live or #note, or use the switcher. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1C2629; --ink-2: #4A575B; --ink-3: #7D898C; --line: #E2E5E0;
+    --teal: #0E6B63; --teal-soft: #E6F1EF; --red: #B42318; --red-soft: #FDF1F0; --red-line: #F3C9C4;
+    --amber: #9A5B00; --amber-soft: #FDF6E8;
+    --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #E9EBE6; color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  #css, #gl { position: fixed; inset: 0; }
+  #gl { pointer-events: none; }
+  button { font: inherit; cursor: pointer; }
+
+  /* HUD */
+  .hud { position: fixed; left: 0; right: 0; top: 0; height: 60px; display: flex; align-items: center; gap: 18px; padding: 0 24px; background: rgba(255,255,255,.82); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(0,0,0,.06); z-index: 5; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; }
+  .chip { padding-left: 18px; border-left: 1px solid var(--line); font-size: 14px; color: var(--ink-3); }
+  .chip b { color: var(--ink); font-weight: 600; margin-right: 6px; }
+  .spacer { flex: 1; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+  .status .time { font-family: var(--mono); color: var(--ink); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); animation: pulse 1.8s infinite; }
+  .dot.off { background: #B9C0BC; animation: none; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(14,107,99,.45); } 70% { box-shadow: 0 0 0 7px rgba(14,107,99,0); } 100% { box-shadow: 0 0 0 0 rgba(14,107,99,0); } }
+  .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 500; }
+  .btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .btn.quiet { border-color: transparent; background: transparent; color: var(--ink-2); }
+  .btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  .foot { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 13px; color: var(--ink-2); background: rgba(255,255,255,.8); backdrop-filter: blur(8px); padding: 6px 14px; border-radius: 99px; z-index: 5; }
+  .switch { position: fixed; right: 16px; bottom: 12px; display: flex; gap: 4px; padding: 4px; background: var(--ink); border-radius: 10px; z-index: 6; }
+  .switch button { border: 0; background: transparent; color: #C7D0D2; padding: 6px 10px; border-radius: 7px; font-size: 12px; }
+  .switch button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+
+  /* in-room panels (CSS3D). Sizes in px; the script maps them to metres. */
+  .screen { background: #FBFCFA; border-radius: 6px; padding: 26px 30px; overflow: hidden; }
+  .screen h2 { margin: 0 0 12px; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; display: flex; justify-content: space-between; }
+  .screen h2 span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+  .turn { display: grid; grid-template-columns: 76px 1fr; gap: 10px; padding: 6px 0; font-size: 19px; line-height: 1.4; }
+  .turn .who { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; padding-top: 3px; }
+  .turn.doc .who { color: var(--teal); } .turn.pat .who { color: var(--ink-2); }
+  .turn mark { background: none; border-bottom: 2px solid #9FCFC8; color: inherit; }
+  .sec { padding: 8px 0; border-top: 1px solid var(--line); }
+  .sec:first-of-type { border-top: 0; }
+  .sec h3 { margin: 0 0 4px; font-size: 15px; color: var(--ink-3); font-weight: 500; }
+  .item { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; font-size: 21px; }
+  .item b { font-weight: 500; } .item .d { color: var(--ink-2); }
+  .item .c { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; }
+  .item.flag b { color: var(--red); }
+  .vital { font-family: var(--mono); font-size: 24px; font-weight: 500; }
+  .tag { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; border-radius: 4px; padding: 1px 6px; }
+  .tag.planned { background: var(--amber-soft); color: var(--amber); } .tag.taken { background: #EEF0ED; color: var(--ink-2); } .tag.risk { background: var(--red); color: #fff; }
+  .record .n { font-size: 30px; font-weight: 600; } .record .s { color: var(--ink-2); font-size: 17px; }
+  .record .syn { display: inline-block; margin: 6px 0 10px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); border: 1px dashed #C9CEC8; border-radius: 4px; padding: 1px 6px; }
+  .kv { display: flex; justify-content: space-between; padding: 4px 0; font-size: 20px; } .kv span:last-child { color: var(--ink-2); }
+  .kv.risk span:first-child { color: var(--red); font-weight: 600; }
+  .allergy { background: var(--amber-soft); border-radius: 8px; padding: 6px 10px; font-size: 20px; } .allergy b { color: var(--amber); }
+  .idle-screen { display: grid; place-items: center; text-align: center; height: 100%; }
+  .idle-screen h1 { margin: 10px 0 6px; font-size: 40px; letter-spacing: -0.02em; }
+  .idle-screen p { margin: 0; color: var(--ink-2); font-size: 20px; }
+
+  .warning { display: flex; align-items: center; gap: 18px; padding: 20px 24px; background: var(--red-soft); border: 1px solid var(--red-line); border-left: 6px solid var(--red); border-radius: 8px; box-shadow: 0 0 0 10px rgba(180,35,24,.10), 0 20px 50px rgba(180,35,24,.25); }
+  .warning .icon { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 24px; }
+  .warning .sev { font-size: 13px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--red); }
+  .warning .what { font-size: 24px; font-weight: 600; }
+  .warning .why { color: var(--ink-2); font-size: 16px; }
+  .warning .src { font-family: var(--mono); font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+
+  .bubble { background: #fff; border-radius: 14px; padding: 12px 16px; font-size: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.10); position: relative; }
+  .bubble .who { display: block; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 2px; }
+  .bubble.doc .who { color: var(--teal); } .bubble.pat .who { color: var(--ink-2); }
+  .bubble.live { color: var(--ink-2); }
+  .caret { display: inline-block; width: 2px; height: 1em; background: var(--ink-3); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .paper { background: #FFFEFB; border-radius: 4px; padding: 30px 38px; box-shadow: 0 30px 60px rgba(0,0,0,.18); }
+  .paper h3 { margin: 16px 0 6px; font-size: 14px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--teal); }
+  .paper h3:first-child { margin-top: 0; }
+  .paper .st { display: flex; gap: 12px; font-size: 17px; padding: 2px 0; } .paper .st p { margin: 0; flex: 1; }
+  .paper .st .c { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+  .paper .ns p { color: var(--ink-3); font-style: italic; }
+  .paper .wb { border-left: 3px solid var(--red); background: var(--red-soft); padding: 6px 10px; font-size: 16px; }
+  .paper .sign { display: flex; gap: 10px; margin-top: 18px; }
+  .paper .sign .btn { padding: 10px 22px; font-size: 16px; }
+  .hidden { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="css"></div>
+<canvas id="gl"></canvas>
+
+<header class="hud">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 32 32"><path d="M16 3c-6.1 0-10 4.6-10 10.4V27l3.3-2.4L12.7 27l3.3-2.4 3.3 2.4 3.4-2.4L26 27V13.4C26 7.6 22.1 3 16 3z" fill="#0E6B63"/><path d="M11 13.5h10M11 17.5h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Ghost Scribe</div>
+  <div class="chip" data-show="live note"><b>Maria Lindqvist</b>67 · record opened from “Mrs. Lindqvist”</div>
+  <div class="spacer"></div>
+  <div class="status" data-show="idle"><span class="dot off"></span>Ready</div>
+  <div class="status" data-show="live" role="status"><span class="dot"></span>Listening · <span class="time">02:14</span> · Medical mode</div>
+  <div class="status" data-show="note"><span class="dot off"></span>Visit ended · note ready to review</div>
+  <button class="btn quiet" data-show="live">Swap speakers</button>
+  <button class="btn primary" data-show="live">End visit</button>
+  <button class="btn primary" data-show="idle">Begin visit</button>
+</header>
+<div class="foot">Synthetic demo data. Not for clinical use.</div>
+<nav class="switch" aria-label="Mockup state (not part of the app)">
+  <button data-s="idle">Before</button><button data-s="live">Live visit</button><button data-s="note">SOAP note</button>
+</nav>
+
+<!-- panel sources, moved into the 3D scene by the script -->
+<div class="hidden">
+  <section id="p-screen" class="screen" aria-label="Transcript and chart">
+    <div class="idle-screen" data-show="idle"><div><svg width="64" height="64" viewBox="0 0 32 32"><path d="M16 3c-6.1 0-10 4.6-10 10.4V27l3.3-2.4L12.7 27l3.3-2.4 3.3 2.4 3.4-2.4L26 27V13.4C26 7.6 22.1 3 16 3z" fill="#0E6B63"/><path d="M11 13.5h10M11 17.5h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><h1>Ready when you are</h1><p>Talk with your patient. The chart fills itself in.</p></div></div>
+    <div class="cols" data-show="live note">
+      <div>
+        <h2>Transcript <span>Doctor · Patient</span></h2>
+        <div class="turn doc"><div class="who">Doctor</div><div>Good morning, Mrs. Lindqvist. Come in, have a seat.</div></div>
+        <div class="turn pat"><div class="who">Patient</div><div>I've had a <mark>headache for three days</mark> now, and <mark>a fever since last night</mark>.</div></div>
+        <div class="turn doc"><div class="who">Doctor</div><div>Let me take your temperature. It's <mark>thirty-eight point four</mark>.</div></div>
+        <div class="turn pat"><div class="who">Patient</div><div>It's mostly <mark>behind my eyes</mark>. I took <mark>paracetamol</mark>, but it didn't help much.</div></div>
+        <div class="turn doc"><div class="who">Doctor</div><div>All right. <mark>I'll give you ibuprofen</mark> for the pain.</div></div>
+      </div>
+      <div>
+        <h2>Chart <span>each item cites a turn</span></h2>
+        <div class="sec"><h3>Symptoms</h3>
+          <div class="item"><b>Headache</b><span class="d">3 days</span><span class="c">t2</span></div>
+          <div class="item"><b>Fever</b><span class="d">since last night</span><span class="c">t2</span></div>
+          <div class="item"><b>Pain behind the eyes</b><span class="c">t4</span></div></div>
+        <div class="sec"><h3>Vitals</h3>
+          <div class="item"><span class="d">Temperature</span><span class="vital">38.4 °C</span><span class="c">t3</span></div></div>
+        <div class="sec"><h3>Medications mentioned</h3>
+          <div class="item"><b>Paracetamol</b><span class="tag taken">Taken</span><span class="c">t4</span></div>
+          <div class="item flag"><b>Ibuprofen</b><span class="tag planned">Planned</span><span class="tag risk">Warning</span><span class="c">t5</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-record" class="screen record" aria-label="Patient record">
+    <h2>Record <span>read-only</span></h2>
+    <div data-show="idle" style="color:var(--ink-3);font-size:17px">Opens when the patient's name is said.</div>
+    <div data-show="live note">
+      <div class="n">Maria Lindqvist</div><div class="s">67 · Atrial fibrillation, Hypertension</div>
+      <span class="syn">Synthetic patient</span>
+      <div class="sec"><h3>Current medications</h3>
+        <div class="kv risk"><span>Warfarin</span><span>5 mg daily</span></div>
+        <div class="kv"><span>Lisinopril</span><span>10 mg daily</span></div></div>
+      <div class="sec"><h3>Allergies</h3><div class="allergy"><b>Penicillin</b> · rash</div></div>
+    </div>
+  </section>
+
+  <div id="p-warning" class="warning" role="alert">
+    <div class="icon" aria-hidden="true">!</div>
+    <div style="flex:1">
+      <div class="sev">High severity · interaction</div>
+      <div class="what">Ibuprofen + warfarin</div>
+      <div class="why">Higher risk of bleeding. Ibuprofen said at t5; warfarin is on the record.</div>
+      <div class="src">Rule R01 · Coumadin label, Drug Interactions</div>
+    </div>
+    <button class="btn">Acknowledge</button>
+  </div>
+
+  <div id="p-bubble-doc" class="bubble doc"><span class="who">Doctor</span>I'll give you ibuprofen for the pain.</div>
+  <div id="p-bubble-pat" class="bubble pat live"><span class="who">Patient · live</span>Is that okay with my blood thin<span class="caret"></span></div>
+
+  <article id="p-note" class="paper" aria-label="SOAP note">
+    <h3>Subjective</h3>
+    <div class="st"><p>Headache for three days, mostly behind the eyes.</p><span class="c">t2 t4</span></div>
+    <div class="st"><p>Fever since last night. Paracetamol gave little relief.</p><span class="c">t2 t4</span></div>
+    <h3>Objective</h3>
+    <div class="st"><p>Temperature 38.4 °C. On warfarin 5 mg and lisinopril 10 mg daily. Penicillin allergy.</p><span class="c">t3 record</span></div>
+    <h3>Assessment</h3>
+    <div class="st ns"><p>Not stated during the visit.</p><span class="c">—</span></div>
+    <h3>Plan</h3>
+    <div class="st"><p>Ibuprofen considered, then dropped after the warning. Paracetamol to continue.</p><span class="c">t5 t7</span></div>
+    <h3>Warnings shown</h3>
+    <div class="wb"><b>High · Ibuprofen + warfarin:</b> bleeding risk. Acknowledged 02:21. Rule R01.</div>
+    <div class="sign"><button class="btn primary">Sign note</button><button class="btn">Try again</button></div>
+  </article>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { CSS3DRenderer, CSS3DObject } from "three/addons/renderers/CSS3DRenderer.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+const W = () => innerWidth, H = () => innerHeight;
+const gl = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: true, alpha: true });
+gl.setPixelRatio(Math.min(devicePixelRatio, 2));
+gl.setSize(W(), H());
+gl.setClearColor(0xE9EBE6, 1);
+gl.shadowMap.enabled = true;
+gl.shadowMap.type = THREE.PCFSoftShadowMap;
+gl.outputColorSpace = THREE.SRGBColorSpace;
+gl.toneMapping = THREE.ACESFilmicToneMapping;
+gl.toneMappingExposure = 1.05;
+const css = new CSS3DRenderer();
+css.setSize(W(), H());
+document.getElementById("css").appendChild(css.domElement);
+
+const scene = new THREE.Scene();
+const cssScene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(46, W() / H(), 0.1, 100);
+
+// light: soft sky, a window on the left, a warm ceiling lamp
+scene.add(new THREE.HemisphereLight(0xffffff, 0xD8D2C4, 1.4));
+const sun = new THREE.DirectionalLight(0xFFF6E8, 2.2);
+sun.position.set(-6, 7, 4); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 6; sun.shadow.bias = -0.0005;
+Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 });
+scene.add(sun);
+const lamp = new THREE.PointLight(0xFFE7C2, 6, 9, 1.6); lamp.position.set(0, 3.0, 0.2); scene.add(lamp);
+
+const mat = (color, rough = 0.85, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, ...extra });
+const box = (w, h, d, m, r = 0.02) => { const g = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), m); g.castShadow = g.receiveShadow = true; return g; };
+const at = (o, x, y, z) => { o.position.set(x, y, z); scene.add(o); return o; };
+
+// room: floor, back wall, left wall with a window, right wall
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), mat(0xD9CDB8, 0.9));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const wallM = mat(0xF1F2EE, 0.95);
+at(new THREE.Mesh(new THREE.PlaneGeometry(12, 5), wallM), 0, 2.5, -3.2).receiveShadow = true;
+const lw = at(new THREE.Mesh(new THREE.PlaneGeometry(10, 5), mat(0xE8EBE5, 0.95)), -5.2, 2.5, 1.8); lw.rotation.y = Math.PI / 2; lw.receiveShadow = true;
+const rw = at(new THREE.Mesh(new THREE.PlaneGeometry(10, 5), mat(0xE8EBE5, 0.95)), 5.2, 2.5, 1.8); rw.rotation.y = -Math.PI / 2; rw.receiveShadow = true;
+const win = at(new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6), new THREE.MeshBasicMaterial({ color: 0xF4FAF8 })), -5.19, 1.8, -0.8); win.rotation.y = Math.PI / 2;
+const frameM = mat(0xFFFFFF, 0.6);
+[[0, 0.82, 2.5, 0.06], [0, -0.82, 2.5, 0.06], [0, 0, 0.06, 1.7]].forEach(([dy, _, ww, hh], i) => {
+  const f = at(box(0.05, hh, ww, frameM, 0.01), -5.17, 1.8 + [0.82, -0.82, 0][i], -0.8);
+});
+at(box(0.6, 0.06, 12, mat(0xE2E4DF)), 0, 0.03, -3.18).rotation.y = Math.PI / 2; // skirting
+
+// desk
+const wood = mat(0xC8A57E, 0.6), white = mat(0xFAFAF8, 0.5), steel = mat(0xB9BEBF, 0.35, { metalness: 0.6 });
+at(box(2.0, 0.06, 0.95, white, 0.02), 0, 0.76, -0.4);
+[[-0.92, -0.82], [0.92, -0.82], [-0.92, 0.02], [0.92, 0.02]].forEach(([x, z]) => at(box(0.05, 0.74, 0.05, steel, 0.01), x, 0.37, z));
+// small things on the desk: closed laptop, cup, plant
+at(box(0.42, 0.02, 0.3, mat(0xC9CDCF, 0.3, { metalness: 0.5 })), -0.45, 0.8, -0.5).rotation.y = 0.15;
+at(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.1, 24), mat(0x0E6B63, 0.4)), 0.6, 0.84, -0.6).castShadow = true;
+const pot = at(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.14, 24), mat(0xE7DCCB)), 0.82, 0.86, -0.72); pot.castShadow = true;
+for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), mat(0x5E8C6A, 0.8)); l.scale.set(0.6, 1.4, 0.6); l.position.set(0.82 + Math.sin(i * 0.9) * 0.06, 1.0 + (i % 3) * 0.03, -0.72 + Math.cos(i * 0.9) * 0.06); l.rotation.z = Math.sin(i) * 0.5; l.castShadow = true; scene.add(l); }
+
+// exam couch on the right, a tall plant at the back left
+at(box(0.8, 0.5, 2.0, mat(0xD7DCD8), 0.04), 4.3, 0.45, -1.4);
+at(box(0.78, 0.12, 1.96, mat(0x9CC7BF, 0.7), 0.05), 4.3, 0.76, -1.4);
+at(box(0.7, 0.1, 0.45, mat(0x9CC7BF, 0.7), 0.04), 4.3, 0.88, -2.15).rotation.x = -0.35;
+const bigPot = at(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.6, 32), mat(0xE7DCCB)), -4.4, 0.3, -2.6); bigPot.castShadow = true;
+for (let i = 0; i < 14; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), mat(0x5E8C6A, 0.8)); l.scale.set(0.5, 1.6, 0.5); l.position.set(-4.4 + Math.sin(i * 2.3) * 0.25, 1.0 + (i % 4) * 0.25, -2.6 + Math.cos(i * 2.3) * 0.2); l.rotation.set(Math.cos(i) * 0.6, i, Math.sin(i * 1.7) * 0.6); l.castShadow = true; scene.add(l); }
+
+// people: calm, faceless, rounded figures on chairs
+function chair(x, z, face) {
+  const g = new THREE.Group();
+  const seatM = mat(0x3F4A4D, 0.7);
+  const part = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); };
+  part(box(0.5, 0.08, 0.5, seatM, 0.03), 0, 0.46, 0);
+  part(box(0.5, 0.55, 0.06, seatM, 0.03), 0, 0.78, -0.24);
+  part(box(0.05, 0.42, 0.05, steel, 0.01), 0, 0.22, 0);
+  part(box(0.5, 0.03, 0.5, steel, 0.01), 0, 0.02, 0);
+  g.position.set(x, 0, z); g.rotation.y = face; scene.add(g); return g;
+}
+function person(x, z, face, top, skin, hair, coat) {
+  const g = new THREE.Group();
+  const cap = (r, l, m) => { const c = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 8, 20), m); c.castShadow = true; return c; };
+  const topM = mat(top, 0.8), skinM = mat(skin, 0.6), legM = mat(0x2F3A44, 0.8);
+  const torso = cap(0.19, 0.36, topM); torso.position.set(0, 0.98, -0.04); g.add(torso);
+  if (coat) { const c = cap(0.205, 0.38, mat(0xFFFFFF, 0.7)); c.scale.set(1.02, 1, 0.98); c.position.copy(torso.position); c.position.z -= 0.01; g.add(c); const col = cap(0.12, 0.1, topM); col.position.set(0, 1.2, 0.05); g.add(col); }
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 32, 24), skinM); head.position.set(0, 1.42, 0); head.castShadow = true; g.add(head);
+  const hairM = new THREE.Mesh(new THREE.SphereGeometry(0.142, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(hair, 0.9)); hairM.position.set(0, 1.44, -0.012); hairM.rotation.x = -0.35; g.add(hairM);
+  const neck = cap(0.05, 0.06, skinM); neck.position.set(0, 1.27, 0); g.add(neck);
+  for (const s of [-1, 1]) {
+    const thigh = cap(0.075, 0.32, legM); thigh.rotation.x = Math.PI / 2; thigh.position.set(0.1 * s, 0.56, 0.16); g.add(thigh);
+    const shin = cap(0.065, 0.34, legM); shin.position.set(0.1 * s, 0.3, 0.36); g.add(shin);
+    const shoe = box(0.1, 0.07, 0.2, mat(0x22282B), 0.03); shoe.position.set(0.1 * s, 0.05, 0.42); g.add(shoe);
+    const arm = cap(0.055, 0.34, coat ? mat(0xFFFFFF, 0.7) : topM); arm.position.set(0.24 * s, 0.98, 0.06); arm.rotation.x = -0.6; arm.rotation.z = 0.1 * s; g.add(arm);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), skinM); hand.position.set(0.25 * s, 0.82, 0.3); g.add(hand);
+  }
+  g.position.set(x, 0, z); g.rotation.y = face; scene.add(g); return g;
+}
+chair(-1.35, -0.4, Math.PI / 2); chair(1.35, -0.4, -Math.PI / 2);
+const doctor = person(-1.32, -0.4, Math.PI / 2, 0x0E6B63, 0xE8C4A6, 0x3A2A22, true);
+const patient = person(1.32, -0.4, -Math.PI / 2, 0xB98A5E, 0xD9A884, 0x8C8C88, false);
+
+// "who is speaking" rings on the floor
+function ring(color) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.47, 64), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.012; scene.add(m); return m;
+}
+const ringPat = ring(0x0E6B63); ringPat.position.x = 1.35; ringPat.position.z = -0.4;
+const ringWarn = ring(0xB42318); ringWarn.position.set(0, 0.795, -0.4); ringWarn.scale.setScalar(1.6);
+
+// HTML panels in the room. A transparent "hole" mesh at each panel lets people stand in front of it.
+const hole = new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, transparent: true, blending: THREE.NoBlending, side: THREE.DoubleSide });
+const panels = {};
+function place(id, wpx, hpx, worldW, pos, rot = [0, 0, 0], face = false) {
+  const el = document.getElementById(id);
+  el.style.width = wpx + "px"; if (hpx) el.style.height = hpx + "px";
+  const s = worldW / wpx;
+  const o = new CSS3DObject(el); o.scale.setScalar(s); o.position.set(...pos); o.rotation.set(...rot); cssScene.add(o);
+  const h = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), hole); h.position.copy(o.position); h.rotation.copy(o.rotation); scene.add(h);
+  panels[id] = { o, h, el, s, face };
+  return panels[id];
+}
+// wall screens: dark bezel in WebGL, HTML inside
+const bezel = (w, h, x, y) => at(box(w + 0.12, h + 0.12, 0.06, mat(0x23292B, 0.4), 0.03), x, y, -3.16);
+bezel(3.6, 1.8, -0.7, 2.4); bezel(1.6, 1.8, 2.15, 2.4);
+place("p-screen", 1060, 530, 3.6, [-0.7, 2.4, -3.12]);
+place("p-record", 470, 530, 1.6, [2.15, 2.4, -3.12]);
+place("p-warning", 700, 0, 1.75, [0, 1.38, -0.35], [0, 0, 0], true);
+place("p-bubble-doc", 330, 0, 0.95, [-1.8, 1.82, -0.4], [0, 0, 0], true);
+place("p-bubble-pat", 360, 0, 1.0, [1.8, 1.82, -0.4], [0, 0, 0], true);
+place("p-note", 640, 0, 1.0, [0, 1.42, 0.35], [-0.18, 0, 0]);
+
+// states: what is visible and where the camera sits
+const shots = {
+  idle: { pos: [0.2, 1.9, 4.6], look: [0.2, 1.75, -2.5] },
+  live: { pos: [0.2, 1.95, 3.7], look: [0.2, 1.85, -2.5] },
+  note: { pos: [0, 1.75, 2.75], look: [0, 1.38, 0.2] },
+};
+const showIn = { "p-warning": ["live"], "p-bubble-doc": ["live"], "p-bubble-pat": ["live"], "p-note": ["note"], "p-screen": ["idle", "live", "note"], "p-record": ["idle", "live", "note"] };
+let state = "live";
+const camPos = new THREE.Vector3(...shots.live.pos), camLook = new THREE.Vector3(...shots.live.look);
+const tPos = camPos.clone(), tLook = camLook.clone();
+function setState(s) {
+  state = s;
+  tPos.set(...shots[s].pos); tLook.set(...shots[s].look);
+  document.querySelectorAll("[data-show]").forEach(e => e.style.display = e.dataset.show.split(" ").includes(s) ? "" : "none");
+  for (const [id, p] of Object.entries(panels)) { const on = showIn[id].includes(s); p.o.visible = on; p.el.style.display = on ? "" : "none"; p.h.visible = on; }
+  ringPat.visible = s === "live"; ringWarn.visible = s === "live";
+  document.querySelectorAll(".switch button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === s));
+}
+document.querySelectorAll(".switch button").forEach(b => b.onclick = () => setState(b.dataset.s));
+const first = location.hash.slice(1);
+setState(shots[first] ? first : "live");
+camPos.copy(tPos); camLook.copy(tLook);
+
+function sizeHoles() { for (const p of Object.values(panels)) { if (!p.o.visible) continue; p.h.scale.set(p.el.offsetWidth * p.s, p.el.offsetHeight * p.s, 1); } }
+addEventListener("resize", () => { camera.aspect = W() / H(); camera.updateProjectionMatrix(); gl.setSize(W(), H()); css.setSize(W(), H()); });
+// gentle parallax with the mouse, no movement on its own
+const mouse = new THREE.Vector2();
+addEventListener("pointermove", e => mouse.set(e.clientX / W() - 0.5, e.clientY / H() - 0.5));
+const clock = new THREE.Clock();
+function frame() {
+  const t = clock.getElapsedTime();
+  camPos.lerp(tPos, 0.06); camLook.lerp(tLook, 0.06);
+  camera.position.set(camPos.x + mouse.x * 0.35, camPos.y - mouse.y * 0.15, camPos.z);
+  camera.lookAt(camLook);
+  for (const p of Object.values(panels)) if (p.face) { p.o.quaternion.copy(camera.quaternion); p.h.quaternion.copy(camera.quaternion); }
+  const k = (t % 1.6) / 1.6; ringPat.scale.setScalar(1 + k * 0.35); ringPat.material.opacity = 0.9 * (1 - k);
+  const w = 0.5 + 0.5 * Math.sin(t * 3); ringWarn.material.opacity = 0.35 + 0.45 * w;
+  sizeHoles();
+  gl.render(scene, camera); css.render(cssScene, camera);
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>

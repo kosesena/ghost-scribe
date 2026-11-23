@@ -58,3 +58,11 @@ React components we drew the screen as a static page: `docs/design/screen-mockup
 live visit at the warning moment, SOAP note) with screenshots next to it. It follows Req 10.4 to 10.8: all
 four parts on one screen, severity shown by colour, icon and label, a persistent synthetic-data line, and
 every chart item and note line citing a turn. Phase 9 prompts will point the agent at this file.
+
+**23 Nov: the whole app as a 3D exam room.** Sena asked for the screen to live in a 3D room instead of a
+flat page. `docs/design/room-mockup.html` (Three.js 0.160): doctor and patient at a desk, the transcript
+and chart on a wall screen, the record on a second screen, the live line in speech bubbles, the warning
+floating between them above a pulsing red ring on the desk, and the SOAP note as a sheet that rises in
+front of the camera. The text is real HTML placed in the room with CSS3DRenderer (not painted onto
+textures), so it stays sharp, selectable and readable by screen readers; transparent "hole" meshes let the
+people stand in front of the screens. The flat mockup stays as the fallback and the reference layout.
