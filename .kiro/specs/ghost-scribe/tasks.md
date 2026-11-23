@@ -1,0 +1,225 @@
+# Tasks: Ghost Scribe
+
+Order matters: pure core first (tests before shell), then server, then streaming, then UI, then demo.
+Each task is small and names the requirements it satisfies. Tests cite the requirement they prove.
+**[PBT]** = write a fast-check property test.
+
+## Phase 0: Project setup
+
+- [ ] 0.1 Initialise the TypeScript project (Node 20, ESM), `vitest`, `fast-check`, `zod`, `vite`, `tsx`;
+  add `npm test`, `npm run dev`, `npm run lint`. Check `.env.local` stays in `.gitignore`.
+  _Requirements: 9.2, 9.13_
+- [ ] 0.2 Create the folder layout from design section 3 with empty modules and one passing smoke test.
+  _Requirements: 9.1_
+- [ ] 0.3 Add a script that fails when a requirement marked **[PBT]** is not cited by a
+  `*.property.test.ts` file.
+  _Requirements: all [PBT] criteria_
+
+## Phase 1: Schemas and data
+
+- [ ] 1.1 Write zod schemas and types: `Turn`, `Evidence`, `Chart`, `ChartPatch`, `PatientRecord`,
+  `Warning`, `Visit`, `Note`.
+  _Requirements: 3.1, 4.1, 4.6, 7.5_
+- [ ] 1.2 Write the 4 synthetic patient JSON files (age, conditions, medications, allergies, two past
+  notes, `synthetic: true`). Include one patient on warfarin, one penicillin-allergic, one on an SSRI, one
+  with no interactions.
+  _Requirements: 3.1, 9.12_
+- [ ] 1.3 Record loader with schema validation and clear errors naming file and field; test with a broken
+  file.
+  _Requirements: 3.2, 3.10_
+- [ ] 1.4 Test that every record has `synthetic: true` and that the repo has no key-like strings.
+  _Requirements: 9.12, 9.13_
+
+## Phase 2: Safety core (rules and checks)
+
+- [ ] 2.1 Drug dictionary: canonical generics, brand names, spoken variants, class membership; `normalise()`.
+  _Requirements: 6.12_
+- [ ] 2.2 **[PBT]** `normalise` is idempotent and case-insensitive.
+  _Requirements: 6.12_
+- [ ] 2.3 Rule table with the 20 rules from design section 8, each with `source` and risk text; allergy
+  classes (penicillins, sulfonamides, NSAIDs).
+  _Requirements: 6.1, 6.15_
+- [ ] 2.4 `validateRules()`: no duplicates, no unknown drugs, no empty classes, source present at load.
+  _Requirements: 6.15, 6.16_
+- [ ] 2.5 **[PBT]** Validator accepts exactly the well-formed generated tables.
+  _Requirements: 6.16_
+- [ ] 2.6 `checkMedications(meds, allergies)`: pairs, classes, allergies, stable sort, no LLM input.
+  _Requirements: 6.2, 6.3, 6.6, 6.7, 6.8, 6.13, 6.14_
+- [ ] 2.7 **[PBT]** Determinism, symmetry, order independence.
+  _Requirements: 6.3, 6.4, 6.5_
+- [ ] 2.8 **[PBT]** Completeness and precision against a naive reference for pairs and for allergy classes.
+  _Requirements: 6.6, 6.7_
+- [ ] 2.9 Example tests for each of the 20 rules and each allergy class (one test per rule).
+  _Requirements: 6.1, 6.8_
+
+## Phase 3: Chart core
+
+- [ ] 3.1 `filterPatch(patch, turns)`: drop items with unknown turn ids or unsupported evidence; return
+  dropped list.
+  _Requirements: 4.6, 4.7, 4.8_
+- [ ] 3.2 **[PBT]** `filterPatch` keeps only items whose evidence is a normalised substring of a cited
+  turn, and whose turn ids exist.
+  _Requirements: 4.7, 4.8_
+- [ ] 3.3 `mergeChart(chart, patch)`: keys, latest value wins, source merge, `dropped` handling, removed
+  keys respected.
+  _Requirements: 5.1, 5.4, 5.5, 5.6, 4.16_
+- [ ] 3.4 **[PBT]** `mergeChart` is idempotent and never removes unmentioned items.
+  _Requirements: 5.2, 5.3_
+- [ ] 3.5 **[PBT]** One entry per key with merged unique sources; every item has at least one source.
+  _Requirements: 5.4, 5.7_
+- [ ] 3.6 Medication normalisation step for patches: canonical name, mark unknown drugs "unchecked".
+  _Requirements: 4.9, 4.10, 6.13_
+- [ ] 3.7 **[PBT]** Applying patches in turn order gives the same chart regardless of response timing
+  (ordered queue model).
+  _Requirements: 4.11_
+
+## Phase 4: Visit core
+
+- [ ] 4.1 Visit state machine: `idle → listening → ended → signed`, discard to `idle`, reject second visit.
+  _Requirements: 1.2, 1.3, 1.6, 1.7_
+- [ ] 4.2 **[PBT]** Random action sequences never produce an illegal transition.
+  _Requirements: 1.7_
+- [ ] 4.3 Turn reducer: dedupe by id, keep order, partial replacement, speaker mapping with swap.
+  _Requirements: 2.5, 2.6, 2.7, 2.8_
+- [ ] 4.4 **[PBT]** Reducer is idempotent and ordered for any duplicate delivery order.
+  _Requirements: 2.8_
+- [ ] 4.5 Key terms builder: record medications and allergies, no duplicates, at most 100.
+  _Requirements: 2.9_
+- [ ] 4.6 **[PBT]** Key terms have no duplicates and never exceed 100.
+  _Requirements: 2.9_
+- [ ] 4.7 `matchPatients(text, patients)`: case, titles, punctuation, one-character tolerance for names of
+  6 or more characters, ambiguity result.
+  _Requirements: 3.3, 3.4, 3.6_
+- [ ] 4.8 **[PBT]** Matches name variants; never matches text without a name.
+  _Requirements: 3.6_
+- [ ] 4.9 Attach-record logic: first match opens, later matches ignored, manual change allowed.
+  _Requirements: 3.3, 3.5_
+- [ ] 4.10 Derived warnings: after every chart or record change, `warnings = checkMedications(...)`;
+  acknowledgement kept while the cause remains; history in `warningsShown`.
+  _Requirements: 3.7, 6.9, 6.10, 6.11_
+- [ ] 4.11 **[PBT]** Shown warnings equal `checkMedications` of the current list after any edit sequence.
+  _Requirements: 6.9_
+
+## Phase 5: Note core
+
+- [ ] 5.1 `buildNoteInput(turns, chart, record, warnings)`.
+  _Requirements: 7.2, 7.3_
+- [ ] 5.2 **[PBT]** Deterministic; every final turn once, in order; every chart item and warning present.
+  _Requirements: 7.2, 7.3_
+- [ ] 5.3 Note statement filter: drop statements with no valid source or unsupported evidence.
+  _Requirements: 7.5, 7.6_
+- [ ] 5.4 **[PBT]** Filtered notes contain only statements with valid sources.
+  _Requirements: 7.6_
+- [ ] 5.5 Warnings section built by code; Assessment fallback "not stated"; Plan from chart.
+  _Requirements: 7.7, 7.8, 7.9_
+- [ ] 5.6 `buildFallbackNote` without the LLM.
+  _Requirements: 7.12_
+- [ ] 5.7 `renderNote` and `parseNote`. **[PBT]** round trip.
+  _Requirements: 7.10_
+- [ ] 5.8 Signing logic: signed note read-only, addendum keeps original, add to record past notes.
+  _Requirements: 7.14, 7.15, 7.16_
+
+## Phase 6: Server
+
+- [ ] 6.1 Server skeleton: bind `127.0.0.1`, local-origin check, start-up check for
+  `ASSEMBLYAI_API_KEY`, request schema validation, 400 on invalid bodies.
+  _Requirements: 9.1, 9.5, 9.7, 9.9_
+- [ ] 6.2 `redact()` and use it in every log and error path. **[PBT]** no generated input leaves the key
+  value in the output.
+  _Requirements: 9.2_
+- [ ] 6.3 `GET /api/token`: mint a fresh token each call; return only token and expiry; error path with
+  mocked fetch.
+  _Requirements: 9.3, 9.4, 9.6_
+- [ ] 6.4 `GET /api/patients` and `GET /api/patients/:id` from JSON files.
+  _Requirements: 3.1, 3.10, 9.1_
+- [ ] 6.5 Atomic JSON store (write temp, rename) and `POST /api/notes`; test a simulated write failure.
+  _Requirements: 7.14, 7.16, 7.18, 9.8_
+- [ ] 6.6 Gateway client: chat completions with JSON schema, temperature 0, 30 s timeout, queue at 30
+  requests per minute, `Retry-After` handling.
+  _Requirements: 4.3, 4.13, 9.10_
+- [ ] 6.7 Extraction prompt and `POST /api/extract` (prompt snapshot test; no network in tests).
+  _Requirements: 4.2, 4.3, 4.15_
+- [ ] 6.8 Note prompt and `POST /api/note`.
+  _Requirements: 7.4, 7.7, 7.8_
+
+## Phase 7: Streaming client
+
+- [ ] 7.1 WAV reader and PCM framer (16 kHz mono 16-bit, 50 ms frames); unit test frame sizes.
+  _Requirements: 2.4, 8.3_
+- [ ] 7.2 `AudioSource` interface, `FileSource` (real-time pacing, speed-up option).
+  _Requirements: 8.2, 8.3, 8.5_
+- [ ] 7.3 `MicSource` with AudioWorklet downsampling to 16 kHz; permission-denied path.
+  _Requirements: 2.4, 2.12_
+- [ ] 7.4 `StreamClient`: token fetch, URL with parameters, `Begin` model check, send frames, parse `Turn`
+  and `Termination`. Tested against a fake WebSocket server.
+  _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6_
+- [ ] 7.5 Reconnect with fresh token, 3 attempts, growing delay, turn id epoch handling; tests with the
+  fake server dropping connections.
+  _Requirements: 2.10, 2.11, 9.4_
+- [ ] 7.6 End-visit sequence: `Terminate`, wait for `Termination`, stop audio, drain extraction queue.
+  _Requirements: 1.4_
+
+## Phase 8: Pipeline
+
+- [ ] 8.1 Extraction queue: serial, in order, validate, filter, retry once, 429 back-off, failed marking.
+  _Requirements: 4.2, 4.4, 4.5, 4.11, 4.12, 4.13, 4.14_
+- [ ] 8.2 Wire turns → name matcher → record open → key terms.
+  _Requirements: 3.3, 3.7, 3.8, 2.9_
+- [ ] 8.3 Wire chart patches → merge → checks → store.
+  _Requirements: 5.1, 6.9_
+- [ ] 8.4 Note generation flow: build input, call server, validate, retry, fallback.
+  _Requirements: 1.5, 7.1, 7.4, 7.11, 7.12_
+- [ ] 8.5 Pipeline integration test with fake WebSocket and stub LLM covering a full scripted visit.
+  _Requirements: 8.5, 8.7_
+
+## Phase 9: Interface
+
+- [ ] 9.1 App shell: Begin/End controls, connection state, demo label, synthetic-data line, English text.
+  _Requirements: 1.1, 1.3, 10.3, 10.7, 10.8, 8.6_
+- [ ] 9.2 Transcript panel: partial turn, final turns, speaker labels, swap control, per-turn status.
+  _Requirements: 2.5, 2.6, 2.7, 4.12, 4.5_
+- [ ] 9.3 Record panel: read-only record, "which patient?" choice, manual change control.
+  _Requirements: 3.3, 3.4, 3.5, 3.9_
+- [ ] 9.4 Chart panel: sections, "unchecked" badge, remove action.
+  _Requirements: 4.1, 4.10, 4.16, 5.10_
+- [ ] 9.5 Provenance links between chart items and transcript turns, both directions.
+  _Requirements: 5.8, 5.9_
+- [ ] 9.6 Warning banner: severity icon, colour and label, new-warning mark, acknowledge action, clear on
+  cause removal.
+  _Requirements: 6.8, 6.10, 6.11, 10.5_
+- [ ] 9.7 Note editor: sections, statement editing, Try again, Sign, addendum, patient choice if no record,
+  save-failure message.
+  _Requirements: 7.11, 7.13, 7.14, 7.15, 7.17, 7.18_
+- [ ] 9.8 Error surfaces: token failure, wrong model, mic denied, reconnect states.
+  _Requirements: 2.3, 2.11, 2.12, 9.6_
+- [ ] 9.9 Keyboard and accessible-name pass over every control.
+  _Requirements: 10.6_
+
+## Phase 10: Demo mode
+
+- [ ] 10.1 Write the 3 scripts (see design section 10) with expected events.
+  _Requirements: 8.1, 8.4_
+- [ ] 10.2 Produce 3 synthetic WAV files (16 kHz mono) and list how they were made.
+  _Requirements: 8.1, 8.9_
+- [ ] 10.3 Demo picker and Begin-with-file flow through the same pipeline.
+  _Requirements: 8.2, 8.5_
+- [ ] 10.4 Golden files per demo and a golden test with the stub LLM; check no chart item lacks a source.
+  _Requirements: 8.7, 10.2_
+- [ ] 10.5 Offline "transcript only" replay from `turns.json`.
+  _Requirements: 8.8_
+
+## Phase 11: Checks and finish
+
+- [ ] 11.1 Verify against live AssemblyAI once: `Begin` shows the expected model, Medical Mode output looks
+  right, token flow works. Record the result in `docs/`.
+  _Requirements: 2.2, 2.3, 9.3_
+- [ ] 11.2 Run all three demos end to end; time them against the 3-minute limit.
+  _Requirements: 8.4, 10.4_
+- [ ] 11.3 Steering and hooks: add a test-on-save hook; confirm tests cite requirements.
+  _Requirements: tooling for all [PBT]_
+- [ ] 11.4 README: setup, `.env.local`, running, the HIPAA note, cost estimate, "records and warns only".
+  _Requirements: 9.13, 10.1_
+- [ ] 11.5 Repo audit: no keys, no real data, all records synthetic, licence present.
+  _Requirements: 9.12, 9.13_
+- [ ] 11.6 Optional: Halloween theme switch if the Costume Contest is chosen.
+  _Requirements: 10.9_
