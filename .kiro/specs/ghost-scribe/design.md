@@ -13,17 +13,19 @@ Requirement numbers (for example *Req 6.3*) refer to requirements.md.
   (Req 8.5).
 - **Server minimal.** Four jobs: mint tokens, proxy LLM calls, read records, write signed notes (Req 9.1).
 
-## 2. Stack (proposed, see open question Q1)
+## 2. Stack
 
 | Part | Choice | Reason |
 |---|---|---|
 | Language | TypeScript, Node 20+ | One language for shared pure code |
 | Server | Node `http` with a tiny router, no framework | Four routes only |
-| Client | Vite, vanilla TypeScript with a small store | No UI framework needed for one screen |
+| Client | React 18 + Vite (TypeScript), state in one `useReducer` store with context | A polished live UI (animated chart, warning banners) is quicker to build well in React |
 | Schemas | `zod` | One source for types and runtime validation (Req 3.2, 4.4, 9.9) |
 | Tests | `vitest`, `fast-check` | fast-check is required by steering |
 
-Dependencies: `zod`, `vite`, `typescript`, `vitest`, `fast-check`, `tsx`. Nothing else without a reason.
+Dependencies: `react`, `react-dom`, `zod`, `vite`, `@vitejs/plugin-react`, `typescript`, `vitest`,
+`fast-check`, `tsx`; dev only: `@types/react`, `@types/react-dom`, `@testing-library/react`, `jsdom`
+(component tests and accessible-name checks, Req 10.6). Nothing else without a reason.
 
 ## 3. Repository layout
 
@@ -46,11 +48,14 @@ server/
   store.ts         records and signed notes, atomic writes
   prompts.ts       extraction and note prompts
 client/
-  main.ts          wiring
+  index.html       Vite entry
+  main.tsx         React root
+  App.tsx          screen layout, wiring of store and pipeline
+  store/           visit reducer, context, selectors (derived chart and warnings)
   audio/           mic source, file source, PCM encoder (AudioWorklet)
-  stream.ts        AssemblyAI WebSocket client
-  pipeline.ts      turn -> extraction queue -> chart store
-  ui/              transcript, chart, record panel, warning banner, note editor
+  stream.ts        AssemblyAI WebSocket client (framework-free)
+  pipeline.ts      turn -> extraction queue -> chart store (framework-free)
+  components/      Transcript, Chart, RecordPanel, WarningBanner, NoteEditor, Controls, StatusBar
 data/
   patients/*.json  4 synthetic records
   demos/*.wav|json 3 scripted visits, scripts, golden files
@@ -82,7 +87,8 @@ flowchart LR
 | Component | Responsibility | Requirements |
 |---|---|---|
 | `AudioSource` | `start()`, `stop()`, emits PCM frames. `MicSource` uses `getUserMedia` and an AudioWorklet; `FileSource` reads a WAV and emits frames at real-time pace | 2.4, 2.12, 8.2, 8.3, 8.5 |
-| `StreamClient` | Token fetch, WebSocket open, `Begin` check, frame send, `Turn` events, reconnect | 2.1 to 2.11 |
+| `StreamClient` | Token fetch, WebSocket open, `Begin` check, frame send, `Turn` events, `UpdateConfiguration` for key terms, reconnect | 2.1 to 2.11, 3.8 |
+| React components | Render the store state only; no domain logic (pure core in `shared/`) | 5.10, 10.x |
 | `VisitStore` | Single source of truth: state, transcript, chart, record, warnings, acknowledgements | 1.x, 5.10, 6.9 |
 | `NameMatcher` | `matchPatients(text, patients)` | 3.3 to 3.6 |
 | `ExtractionQueue` | Serial queue of turns; calls server; validates; retries; merges | 4.2 to 4.14 |
@@ -99,7 +105,7 @@ type Speaker = "doctor" | "patient";
 
 interface Turn {
   id: string;            // `t${turn_order}`; stable across duplicate delivery (Req 2.8)
-  order: number;         // AssemblyAI turn_order
+  order: number;         // AssemblyAI turn_order (per connection) + epoch offset
   speaker: Speaker;
   rawSpeakerLabel: string; // "A", "B"
   text: string;
@@ -163,7 +169,8 @@ interface Note { subjective: NoteStatement[]; objective: NoteStatement[]; assess
 ## 6. Streaming flow
 
 1. Doctor presses Begin (Req 1.2). The client builds key terms from the record's medications and allergies
-   if known, else a default list of common drug names (Req 2.9, open question Q3).
+   if known, else a default list of common drug names (Req 2.9). Terms are capped at 100 and 50
+   characters each. As a connection parameter, `keyterms_prompt` is a JSON string.
 2. `GET /api/token` -> server calls `POST https://token.assemblyai.com/v1/token`
    (`product=streaming`, `expires_in_seconds=600`, `max_session_duration_seconds` = 3600) and returns
    `{ token, expiresAt }` (Req 9.3, 9.4).
@@ -174,12 +181,16 @@ interface Note { subjective: NoteStatement[]; objective: NoteStatement[]; assess
    (Req 8.3).
 6. `Turn` messages: partials replace the live line (Req 2.5); finals pass through the turn reducer (dedupe,
    order; Req 2.8), are labelled (Req 2.7), appended, and queued for extraction (Req 2.6).
-7. On each final turn the `NameMatcher` runs while no record is attached (Req 3.3 to 3.5).
+7. On each final turn the `NameMatcher` runs while no record is attached (Req 3.3 to 3.5). When a record
+   opens, the client rebuilds the key terms and sends
+   `{"type": "UpdateConfiguration", "keyterms_prompt": [...]}` (an array; it replaces the whole set) on the
+   open socket. No reconnect (Req 3.8). The same terms are used if a reconnect happens later.
 8. End visit: the client sends `Terminate`, waits for `Termination` (max 5 s), stops the audio source,
    waits for the extraction queue to drain, then moves to `ended` (Req 1.4).
 9. Reconnect (Req 2.10): on unexpected close, wait 1 s, 2 s, 4 s; each attempt fetches a fresh token and
-   keeps the visit state. Turn ids come from `turn_order`; if a new session restarts numbering, the stream
-   client adds an `epoch` offset so ids stay unique (open question Q4).
+   keeps the visit state. Turn ids come from `turn_order`. The AssemblyAI docs do not say whether numbering
+   continues after a reconnect and offer no session resume, so every connection counts as new numbering: the
+   stream client adds an `epoch` offset (incremented per connection) so ids stay unique.
 
 **Speaker mapping (Req 2.7):** the first raw label seen is `doctor`, the other is `patient`. The swap
 control flips the mapping for the whole transcript and re-labels past turns; chart provenance is unaffected
@@ -210,7 +221,7 @@ final Turn n
   (Req 4.14). The queue always moves on.
 - **Rate:** the server queue limits to 30 requests per minute (Req 9.10). A visit of 10 minutes with about
   40 turns stays under the limit; if the queue is longer than 5 turns, the client may batch pending turns
-  into one call (open question Q8).
+  into one call.
 
 ### 7.2 SOAP note
 
@@ -257,9 +268,10 @@ never paired with itself.
 | R19 | opioid | benzodiazepine | high | Risk of slowed breathing and sedation |
 | R20 | beta_blocker | verapamil | high | Risk of slow heart rate and heart block |
 
-Twenty rules, above the minimum of 15 (Req 6.1). Every rule carries `source` (Req 6.15) and a `note` that
-is not shown to the doctor. Clinical content must be reviewed by a person before the demo (open question
-Q9).
+Twenty rules, above the minimum of 15 (Req 6.1). Every rule carries a `source` that is a public reference,
+such as an FDA label or a standard drug-interaction reference (Req 6.15), and a `note` that is not shown to
+the doctor. There is no clinician review; the rules claim nothing beyond their source, and the README says
+the table is for demonstration (Req 10.10).
 
 **Allergy classes** (`allergyClasses`): each has `id`, `label`, `aliases` (words the record or doctor may
 use), and `members`.
@@ -272,7 +284,7 @@ use), and `members`.
 
 A record allergy matches a class if its substance normalises to the class id, an alias, or a member. An
 allergy to a single drug matches that drug only (and its class only if the table says so). Cross-reactions
-between classes (for example penicillin and cephalosporin) are not in scope (open question Q10).
+between classes (for example penicillin and cephalosporin) are not in scope; future work.
 
 **`checkMedications(meds, allergies)`**: normalise all names; deduplicate; expand each medication to its
 member classes; for each unordered pair, for each rule, emit a warning when sides match in either order;
@@ -316,7 +328,8 @@ Logging: one line per event with turn id and status; no transcript text and no k
 - Planned content: visit 1 (warfarin patient, headache and fever, ibuprofen -> R01), visit 2
   (penicillin-allergic patient, amoxicillin -> allergy warning), visit 3 (a calm visit with a moderate rule,
   for example sertraline and naproxen -> R05, plus a normal plan).
-- Audio is generated with a text-to-speech tool (open question Q2) and recorded as 16 kHz mono WAV.
+- Audio is generated with ElevenLabs text-to-speech using two clearly different voices (doctor, patient),
+  from the written scripts (`visit-N.script.md`), and saved as 16 kHz mono WAV.
 - The offline replay feeds `turns.json` into the same reducer at the original pace, skipping only the
   WebSocket; the LLM still runs, or a stored `patches.json` is used when the network is down.
 

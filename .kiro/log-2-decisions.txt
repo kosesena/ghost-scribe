@@ -1,0 +1,129 @@
+20:49:53 WARNING kiro_crew.config.loader: Config: enum violation at 'slack.code_channel_defaults.approval_mode': allowed values ['ask', 'trust_reads', 'trust'], got None; value kept (validated by its consumer)
+20:49:53 WARNING kiro_crew.sandbox: SECURITY: cgroup v2 scope enforcement unavailable (not Linux); agent subprocess fork-bomb / memory-DoS ceilings are NOT enforced on this host. RLIMIT_NOFILE still applies. See https://github.com/kirodotdev/KiroCrew/blob/main/docs/architecture/resource-protection.md
+
+   _  ___            ___
+  | |/ (_)_ _ ___   / __|_ _ _____ __ __
+  | ' <| | '_/ _ \ | (__| '_/ -_) V  V /
+  |_|\_\_|_| \___/  \___|_| \___|\_/\_/
+
+  👻 Your personal AI agent
+
+
+Type your message (Ctrl+D or 'exit' to quit)
+
+you> Update the Kiro spec in /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe/ (requirements.md, design.md, tasks.md) with the decisions in /Users/kosesena/Desktop/ghost-scribe/docs/OPEN-QUESTIONS.md (section "Decisions") and the verified API facts in /Users/kosesena/Desktop/ghost-scribe/docs/ASSEMBLYAI.md. Key changes: client is React + Vite (TypeScript), update stack, layout and UI tasks; key terms are updated mid-session with an UpdateConfiguration message, no reconnect (Req 3.8, design 6), each term at most 50 characters; turn_order numbering is per connection, keep the epoch offset; rule sources are public references, no clinician review. Resolve the open-question notes in the spec accordingly. Edit only these three spec files. Then list what you changed. 
+[0m[?25h
+Permission required: cd /Users/kosesena/Desktop/ghost-scribe && wc -l docs/OPEN-QUESTIONS.md docs/ASSEMBLYAI.md .kiro/specs/ghost-scribe/*.md && cat docs/OPEN-QUESTIONS.md docs/ASSEMBLYAI.md
+Command: cd /Users/kosesena/Desktop/ghost-scribe && wc -l docs/OPEN-QUESTIONS.md docs/ASSEMBLYAI.md .kiro/specs/ghost-scribe/*.md && cat docs/OPEN-QUESTIONS.md docs/ASSEMBLYAI.md
+Tool: run_command
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+[0m[?25h
+Permission required: cd /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe && cat -n requirements.md design.md
+Command: cd /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe && cat -n requirements.md design.md
+Tool: run_command
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+[0m[?25h
+Permission required: cd /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe && cat -n tasks.md
+Command: cd /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe && cat -n tasks.md
+Tool: run_command
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+[0m[?25h
+Permission required: Read File
+Tool: read_file
+Path: /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe/requirements.md
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+[0m[?25h
+Permission required: Read File
+Tool: read_file
+Path: /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe/design.md
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+[0m[?25h
+Permission required: cd /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe && cat > /tmp/edit.py <<'EOF' import sys def sub(path, pairs): s=open(path).read() for o,n in pairs: if s.count(o)!=1: sys.exit(f"{path}: {s.count(o)} matches for: {o[:60]}") s=s.replace(o,n) open(path,'w').write(s) sub('requirements.md',[ ("""2.9 The system shall build the key terms list from the patient's current medications and allergies, shall contain no more than 100 terms, and shall contain no duplicates. **[PBT]**""", """2.9 The system shall build the key terms list from the patient's current medications and allergies (or, while no record is open, from a default list of common drug names). The list shall contain no more than 100 terms, each term shall be at most 50 characters (AssemblyAI ignores longer ones), and the list shall contain no duplicates. **[PBT]**"""), ("""2.10 If the WebSocket closes while the visit is `listening`, then the system shall try to reconnect with a fresh token up to 3 times with growing delay, keep the transcript so far, and show a "reconnecting" status.""", """2.10 If the WebSocket closes while the visit is `listening`, then the system shall try to reconnect with a fresh token up to 3 times with growing delay, keep the transcript so far, and show a "reconnecting" status. Each new connection starts its own `turn_order` numbering, so the system shall offset turn ids by a per-connection epoch to keep them unique."""), ("""3.7 When a record opens, the system shall add the record's current medications and allergies to the safety check (section 6) within one render, and shall update the key terms for any later reconnect. 3.8 When a record opens, the system shall also send the new key terms to the open session if the streaming API allows updating them mid-session, and otherwise keep them for the next connection. (See open question Q3.)""", """3.7 When a record opens, the system shall add the record's current medications and allergies to the safety check (section 6) within one render, and shall keep the rebuilt key terms as the set used for any later reconnect. 3.8 When a record opens, the system shall send the rebuilt key terms (2.9) to the open session in an `UpdateConfiguration` message with `keyterms_prompt` as an array, which replaces the whole set. The system shall not close or reconnect the session for this update."""), ("""6.15 Each rule shall carry a source note (a citation or "common clinical reference") in the table, and a test shall fail if any rule lacks one.""", """6.15 Each rule shall carry a `source` that is a public reference (an FDA drug label or a standard published drug-interaction reference) in the table, and a test shall fail if any rule lacks one. The rules make no clinical claim beyond that source, and no clinician review is required."""), ("""7.18 If saving""","""7.18 If saving"""), ("""9.11 The server shall not store audio or raw transcripts beyond the signed note and its cited turns, unless the doctor saves the transcript with the note. (See open question Q6.)""", """9.11 The server shall not store audio. When a note is signed, the server shall store the full transcript of the visit with the signed note (all data is synthetic)."""), ("""8.8 When the visit is a demo, the system shall also offer a "transcript only" replay (a stored list of turns, no audio, no AssemblyAI) so the demo can run if the network fails. (See open question Q5.)""", """8.8 When the visit is a demo, the system shall also offer a "transcript only" replay (a stored list of turns, no audio, no AssemblyAI) so the demo can run if the network fails."""), ("""10.7 The interface shall show a persistent line, "Synthetic demo data. Not for clinical use." """.rstrip(), """10.7 The interface shall show a persistent line, "Synthetic demo data. Not for clinical use." """.rstrip()), ("""10.9 Where a Halloween costume is chosen for the Costume Contest, the system shall offer a theme switch; the default shall stay the calm clinical theme. (See open question Q7.)""", """10.9 The interface shall use one calm clinical theme. This version has no Halloween costume theme. 10.10 The README shall state that the interaction table is for demonstration and not for clinical use."""), ]) sub('design.md',[ ("## 2. Stack (proposed, see open question Q1)","## 2. Stack"), ("""| Client | Vite, vanilla TypeScript with a small store | No UI framework needed for one screen |""", """| Client | React 18 + Vite (TypeScript), state in one `useReducer` store with context | A polished live UI (animated chart, warning banners) is quicker to build well in React |"""), ("""Dependencies: `zod`, `vite`, `typescript`, `vitest`, `fast-check`, `tsx`. Nothing else without a reason.""", """Dependencies: `react`, `react-dom`, `zod`, `vite`, `@vitejs/plugin-react`, `typescript`, `vitest`, `fast-check`, `tsx`; dev only: `@types/react`, `@types/react-dom`, `@testing-library/react`, `jsdom` (component tests and accessible-name checks, Req 10.6). Nothing else without a reason."""), ("""client/ main.ts wiring audio/ mic source, file source, PCM encoder (AudioWorklet) stream.ts AssemblyAI WebSocket client pipeline.ts turn -> extraction queue -> chart store ui/ transcript, chart, record panel, warning banner, note editor""", """client/ index.html Vite entry main.tsx React root App.tsx screen layout, wiring of store and pipeline store/ visit reducer, context, selectors (derived chart and warnings) audio/ mic source, file source, PCM encoder (AudioWorklet) stream.ts AssemblyAI WebSocket client (framework-free) pipeline.ts turn -> extraction queue -> chart store (framework-free) components/ Transcript, Chart, RecordPanel, WarningBanner, NoteEditor, Controls, StatusBar"""), ("""| `StreamClient` | Token fetch, WebSocket open, `Begin` check, frame send, `Turn` events, reconnect | 2.1 to 2.11 |""", """| `StreamClient` | Token fetch, WebSocket open, `Begin` check, frame send, `Turn` events, `UpdateConfiguration` for key terms, reconnect | 2.1 to 2.11, 3.8 | | React components | Render the store state only; no domain logic (pure core in `shared/`) | 5.10, 10.x |"""), (""" order: number; // AssemblyAI turn_order""", """ order: number; // AssemblyAI turn_order (per connection) + epoch offset"""), ("""1. Doctor presses Begin (Req 1.2). The client builds key terms from the record's medications and allergies if known, else a default list of common drug names (Req 2.9, open question Q3).""", """1. Doctor presses Begin (Req 1.2). The client builds key terms from the record's medications and allergies if known, else a default list of common drug names (Req 2.9). Terms are capped at 100 and 50 characters each. As a connection parameter, `keyterms_prompt` is a JSON string."""), ("""7. On each final turn the `NameMatcher` runs while no record is attached (Req 3.3 to 3.5).""", """7. On each final turn the `NameMatcher` runs while no record is attached (Req 3.3 to 3.5). When a record opens, the client rebuilds the key terms and sends `{"type": "UpdateConfiguration", "keyterms_prompt": [...]}` (an array; it replaces the whole set) on the open socket. No reconnect (Req 3.8). The same terms are used if a reconnect happens later."""), ("""9. Reconnect (Req 2.10): on unexpected close, wait 1 s, 2 s, 4 s; each attempt fetches a fresh token and keeps the visit state. Turn ids come from `turn_order`; if a new session restarts numbering, the stream client adds an `epoch` offset so ids stay unique (open question Q4).""", """9. Reconnect (Req 2.10): on unexpected close, wait 1 s, 2 s, 4 s; each attempt fetches a fresh token and keeps the visit state. Turn ids come from `turn_order`. The AssemblyAI docs do not say whether numbering continues after a reconnect and offer no session resume, so every connection counts as new numbering: the stream client adds an `epoch` offset (incremented per connection) so ids stay unique."""), ("""into one call (open question Q8).""","""into one call."""), ("""Twenty rules, above the minimum of 15 (Req 6.1). Every rule carries `source` (Req 6.15) and a `note` that is not shown to the doctor. Clinical content must be reviewed by a person before the demo (open question Q9).""", """Twenty rules, above the minimum of 15 (Req 6.1). Every rule carries a `source` that is a public reference, such as an FDA label or a standard drug-interaction reference (Req 6.15), and a `note` that is not shown to the doctor. There is no clinician review; the rules claim nothing beyond their source, and the README says the table is for demonstration (Req 10.10)."""), ("""between classes (for example penicillin and cephalosporin) are not in scope (open question Q10).""", """between classes (for example penicillin and cephalosporin) are not in scope; future work."""), ("""- Audio is generated with a text-to-speech tool (open question Q2) and recorded as 16 kHz mono WAV.""", """- Audio is generated with ElevenLabs text-to-speech using two clearly different voices (doctor, patient), from the written scripts in `demo/scripts/`, and saved as 16 kHz mono WAV."""), ]) EOF python3 /tmp/edit.py && grep -n "Q[0-9]\+\|open question" *.md
+Command: cd /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe && cat > /tmp/edit.py <<'EOF' import sys def sub(path, pairs): s=open(path).read() for o,n in pairs: if s.count(o)!=1: sys.exit(f"{path}: {s.count(o)} matches for: {o[:60]}") ... [truncated]
+Tool: run_command
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+[0m[?25h
+Permission required: cd /Users/kosesena/Desktop/ghost-scribe && ls; ls demo data scripts 2>&1 | head -20
+Command: cd /Users/kosesena/Desktop/ghost-scribe && ls; ls demo data scripts 2>&1 | head -20
+Tool: run_command
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+[0m[?25h
+Permission required: cd /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe && sed -i 's#from the written scripts in `demo/scripts/`, and saved#from the written scripts (`visit-N.script.md`), and saved#' design.md && grep -n "ElevenLabs" -A2 design.md
+Command: cd /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe && sed -i 's#from the written scripts in `demo/scripts/`, and saved#from the written scripts (`visit-N.script.md`), and saved#' design.md && grep -n "ElevenLabs" -A2 design.md
+Tool: run_command
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+[0m[?25h
+Permission required: Replace in File
+Tool: str_replace
+Path: /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe/design.md
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+Now tasks.md.[0m[?25h
+Permission required: cd /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe && cat > /tmp/t.py <<'EOF' import sys p='tasks.md'; s=open(p).read() def r(o,n): global s if s.count(o)!=1: sys.exit("miss: "+o[:50]) s=s.replace(o,n) r("""- [ ] 0.1 Initialise the TypeScript project (Node 20, ESM), `vitest`, `fast-check`, `zod`, `vite`, `tsx`; add `npm test`, `npm run dev`, `npm run lint`.""", """- [ ] 0.1 Initialise the TypeScript project (Node 20, ESM) with React 18 + Vite (`react`, `react-dom`, `@vitejs/plugin-react`), `vitest` (with `jsdom` and `@testing-library/react`), `fast-check`, `zod`, `tsx`; add `npm test`, `npm run dev`, `npm run lint`.""") r("""- [ ] 0.2 Create the folder layout from design section 3 with empty modules and one passing smoke test.""", """- [ ] 0.2 Create the folder layout from design section 3 (including `client/App.tsx`, `client/store/`, `client/components/`) with empty modules and one passing smoke test.""") r("""- [ ] 1.4 Test that every record""","""- [ ] 1.4 Test that every record""") r("""- [ ] 2.3 Rule table with the 20 rules from design section 8, each with `source` and risk text; allergy classes (penicillins, sulfonamides, NSAIDs).""", """- [ ] 2.3 Rule table with the 20 rules from design section 8, each with a `source` that is a public reference (FDA label or standard interaction reference) and risk text; allergy classes (penicillins, sulfonamides, NSAIDs). No clinician review.""") r("""- [ ] 4.5 Key terms builder: record medications and allergies, no duplicates, at most 100.""", """- [ ] 4.5 Key terms builder: record medications and allergies (default drug list when no record), no duplicates, at most 100 terms, each at most 50 characters.""") r("""- [ ] 4.6 **[PBT]** Key terms have no duplicates and never exceed 100.""", """- [ ] 4.6 **[PBT]** Key terms have no duplicates, never exceed 100, and no term exceeds 50 characters.""") r("""- [ ] 7.4 `StreamClient`: token fetch, URL with parameters, `Begin` model check, send frames, parse `Turn` and `Termination`. Tested against a fake WebSocket server. _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6_""", """- [ ] 7.4 `StreamClient`: token fetch, URL with parameters (`keyterms_prompt` as a JSON string), `Begin` model check, send frames, parse `Turn` and `Termination`. Tested against a fake WebSocket server. _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6_ - [ ] 7.4a `StreamClient.updateKeyTerms(terms)`: send `{"type":"UpdateConfiguration","keyterms_prompt":[...]}` (array, replaces the whole set) on the open socket without reconnecting. Test with the fake server that the message is sent once, the socket stays open, and the terms are kept for a later reconnect. _Requirements: 3.8, 2.9_""") r("""- [ ] 7.5 Reconnect with fresh token, 3 attempts, growing delay, turn id epoch handling; tests with the fake server dropping connections.""", """- [ ] 7.5 Reconnect with fresh token, 3 attempts, growing delay, per-connection `epoch` offset for turn ids (numbering is per connection); tests with the fake server dropping connections and restarting `turn_order` at 0.""") r("""- [ ] 8.2 Wire turns → name matcher → record open → key terms.""", """- [ ] 8.2 Wire turns → name matcher → record open → rebuilt key terms → `UpdateConfiguration` (no reconnect).""") r("""- [ ] 9.1 App shell: Begin/End controls,""","""- [ ] 9.1 React app shell (`App.tsx`, store provider, `Controls`, `StatusBar`): Begin/End controls,""") r("""- [ ] 9.2 Transcript panel:""","""- [ ] 9.2 `Transcript` component:""") r("""- [ ] 9.3 Record panel:""","""- [ ] 9.3 `RecordPanel` component:""") r("""- [ ] 9.4 Chart panel: sections, "unchecked" badge, remove action.""", """- [ ] 9.4 `Chart` component: sections, "unchecked" badge, remove action, light entry animation for new items (respect `prefers-reduced-motion`).""") r("""- [ ] 9.6 Warning banner:""","""- [ ] 9.6 `WarningBanner` component:""") r("""- [ ] 9.7 Note editor:""","""- [ ] 9.7 `NoteEditor` component:""") r("""- [ ] 9.9 Keyboard and accessible-name pass over every control.""", """- [ ] 9.9 Keyboard and accessible-name pass over every control, with component tests (Testing Library queries by role and name).""") r("""- [ ] 10.2 Produce 3 synthetic WAV files (16 kHz mono) and list how they were made.""", """- [ ] 10.2 Produce 3 synthetic WAV files (16 kHz mono) with ElevenLabs TTS, two clearly different voices (doctor, patient), from the written scripts (`scripts/voice-tour.py` pattern); list how they were made.""") r("""- [ ] 11.4 README: setup, `.env.local`, running, the HIPAA note, cost estimate, "records and warns only". _Requirements: 9.13, 10.1_""", """- [ ] 11.4 README: setup, `.env.local`, running, the HIPAA note, cost estimate, "records and warns only", and a statement that the interaction table is for demonstration, not clinical use. _Requirements: 9.13, 10.1, 10.10_""") r("""- [ ] 11.6 Optional: Halloween theme switch if the Costume Contest is chosen. _Requirements: 10.9_ ""","") open(p,'w').write(s) EOF python3 /tmp/t.py && tail -5 tasks.md; grep -n "6.5\b\|9.11\|7.4a" tasks.md | head
+Command: cd /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe && cat > /tmp/t.py <<'EOF' import sys p='tasks.md'; s=open(p).read() def r(o,n): global s if s.count(o)!=1: sys.exit("miss: "+o[:50]) s=s.replace(o,n) r("""- [ ] 0.1 Initialis... [truncated]
+Tool: run_command
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+[0m[?25h
+Permission required: cd /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe && python3 - <<'EOF' p='tasks.md'; s=open(p).read() o="and `POST /api/notes`; test a simulated write failure.\n _Requirements: 7.14, 7.16, 7.18, 9.8_" assert s.count(o)==1 s=s.replace(o,"and `POST /api/notes` (stores the signed note with the full transcript, no audio); test a\n simulated write failure.\n _Requirements: 7.14, 7.16, 7.18, 9.8, 9.11_") open(p,'w').write(s) EOF git -C /Users/kosesena/Desktop/ghost-scribe status --short 2>&1 | head
+Command: cd /Users/kosesena/Desktop/ghost-scribe/.kiro/specs/ghost-scribe && python3 - <<'EOF' p='tasks.md'; s=open(p).read() o="and `POST /api/notes`; test a simulated write failure.\n _Requirements: 7.14, 7.16, 7.18, 9.8_" assert s.count(o)==1 s=s... [truncated]
+Tool: run_command
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+I updated `requirements.md`, `design.md` and `tasks.md`. I didn't run the traceability script or any other check. No "open question" or Q-number notes remain in the three files.
+
+The `docs/` files show as modified in git, but I didn't touch them.
+
+## requirements.md
+- **2.9:** Key terms are capped at 100 and each term at 50 characters. Before a record opens, the list comes from a default list of common drug names.
+- **2.10:** `turn_order` numbering is per connection, so turn ids get a per-connection epoch offset.
+- **3.7 and 3.8 (Q3):** When a record opens, the client sends an `UpdateConfiguration` message with `keyterms_prompt` as an array, which replaces the whole set. There is no reconnect. The same terms are used if a reconnect happens later.
+- **6.15 (Q9):** Each rule's `source` must be a public reference (an FDA label or a standard interaction reference). There is no clinician review, and the rules claim nothing beyond their source.
+- **8.8 (Q5):** The transcript-only replay is confirmed, with no open-question note.
+- **9.11 (Q6):** The server stores the full transcript with the signed note. It stores no audio.
+- **10.9 (Q7):** The interface has one calm clinical theme and no Halloween theme.
+- **10.10 (new):** The README must say the interaction table is for demonstration only.
+
+## design.md
+- **Stack (Q1):** The client is React 18 + Vite with TypeScript and a single `useReducer` store with context. Dependencies now include `react`, `react-dom` and `@vitejs/plugin-react`. Dev-only additions are `@testing-library/react` and `jsdom`, for component tests and accessible-name checks.
+- **Layout:** The client folder is now `index.html`, `main.tsx`, `App.tsx`, `store/`, `audio/`, `stream.ts`, `pipeline.ts` and `components/`.
+- **Components table:** `StreamClient` also sends `UpdateConfiguration`. A new row says the React components only render the store state.
+- **Streaming flow:** Step 1 adds the 100-term and 50-character caps. Step 7 sends the `UpdateConfiguration` message. Step 9 explains the per-connection numbering and the epoch offset.
+- **Turn data model:** The `Turn.order` comment now says "per connection + epoch offset".
+- **Rule table:** The source and no-clinician-review text matches Req 6.15, and the README statement points to Req 10.10.
+- **Other resolved notes:** Q8 (batching) and Q10 (cephalosporin cross-reactions) are now plain statements. Q10 is marked as future work.
+- **Demo audio (Q2):** The audio is made with ElevenLabs text-to-speech using two distinct voices, from the `visit-N.script.md` files.
+
+## tasks.md
+- **Setup:** Tasks 0.1 and 0.2 add React, Vite and the jsdom test tooling, and the new folder layout.
+- **Rules and key terms:** Task 2.3 specifies public-reference sources. Tasks 4.5 and 4.6 add the 50-character limit, the default drug list and the test for it.
+- **Streaming:**
+  - Task 7.4 notes that `keyterms_prompt` is a JSON string at connect.
+  - New task 7.4a adds `updateKeyTerms` with a fake-server test.
+  - Task 7.5 covers the per-connection epoch and a fake server that restarts `turn_order` at 0.
+  - Task 8.2 now wires the record open to `UpdateConfiguration`, with no reconnect.
+- **Server and UI:** Task 6.5 stores the full transcript. Tasks 9.1 to 9.9 are rewritten as React components, with a reduced-motion animation on the chart and Testing Library tests for accessible names.
+- **Demo and finish:** Task 10.2 uses ElevenLabs. Task 11.4 adds the README demonstration statement. Task 11.6, the optional Halloween theme, is removed.
+
+One thing you may want to change: the design keeps demo files under `data/demos/`. The decision text mentioned `demo/scripts/`, which doesn't exist in the repo, so I used the design's existing folder instead.
+
+you> 

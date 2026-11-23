@@ -17,3 +17,12 @@ marked **decide**.
 | Q10 | Penicillin allergy → warn on cephalosporins? | Out of scope; mention as future work |
 | Q11 | "First speaker is the doctor, with a swap button" | Yes |
 | Q12 | Can the doctor edit the record's medications during a visit? | No, read-only for this version |
+
+## Decisions (23 Nov 2026, Sena)
+
+- Q1: **React + Vite** (TypeScript), zod, vitest, fast-check.
+- Q3: verified, `UpdateConfiguration` updates `keyterms_prompt` mid-session (docs/ASSEMBLYAI.md). Start with a
+  default drug list, send the patient's terms once the record opens; no reconnect needed.
+- Q4: not stated in the docs; keep the epoch offset on reconnect.
+- Q9: public source per rule is enough; no clinician review; README says the table is for demonstration.
+- Q2, Q5, Q6, Q7, Q8, Q10, Q11, Q12: the recommended answers above, confirmed.

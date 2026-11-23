@@ -64,10 +64,14 @@ transcript with its text, speaker, and start time, and shall start a chart updat
 labels, with the first speaker to speak mapped to Doctor unless the doctor swaps them with one control.
 2.8 If the same turn is delivered more than once, then the system shall keep one copy. **[PBT]** (turn
 reducer is idempotent and keeps turn order for any delivery order with duplicates)
-2.9 The system shall build the key terms list from the patient's current medications and allergies, shall
-contain no more than 100 terms, and shall contain no duplicates. **[PBT]**
+2.9 The system shall build the key terms list from the patient's current medications and allergies (or, while
+no record is open, from a default list of common drug names). The list shall contain no more than 100 terms,
+each term shall be at most 50 characters (AssemblyAI ignores longer ones), and the list shall contain no
+duplicates. **[PBT]**
 2.10 If the WebSocket closes while the visit is `listening`, then the system shall try to reconnect with a
 fresh token up to 3 times with growing delay, keep the transcript so far, and show a "reconnecting" status.
+Each new connection starts its own `turn_order` numbering, so the system shall offset turn ids by a
+per-connection epoch to keep them unique.
 2.11 If all reconnect attempts fail, then the system shall keep the visit and its data, show an error, and
 let the doctor end the visit.
 2.12 If microphone permission is denied or no microphone exists, then the system shall tell the doctor and
@@ -91,10 +95,11 @@ doctor changes the patient with a control.
 tolerate one character of difference for names of 6 or more characters. **[PBT]** (it matches any
 case/punctuation variant of a patient name, and never matches text that has no name in it)
 3.7 When a record opens, the system shall add the record's current medications and allergies to the safety
-check (section 6) within one render, and shall update the key terms for any later reconnect.
-3.8 When a record opens, the system shall also send the new key terms to the open session if the streaming
-API allows updating them mid-session, and otherwise keep them for the next connection. (See open
-question Q3.)
+check (section 6) within one render, and shall keep the rebuilt key terms as the set used for any later
+reconnect.
+3.8 When a record opens, the system shall send the rebuilt key terms (2.9) to the open session in an
+`UpdateConfiguration` message with `keyterms_prompt` as an array, which replaces the whole set. The system
+shall not close or reconnect the session for this update.
 3.9 The system shall show a record's medications and allergies as read-only; the doctor cannot edit them in
 the visit view.
 3.10 If a record file is missing or unreadable at start-up, then the system shall refuse to start a visit
@@ -198,8 +203,9 @@ case-insensitive. **[PBT]**
 6.13 If a medication is not in the drug dictionary, then the system shall show it as "unchecked" and shall
 not claim it is safe.
 6.14 The warning text shall state the risk only. It shall not recommend a drug, a dose or a change of plan.
-6.15 Each rule shall carry a source note (a citation or "common clinical reference") in the table, and a
-test shall fail if any rule lacks one.
+6.15 Each rule shall carry a `source` that is a public reference (an FDA drug label or a standard
+published drug-interaction reference) in the table, and a test shall fail if any rule lacks one. The rules
+make no clinical claim beyond that source, and no clinician review is required.
 6.16 The rule table and the drug dictionary shall be validated at load time: no duplicate rule, no rule
 that names an unknown drug, and no empty class. **[PBT]** (over generated tables the validator accepts
 exactly the well-formed ones)
@@ -265,7 +271,7 @@ file) differs between live and demo mode. Chart, checks and note code shall not 
 list and the key facts of the note, and a test shall compare the pipeline's result for a fixed transcript
 with it, using a stub of the LLM.
 8.8 When the visit is a demo, the system shall also offer a "transcript only" replay (a stored list of
-turns, no audio, no AssemblyAI) so the demo can run if the network fails. (See open question Q5.)
+turns, no audio, no AssemblyAI) so the demo can run if the network fails.
 8.9 All voices and patients in demo audio shall be synthetic, and the audio files shall be listed with how
 they were made.
 
@@ -293,8 +299,8 @@ renaming it, so that a crash never leaves a half-written file.
 9.9 The server shall validate every request body against a schema and shall answer 400 for an invalid one.
 9.10 The LLM proxy shall call `https://llm-gateway.assemblyai.com/v1/chat/completions`, shall limit
 requests to 30 per minute (the free-tier limit) with a queue, and shall time out a call after 30 seconds.
-9.11 The server shall not store audio or raw transcripts beyond the signed note and its cited turns, unless
-the doctor saves the transcript with the note. (See open question Q6.)
+9.11 The server shall not store audio. When a note is signed, the server shall store the full transcript of
+the visit with the signed note (all data is synthetic).
 9.12 The system shall contain only synthetic patients and scripted visits. A test shall fail if a record
 lacks the `synthetic: true` flag.
 9.13 The repo shall contain no key, no `.env.local`, and no real person's data.
@@ -317,5 +323,5 @@ on colour alone.
 10.7 The interface shall show a persistent line, "Synthetic demo data. Not for clinical use."
 10.8 The system shall show the connection state (connecting, listening, reconnecting, error) at all times
 while a visit runs.
-10.9 Where a Halloween costume is chosen for the Costume Contest, the system shall offer a theme switch;
-the default shall stay the calm clinical theme. (See open question Q7.)
+10.9 The interface shall use one calm clinical theme. This version has no Halloween costume theme.
+10.10 The README shall state that the interaction table is for demonstration and not for clinical use.

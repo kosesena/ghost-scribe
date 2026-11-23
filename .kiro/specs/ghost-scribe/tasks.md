@@ -6,10 +6,12 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 ## Phase 0: Project setup
 
-- [ ] 0.1 Initialise the TypeScript project (Node 20, ESM), `vitest`, `fast-check`, `zod`, `vite`, `tsx`;
+- [ ] 0.1 Initialise the TypeScript project (Node 20, ESM) with React 18 + Vite (`react`, `react-dom`,
+  `@vitejs/plugin-react`), `vitest` (with `jsdom` and `@testing-library/react`), `fast-check`, `zod`, `tsx`;
   add `npm test`, `npm run dev`, `npm run lint`. Check `.env.local` stays in `.gitignore`.
   _Requirements: 9.2, 9.13_
-- [ ] 0.2 Create the folder layout from design section 3 with empty modules and one passing smoke test.
+- [ ] 0.2 Create the folder layout from design section 3 (including `client/App.tsx`, `client/store/`,
+  `client/components/`) with empty modules and one passing smoke test.
   _Requirements: 9.1_
 - [ ] 0.3 Add a script that fails when a requirement marked **[PBT]** is not cited by a
   `*.property.test.ts` file.
@@ -36,8 +38,9 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
   _Requirements: 6.12_
 - [ ] 2.2 **[PBT]** `normalise` is idempotent and case-insensitive.
   _Requirements: 6.12_
-- [ ] 2.3 Rule table with the 20 rules from design section 8, each with `source` and risk text; allergy
-  classes (penicillins, sulfonamides, NSAIDs).
+- [ ] 2.3 Rule table with the 20 rules from design section 8, each with a `source` that is a public
+  reference (FDA label or standard interaction reference) and risk text; allergy classes (penicillins,
+  sulfonamides, NSAIDs). No clinician review.
   _Requirements: 6.1, 6.15_
 - [ ] 2.4 `validateRules()`: no duplicates, no unknown drugs, no empty classes, source present at load.
   _Requirements: 6.15, 6.16_
@@ -83,9 +86,10 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
   _Requirements: 2.5, 2.6, 2.7, 2.8_
 - [ ] 4.4 **[PBT]** Reducer is idempotent and ordered for any duplicate delivery order.
   _Requirements: 2.8_
-- [ ] 4.5 Key terms builder: record medications and allergies, no duplicates, at most 100.
+- [ ] 4.5 Key terms builder: record medications and allergies (default drug list when no record), no
+  duplicates, at most 100 terms, each at most 50 characters.
   _Requirements: 2.9_
-- [ ] 4.6 **[PBT]** Key terms have no duplicates and never exceed 100.
+- [ ] 4.6 **[PBT]** Key terms have no duplicates, never exceed 100, and no term exceeds 50 characters.
   _Requirements: 2.9_
 - [ ] 4.7 `matchPatients(text, patients)`: case, titles, punctuation, one-character tolerance for names of
   6 or more characters, ambiguity result.
@@ -132,8 +136,9 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
   _Requirements: 9.3, 9.4, 9.6_
 - [ ] 6.4 `GET /api/patients` and `GET /api/patients/:id` from JSON files.
   _Requirements: 3.1, 3.10, 9.1_
-- [ ] 6.5 Atomic JSON store (write temp, rename) and `POST /api/notes`; test a simulated write failure.
-  _Requirements: 7.14, 7.16, 7.18, 9.8_
+- [ ] 6.5 Atomic JSON store (write temp, rename) and `POST /api/notes` (stores the signed note with the full transcript, no audio); test a
+  simulated write failure.
+  _Requirements: 7.14, 7.16, 7.18, 9.8, 9.11_
 - [ ] 6.6 Gateway client: chat completions with JSON schema, temperature 0, 30 s timeout, queue at 30
   requests per minute, `Retry-After` handling.
   _Requirements: 4.3, 4.13, 9.10_
@@ -150,11 +155,16 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
   _Requirements: 8.2, 8.3, 8.5_
 - [ ] 7.3 `MicSource` with AudioWorklet downsampling to 16 kHz; permission-denied path.
   _Requirements: 2.4, 2.12_
-- [ ] 7.4 `StreamClient`: token fetch, URL with parameters, `Begin` model check, send frames, parse `Turn`
-  and `Termination`. Tested against a fake WebSocket server.
+- [ ] 7.4 `StreamClient`: token fetch, URL with parameters (`keyterms_prompt` as a JSON string), `Begin`
+  model check, send frames, parse `Turn` and `Termination`. Tested against a fake WebSocket server.
   _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6_
-- [ ] 7.5 Reconnect with fresh token, 3 attempts, growing delay, turn id epoch handling; tests with the
-  fake server dropping connections.
+- [ ] 7.4a `StreamClient.updateKeyTerms(terms)`: send `{"type":"UpdateConfiguration","keyterms_prompt":[...]}`
+  (array, replaces the whole set) on the open socket without reconnecting. Test with the fake server that
+  the message is sent once, the socket stays open, and the terms are kept for a later reconnect.
+  _Requirements: 3.8, 2.9_
+- [ ] 7.5 Reconnect with fresh token, 3 attempts, growing delay, per-connection `epoch` offset for turn ids
+  (numbering is per connection); tests with the fake server dropping connections and restarting
+  `turn_order` at 0.
   _Requirements: 2.10, 2.11, 9.4_
 - [ ] 7.6 End-visit sequence: `Terminate`, wait for `Termination`, stop audio, drain extraction queue.
   _Requirements: 1.4_
@@ -163,7 +173,8 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 - [ ] 8.1 Extraction queue: serial, in order, validate, filter, retry once, 429 back-off, failed marking.
   _Requirements: 4.2, 4.4, 4.5, 4.11, 4.12, 4.13, 4.14_
-- [ ] 8.2 Wire turns → name matcher → record open → key terms.
+- [ ] 8.2 Wire turns → name matcher → record open → rebuilt key terms → `UpdateConfiguration` (no
+  reconnect).
   _Requirements: 3.3, 3.7, 3.8, 2.9_
 - [ ] 8.3 Wire chart patches → merge → checks → store.
   _Requirements: 5.1, 6.9_
@@ -174,32 +185,35 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 ## Phase 9: Interface
 
-- [ ] 9.1 App shell: Begin/End controls, connection state, demo label, synthetic-data line, English text.
+- [ ] 9.1 React app shell (`App.tsx`, store provider, `Controls`, `StatusBar`): Begin/End controls, connection state, demo label, synthetic-data line, English text.
   _Requirements: 1.1, 1.3, 10.3, 10.7, 10.8, 8.6_
-- [ ] 9.2 Transcript panel: partial turn, final turns, speaker labels, swap control, per-turn status.
+- [ ] 9.2 `Transcript` component: partial turn, final turns, speaker labels, swap control, per-turn status.
   _Requirements: 2.5, 2.6, 2.7, 4.12, 4.5_
-- [ ] 9.3 Record panel: read-only record, "which patient?" choice, manual change control.
+- [ ] 9.3 `RecordPanel` component: read-only record, "which patient?" choice, manual change control.
   _Requirements: 3.3, 3.4, 3.5, 3.9_
-- [ ] 9.4 Chart panel: sections, "unchecked" badge, remove action.
+- [ ] 9.4 `Chart` component: sections, "unchecked" badge, remove action, light entry animation for new
+  items (respect `prefers-reduced-motion`).
   _Requirements: 4.1, 4.10, 4.16, 5.10_
 - [ ] 9.5 Provenance links between chart items and transcript turns, both directions.
   _Requirements: 5.8, 5.9_
-- [ ] 9.6 Warning banner: severity icon, colour and label, new-warning mark, acknowledge action, clear on
+- [ ] 9.6 `WarningBanner` component: severity icon, colour and label, new-warning mark, acknowledge action, clear on
   cause removal.
   _Requirements: 6.8, 6.10, 6.11, 10.5_
-- [ ] 9.7 Note editor: sections, statement editing, Try again, Sign, addendum, patient choice if no record,
+- [ ] 9.7 `NoteEditor` component: sections, statement editing, Try again, Sign, addendum, patient choice if no record,
   save-failure message.
   _Requirements: 7.11, 7.13, 7.14, 7.15, 7.17, 7.18_
 - [ ] 9.8 Error surfaces: token failure, wrong model, mic denied, reconnect states.
   _Requirements: 2.3, 2.11, 2.12, 9.6_
-- [ ] 9.9 Keyboard and accessible-name pass over every control.
+- [ ] 9.9 Keyboard and accessible-name pass over every control, with component tests (Testing Library
+  queries by role and name).
   _Requirements: 10.6_
 
 ## Phase 10: Demo mode
 
 - [ ] 10.1 Write the 3 scripts (see design section 10) with expected events.
   _Requirements: 8.1, 8.4_
-- [ ] 10.2 Produce 3 synthetic WAV files (16 kHz mono) and list how they were made.
+- [ ] 10.2 Produce 3 synthetic WAV files (16 kHz mono) with ElevenLabs TTS, two clearly different voices
+  (doctor, patient), from the written scripts (`scripts/voice-tour.py` pattern); list how they were made.
   _Requirements: 8.1, 8.9_
 - [ ] 10.3 Demo picker and Begin-with-file flow through the same pipeline.
   _Requirements: 8.2, 8.5_
@@ -217,9 +231,8 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
   _Requirements: 8.4, 10.4_
 - [ ] 11.3 Steering and hooks: add a test-on-save hook; confirm tests cite requirements.
   _Requirements: tooling for all [PBT]_
-- [ ] 11.4 README: setup, `.env.local`, running, the HIPAA note, cost estimate, "records and warns only".
-  _Requirements: 9.13, 10.1_
+- [ ] 11.4 README: setup, `.env.local`, running, the HIPAA note, cost estimate, "records and warns only",
+  and a statement that the interaction table is for demonstration, not clinical use.
+  _Requirements: 9.13, 10.1, 10.10_
 - [ ] 11.5 Repo audit: no keys, no real data, all records synthetic, licence present.
   _Requirements: 9.12, 9.13_
-- [ ] 11.6 Optional: Halloween theme switch if the Costume Contest is chosen.
-  _Requirements: 10.9_

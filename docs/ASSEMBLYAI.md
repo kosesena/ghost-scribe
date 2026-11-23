@@ -23,6 +23,22 @@ Checked 23 Nov 2026. Models changed on 17 Nov 2026, so older tutorials use wrong
   opens the WebSocket with `?token=`. Mint a fresh token per connection.
   https://www.assemblyai.com/docs/temporary-tokens.md
 
+## Mid-session updates and reconnects (verified 23 Nov 2026)
+
+- **Q3, key terms can change mid-session: yes.** "Both `prompt` and `keyterms_prompt` can be updated
+  during an active streaming session without reconnecting." Send
+  `{"type": "UpdateConfiguration", "keyterms_prompt": ["warfarin", "penicillin"]}`; a new array replaces the
+  whole set, `[]` clears it. Limits: 100 key terms per session, each at most 50 characters (longer ones are
+  ignored, more than 100 is an error). As a connection parameter `keyterms_prompt` is a JSON string; in
+  `UpdateConfiguration` it is an array. `min_turn_silence` and `max_turn_silence` can be updated the same way.
+  https://www.assemblyai.com/docs/streaming/keyterms-prompting.md,
+  https://www.assemblyai.com/docs/streaming/api-spec/streaming-websocket.md
+- Other client messages: `Terminate`, `ForceEndpoint`, `KeepAlive`. Same api-spec page.
+- **Q4, `turn_order` after a reconnect: not stated.** The docs describe it only as "Order of this turn in
+  the conversation" and offer no session resume; each `Begin` has its own session `id`. So we treat every
+  connection as a new numbering and offset turn ids by an epoch (design section 6, step 9).
+  https://www.assemblyai.com/docs/streaming/api-spec/streaming-websocket.md
+
 ## LLM Gateway (replaces LeMUR, deprecated 31 Mar 2026)
 
 - OpenAI-compatible: `POST https://llm-gateway.assemblyai.com/v1/chat/completions`; models at `/v1/models`.
