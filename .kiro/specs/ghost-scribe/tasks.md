@@ -6,14 +6,14 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 ## Phase 0: Project setup
 
-- [ ] 0.1 Initialise the TypeScript project (Node 20, ESM) with React 18 + Vite (`react`, `react-dom`,
+- [x] 0.1 Initialise the TypeScript project (Node 20, ESM) with React 18 + Vite (`react`, `react-dom`,
   `@vitejs/plugin-react`), `vitest` (with `jsdom` and `@testing-library/react`), `fast-check`, `zod`, `tsx`;
   add `npm test`, `npm run dev`, `npm run lint`. Check `.env.local` stays in `.gitignore`.
   _Requirements: 9.2, 9.13_
-- [ ] 0.2 Create the folder layout from design section 3 (including `client/App.tsx`, `client/store/`,
+- [x] 0.2 Create the folder layout from design section 3 (including `client/App.tsx`, `client/store/`,
   `client/components/`) with empty modules and one passing smoke test.
   _Requirements: 9.1_
-- [ ] 0.3 Add a script that fails when a requirement marked **[PBT]** is not cited by a
+- [x] 0.3 Add a script that fails when a requirement marked **[PBT]** is not cited by a
   `*.property.test.ts` file.
   _Requirements: all [PBT] criteria_
 
