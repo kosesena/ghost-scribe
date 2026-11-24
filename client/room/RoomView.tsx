@@ -58,6 +58,7 @@ export function RoomView({ model, cameraRequest, onFallback, load = loadScene, .
           reducedMotion: reduced,
           onFrame: (t) => fps.frame(t),
           onPause: () => fps.reset(),
+          onEnter: () => setInside(true),
         });
         sceneRef.current = scene;
         scene.setModel(modelRef.current, reduced);

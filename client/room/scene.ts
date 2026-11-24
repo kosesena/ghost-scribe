@@ -23,6 +23,8 @@ export interface SceneOptions {
   onFrame?: (nowMs: number) => void;
   /** Called when the loop stops (tab hidden), so a watcher can reset. */
   onPause?: () => void;
+  /** Called when the visitor goes in from the scene itself: the door button, or zooming into the villa. */
+  onEnter?: () => void;
 }
 
 export interface RoomScene {
@@ -119,6 +121,20 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   // The exam room's front wall and door show in the villa; during a visit it lifts away like the roof.
   let examFront: THREE.Object3D | undefined;
   let overviewOn = false;
+  // Going in (Sena, 24 Nov: "there has to be something to go in, not just zooming"): a door button on the
+  // villa's front door, and zooming into the building walks you in through the door instead of the wall.
+  let villaBox: THREE.Box3 | undefined;
+  const doorPoint = new THREE.Vector3();
+  const doorButton = document.createElement("button");
+  doorButton.type = "button";
+  doorButton.className = "room-door-button";
+  doorButton.textContent = "Enter the clinic";
+  doorButton.style.display = "none";
+  host.appendChild(doorButton);
+  const projected = new THREE.Vector3();
+  let enterClinic = () => {};
+  doorButton.addEventListener("click", () => enterClinic());
+  doorButton.addEventListener("pointerdown", (e) => e.stopPropagation());
   // No receptionist (Sena, 24 Nov): Kiro, a friendly ghost, greets patients behind the reception desk.
   const greeter = buildGreeter();
   const upstairs: THREE.Object3D[] = [];
@@ -132,6 +148,12 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         villaGroup = m.group;
         examFront = m.group.getObjectByName("cutaway_examfront");
         villaRoofs = ["cutaway_roof", "cutaway_upper", "cutaway_upper_roof"].map((n) => m.group.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o);
+        m.group.updateMatrixWorld(true);
+        const roof = m.group.getObjectByName("cutaway_roof");
+        if (roof) villaBox = new THREE.Box3().setFromObject(roof).expandByScalar(0.3);
+        if (villaBox) villaBox.min.y = -1;
+        m.group.getObjectByName("villa_door")?.getWorldPosition(doorPoint);
+        doorPoint.y += 1.3;
         // Upstairs, a cardiologist with a patient in office 0, seen through the upper-floor glass (Claude Code).
         const off = m.group.getObjectByName("room_office_0");
         if (off) {
@@ -231,6 +253,15 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const ray = new THREE.Raycaster();
   const rayFrom = new THREE.Vector3(), rayDir = new THREE.Vector3();
   let userPosed = false;
+  let walkInUntil = 0;
+  enterClinic = () => {
+    outsideView = false;
+    overviewOn = false;
+    userPosed = false;
+    move = startMove(current, "enter", nowSec(), reduced);
+    walkInUntil = nowSec() + move.durationSec + 0.4; // a wheel or drag mid-walk would stop it in the doorway
+    opts.onEnter?.();
+  };
   const shown = (o: THREE.Object3D | null): boolean => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   const blockers: THREE.Object3D[] = [];
   const collide = (target: THREE.Vector3) => {
@@ -265,6 +296,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   let pinch = 0;
   const orbitable = () => insideBox(current.position);
   const setPose = (p: Pose) => {
+    if (nowSec() < walkInUntil) return;
     userPosed = true;
     current = p;
     move = holdAt(p, nowSec());
@@ -343,6 +375,16 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       anchors[who].rotation.x = lean[who];
     }
     applyPose(poseAt(move, now));
+    // Zoomed up to the door or into the building from outside: walk in through the door, not into a wall.
+    if (outsideView && userPosed && !overviewOn && shotName === "lobby" && villaBox && (villaBox.containsPoint(camera.position) || camera.position.distanceTo(doorPoint) < 4.5)) enterClinic();
+    const showDoor = outsideView && !overviewOn && shotName === "lobby" && !!villaBox;
+    if (showDoor) {
+      projected.copy(doorPoint).project(camera);
+      const r = host.getBoundingClientRect();
+      const on = projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.95;
+      doorButton.style.display = on ? "" : "none";
+      if (on) doorButton.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
+    } else doorButton.style.display = "none";
     applyEntrance(anchors, entrance.sample(now));
     panels.tick(now, camera);
     cutaway();
@@ -441,6 +483,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       crowdDriver.dispose();
       if (villaGroup) disposeVilla(villaGroup);
       statusLine.remove();
+      doorButton.remove();
       disposeProps(scene);
       catcher.geometry.dispose();
       (catcher.material as THREE.Material).dispose();
