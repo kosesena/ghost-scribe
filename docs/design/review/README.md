@@ -43,3 +43,11 @@ portrait (209 tests), and stated what it could not check by eye. Claude Code the
 the right wall, hung the door leaf on Kiro's hinge pivot, added a corridor behind it, coved back corners
 and warm cove light strips. Headless screenshots again show the CSS3D text blank; real-browser check
 pending. Open: the control bar overflows with the four view buttons.
+
+**Sena's look-around feedback, fixed by Claude Code (24 Nov evening):** rotating made text draw over the
+people and the camera could not pull back. Now the canvas sits over the CSS3D layer with a transparent
+"hole" mesh per panel (people in front of the wall screen hide it), the camera can pull back and rise
+over the open-topped room, the orbit goes a full 360 degrees with a doll's-house cutaway (a wall and what
+hangs on it hide while the camera is behind it), and the lobby moved far away so the orbit never sees it.
+Three orbit tests were updated to the new decision, each with a comment. The spec text (11.19 "kept
+inside the room") still needs the agent to update it.

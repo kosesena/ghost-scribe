@@ -5,11 +5,11 @@
 import type { Pose, Vec3 } from "./shots";
 
 /** Box the camera position must stay in. Front z reaches the live shot, which looks in from outside the open front. */
-export const CAMERA_BOX = { x: [-3.2, 3.2], y: [0.5, 3.2], z: [-1.7, 6.2] } as const;
+export const CAMERA_BOX = { x: [-9, 9], y: [0.5, 7.5], z: [-9, 10] } as const;
 /** Distance to the orbit target, in metres. */
-export const DISTANCE = { min: 1.2, max: 9 } as const;
+export const DISTANCE = { min: 1.2, max: 13 } as const;
 /** Elevation above the horizon, radians. */
-export const ELEVATION = { min: -0.3, max: 1.1 } as const;
+export const ELEVATION = { min: -0.3, max: 1.35 } as const;
 /** Azimuth about the target from the +z axis, radians. Under 90 degrees keeps the camera on the screen side of the wall. */
 export const AZIMUTH = { min: -1.35, max: 1.35 } as const;
 /** The desk block the camera may not enter (x and z extent, and the height below which it is solid). */
@@ -52,7 +52,7 @@ function fromSpherical(target: Vec3, s: Spherical): Vec3 {
 /** Clamp a pose: distance, elevation and azimuth ranges first, then the box and the desk. The target stays. */
 export function clampPose(pose: Pose): Pose {
   const s = toSpherical(pose);
-  const limited = { dist: clamp(s.dist, DISTANCE.min, DISTANCE.max), az: clamp(s.az, AZIMUTH.min, AZIMUTH.max), el: clamp(s.el, ELEVATION.min, ELEVATION.max) };
+  const limited = { dist: clamp(s.dist, DISTANCE.min, DISTANCE.max), az: s.az /* full 360 (Sena, 24 Nov): walls between camera and room are cut away in scene.ts */, el: clamp(s.el, ELEVATION.min, ELEVATION.max) };
   return { position: clampPosition(fromSpherical(pose.target, limited)), target: { ...pose.target } };
 }
 

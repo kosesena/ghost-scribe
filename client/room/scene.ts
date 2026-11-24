@@ -10,7 +10,7 @@ import { createPortraitMaker } from "./portrait";
 import { createPanels3D } from "./panels3d";
 import type { PanelSlots } from "./slots";
 import type { RoomViewModel, ShotName } from "./viewModel";
-import { CSS_SCALE, fovFor } from "./layout";
+import { BACK_WALL_Z, CSS_SCALE, fovFor } from "./layout";
 import { CAMERA_FOV, SHOTS, holdAt, poseAt, startMove, type CameraMove, type CameraView, type Pose } from "./shots";
 
 export interface SceneOptions {
@@ -43,10 +43,12 @@ const toVec = (v: { x: number; y: number; z: number }) => new THREE.Vector3(v.x,
 export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
-  host.appendChild(canvas);
+  // The canvas sits OVER the CSS3D layer and lets pointer events through. Each panel gets a transparent
+  // "hole" mesh in the WebGL scene (syncHoles), so a person standing in front of the wall screen hides
+  // its text the way a real body would, instead of the text drawing over everything (Claude Code).
+  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none";
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -57,9 +59,10 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const css = new CSS3DRenderer();
   css.domElement.style.cssText = "position:absolute;inset:0;pointer-events:none";
   host.appendChild(css.domElement);
+  host.appendChild(canvas);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xe7ddcf);
+  renderer.setClearColor(0xe7ddcf, 1); // opaque everywhere except the panel holes
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = envTarget.texture;
@@ -91,6 +94,52 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   cssScene.scale.setScalar(CSS_SCALE);
   const cssCamera = new THREE.PerspectiveCamera();
   const panels = createPanels3D(cssScene, scene, anchors);
+  // Cutaway for the 360 look-around (Claude Code): a wall, and everything mounted on it, hides while the
+  // camera is behind it, like a doll's house. Meshes are sorted once by which wall they sit against.
+  const WALL_X = 3.5;
+  room.updateMatrixWorld(true);
+  const sides: { mesh: THREE.Object3D; side: "back" | "left" | "right" }[] = [];
+  const bb = new THREE.Box3();
+  room.traverse((o) => {
+    if (!(o as THREE.Mesh).isMesh || o === anchors.doctor || o === anchors.patient) return;
+    let p: THREE.Object3D | null = o;
+    while (p) { if (p === anchors.doctor || p === anchors.patient) return; p = p.parent; }
+    bb.setFromObject(o);
+    if (bb.max.z < BACK_WALL_Z + 0.12) sides.push({ mesh: o, side: "back" });
+    else if (bb.max.x < -WALL_X + 0.12) sides.push({ mesh: o, side: "left" });
+    else if (bb.min.x > WALL_X - 0.12) sides.push({ mesh: o, side: "right" });
+  });
+  let wallPanel: THREE.Object3D | null = null;
+  cssScene.traverse((o) => { if ((o as unknown as { element?: HTMLElement }).element?.classList.contains("room-wall")) wallPanel = o; });
+  const cutaway = () => {
+    const c = camera.position;
+    const hidden = { back: c.z < BACK_WALL_Z, left: c.x < -WALL_X, right: c.x > WALL_X };
+    for (const { mesh, side } of sides) mesh.visible = !hidden[side];
+    if (wallPanel) (wallPanel as THREE.Object3D).visible = !hidden.back;
+  };
+  const holeMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, blending: THREE.NoBlending, side: THREE.DoubleSide });
+  const holeGeo = new THREE.PlaneGeometry(1, 1);
+  const holes = new Map<THREE.Object3D, THREE.Mesh>();
+  const unscale = new THREE.Matrix4().makeScale(1 / CSS_SCALE, 1 / CSS_SCALE, 1 / CSS_SCALE);
+  const size = new THREE.Matrix4();
+  const syncHoles = () => {
+    cssScene.updateMatrixWorld();
+    cssScene.traverse((o) => {
+      const el = (o as unknown as { element?: HTMLElement }).element;
+      if (!el || o === cssScene) return;
+      let h = holes.get(o);
+      if (!h) {
+        h = new THREE.Mesh(holeGeo, holeMat);
+        h.matrixAutoUpdate = false;
+        h.renderOrder = 10;
+        scene.add(h);
+        holes.set(o, h);
+      }
+      const w = el.offsetWidth, ht = el.offsetHeight;
+      h.visible = o.visible && w > 0 && ht > 0;
+      if (h.visible) h.matrix.multiplyMatrices(unscale, o.matrixWorld).multiply(size.makeScale(w, ht, 1));
+    });
+  };
   panels.setShot(opts.shot, opts.reducedMotion);
   let reduced = opts.reducedMotion;
   const lean = { doctor: 0, patient: 0 };
@@ -202,6 +251,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     applyPose(poseAt(move, now));
     applyEntrance(anchors, entrance.sample(now));
     panels.tick(now, camera);
+    cutaway();
+    syncHoles();
     renderer.render(scene, camera);
     cssCamera.copy(camera);
     cssCamera.position.multiplyScalar(CSS_SCALE);

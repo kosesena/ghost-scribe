@@ -48,7 +48,12 @@ const RED = "#b42318";
 export const ROOM_CSS = `
 .gs-bar{position:fixed;top:0;left:0;right:0;height:${BAR_HEIGHT}px;box-sizing:border-box;z-index:1000;display:flex;align-items:center;gap:10px;padding:0 16px;background:#fafbfa;border-bottom:1px solid #d5dbd7;color:${INK};font:14px/1.2 system-ui,sans-serif;white-space:nowrap;overflow-x:auto}
 .gs-bar h1{font-size:16px;margin:0 6px 0 0}
-.gs-bar button{font:inherit;color:${INK};background:#fff;border:1px solid #b9c2bd;border-radius:999px;padding:7px 14px;cursor:pointer}
+.gs-bar button{font:inherit;color:${INK};background:#fff;border:1px solid #b9c2bd;border-radius:999px;padding:6px 11px;cursor:pointer}
+.gs-bar{gap:8px;font-size:13px}
+.gs-bar [aria-label="Camera view"]{flex:none;gap:0!important;border:1px solid #b9c2bd;border-radius:999px;overflow:hidden}
+.gs-bar [aria-label="Camera view"] button{border:0;border-radius:0;padding:6px 10px}
+.gs-bar [aria-label="Camera view"] button+button{border-left:1px solid #d5dbd7}
+.gs-bar .gs-note{font-size:12px;color:#5f6b6e}
 .gs-bar button:hover:not(:disabled){background:#eef3f1}
 .gs-bar button:disabled{opacity:.5;cursor:default}
 .gs-bar button.gs-primary{background:${TEAL};border-color:${TEAL};color:#fff}

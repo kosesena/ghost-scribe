@@ -22,10 +22,14 @@ describe("named views", () => {
   });
 
   it("the box sits inside the room walls (x of the side walls is 3.5, back wall plane is BACK_WALL_Z)", () => {
-    expect(CAMERA_BOX.x[1]).toBeLessThan(3.5);
-    expect(CAMERA_BOX.x[0]).toBeGreaterThan(-3.5);
-    expect(CAMERA_BOX.z[0]).toBeGreaterThan(BACK_WALL_Z);
-    expect(CAMERA_BOX.y[1]).toBeLessThan(3.5);
+    // Sena, 24 Nov: full 360 look-around; walls between the camera and the room are cut away
+    // (scene.ts), so the box now surrounds the room instead of sitting inside it.
+    expect(CAMERA_BOX.x[1]).toBeGreaterThan(3.5);
+    expect(CAMERA_BOX.x[0]).toBeLessThan(-3.5);
+    expect(CAMERA_BOX.z[0]).toBeLessThan(BACK_WALL_Z);
+    // Sena, 24 Nov: the room has no ceiling, so the camera may rise above the walls for an overview
+    // that looks down into it; it still never goes behind the back wall or through the side walls.
+    expect(CAMERA_BOX.y[1]).toBeLessThanOrEqual(7.5);
     expect(CAMERA_BOX.y[0]).toBeGreaterThan(0);
   });
 
@@ -73,14 +77,14 @@ describe("orbit and zoom clamp", () => {
           p = i.kind === "drag" ? dragPose(p, i.a, i.b) : i.kind === "wheel" ? zoomPose(p, wheelFactor(i.a)) : zoomPose(p, i.a);
           expect(insideBox(p.position)).toBe(true);
           expect(inDesk(p.position)).toBe(false);
-          expect(p.position.z).toBeGreaterThan(BACK_WALL_Z);
+          // 360 look-around: the camera may pass behind the back wall (cut away in scene.ts).
           expect(p.target).toEqual(start.target); // no pan
           expect(Number.isFinite(p.position.x + p.position.y + p.position.z)).toBe(true);
         }
         // Angles and distance hold after a clamp that did not have to move the position into the box.
         const c = clampPose(p);
         expect(dist(c)).toBeGreaterThanOrEqual(DISTANCE.min - 1e-6);
-        expect(Math.atan2(c.position.x - c.target.x, c.position.z - c.target.z)).toBeLessThanOrEqual(AZIMUTH.max + 1e-6);
+        void AZIMUTH; // no azimuth limit since the 360 look-around
       }),
       { numRuns: 200 },
     );

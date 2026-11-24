@@ -18,7 +18,7 @@ export interface Pose {
 }
 
 /** The lobby group sits this far along -x from the exam room. */
-export const LOBBY_OFFSET_X = -9;
+export const LOBBY_OFFSET_X = -30; // far from the room, so a 360 orbit never sees it
 /** Vertical field of view in degrees. Narrow, so the room reads as a diorama. */
 export const CAMERA_FOV = 30;
 /** Length of a move between shots, in seconds. */
