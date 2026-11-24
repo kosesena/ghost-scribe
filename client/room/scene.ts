@@ -78,7 +78,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
 
   // Warm hemisphere fill plus one warm directional light with a soft shadow (12.7). The pendant lamp
   // is an emissive prop, not a light, so only one light casts shadows (11.16).
-  scene.add(new THREE.HemisphereLight(0xfff3e2, 0xb89f80, 1.0));
+  scene.add(new THREE.HemisphereLight(0xfff3e2, 0xb89f80, 1.25)); // a touch brighter: even downlight fill
   const sun = new THREE.DirectionalLight(0xffdcb0, 1.8);
   sun.position.set(-4, 7, 5);
   sun.castShadow = true;

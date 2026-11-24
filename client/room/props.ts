@@ -189,13 +189,7 @@ function wallScreen(): THREE.Group {
   const rim = 0.045;
   const glass = part(g, box(w, h, 0.004, 0.002), material("satin", 0x1f2a2e), c.x, c.y, BACK_WALL_Z + 0.002);
   glass.castShadow = false;
-  const frameM = material("satin", COLORS.legWood);
-  const depth = 0.012;
-  const z = BACK_WALL_Z + depth / 2;
-  for (const side of [-1, 1]) {
-    part(g, box(rim, h + 2 * rim, depth, 0.004), frameM, c.x + side * (w / 2 + rim / 2), c.y, z).castShadow = false;
-    part(g, box(w + 2 * rim, rim, depth, 0.004), frameM, c.x, c.y + side * (h / 2 + rim / 2), z).castShadow = false;
-  }
+  void rim; // no frame (Sena, 24 Nov: "no background, more premium"): the screen reads as words on the wall
   return g;
 }
 
@@ -324,7 +318,7 @@ export function buildRoom(): { group: THREE.Group; anchors: RoomAnchors } {
   lever.rotation.x = 0.05;
   part(door, box(0.012, 0.09, 0.26, 0.004), material("shell", COLORS.shell), -0.058, 1.55, -DOOR.width / 2);
 
-  g.add(examCouch(), sinkCorner(), wallClock(), pendantLamp());
+  g.add(examCouch(), sinkCorner(), wallClock(), recessedLights(W, D, H));
 
   const anchors: RoomAnchors = {
     wallScreen: v3(LIVE.wall.center),
@@ -396,8 +390,34 @@ function wallClock(): THREE.Group {
   return c;
 }
 
-/** Pendant lamp over the couch. Emissive shade, no light of its own (one shadow light only, 11.16). */
-function pendantLamp(): THREE.Group {
+/**
+ * Ceiling with recessed downlights (Sena, 24 Nov: "the lamp set into the ceiling, lighting the whole room,
+ * no chandelier"). The ceiling faces down only, so the top-down views still see into the room. The lights
+ * are emissive discs; the room's fill comes from the scene lights, which stay one shadow light (11.16).
+ */
+function recessedLights(W: number, D: number, H: number): THREE.Group {
+  const g = new THREE.Group();
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0xf3eee6, roughness: 0.95 }));
+  ceil.rotation.x = Math.PI / 2; // faces down
+  ceil.position.set(0, H - 0.002, BACK_WALL_Z + D / 2);
+  ceil.receiveShadow = false;
+  g.add(ceil);
+  const rimM = new THREE.MeshStandardMaterial({ color: 0xd9d3ca, roughness: 0.4, metalness: 0.3 });
+  const lightM = new THREE.MeshBasicMaterial({ color: 0xfff6e6 });
+  for (const x of [-2.2, 0, 2.2]) {
+    for (const dz of [1.3, 3.5]) {
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.01, 28), rimM);
+      rim.position.set(x, H - 0.006, BACK_WALL_Z + dz);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.012, 28), lightM);
+      disc.position.set(x, H - 0.01, BACK_WALL_Z + dz);
+      g.add(rim, disc);
+    }
+  }
+  return g;
+}
+
+/** Pendant lamp over the couch (unused since 24 Nov: recessed downlights instead). Emissive shade, no light of its own (one shadow light only, 11.16). */
+export function pendantLamp(): THREE.Group {
   const l = new THREE.Group();
   part(l, new THREE.CylinderGeometry(0.006, 0.006, 0.9, 6), material("satin", COLORS.satin), 0, 0.45, 0);
   const glow = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffd9a0, emissiveIntensity: 0.9, roughness: 0.4 });

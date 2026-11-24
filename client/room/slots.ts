@@ -133,7 +133,27 @@ export const ROOM_CSS = `
 .panel-warning button{border-radius:999px!important;border-color:rgba(217,54,54,.4)!important;color:#9b1c1c!important}
 @keyframes gs-warn{50%{box-shadow:0 10px 30px rgba(200,40,40,.22),0 0 0 8px rgba(220,60,60,0)}}
 @keyframes gs-beat{50%{transform:scale(1.15)}}
-@media (prefers-reduced-motion: reduce){.room-wall *,.panel-warning,.panel-warning *{animation:none!important}}
+/* Premium pass (Sena: "no background, like a beating heart and its lines; the type more premium"):
+   no cards and no frame, the words sit on the wall in its own colour; thin type; an ECG trace runs
+   across the top; the heart beats; pills are hairline outlines. */
+.room-wall{background:#f3eee7!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:30px 22px 10px!important;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;color:#2b2a33}
+.room-wall::before{content:"";position:absolute;left:22px;right:22px;top:6px;height:24px;clip-path:polygon(0.00% 14.0px, 7.50% 14.0px, 8.50% 14.0px, 9.25% 10.0px, 10.00% 14.0px, 11.25% 14.0px, 11.75% 18.0px, 12.75% 1.0px, 13.75% 22.0px, 14.50% 14.0px, 16.50% 14.0px, 17.50% 11.0px, 19.00% 14.0px, 25.00% 14.0px, 32.50% 14.0px, 33.50% 14.0px, 34.25% 10.0px, 35.00% 14.0px, 36.25% 14.0px, 36.75% 18.0px, 37.75% 1.0px, 38.75% 22.0px, 39.50% 14.0px, 41.50% 14.0px, 42.50% 11.0px, 44.00% 14.0px, 50.00% 14.0px, 57.50% 14.0px, 58.50% 14.0px, 59.25% 10.0px, 60.00% 14.0px, 61.25% 14.0px, 61.75% 18.0px, 62.75% 1.0px, 63.75% 22.0px, 64.50% 14.0px, 66.50% 14.0px, 67.50% 11.0px, 69.00% 14.0px, 75.00% 14.0px, 82.50% 14.0px, 83.50% 14.0px, 84.25% 10.0px, 85.00% 14.0px, 86.25% 14.0px, 86.75% 18.0px, 87.75% 1.0px, 88.75% 22.0px, 89.50% 14.0px, 91.50% 14.0px, 92.50% 11.0px, 94.00% 14.0px, 100.00% 14.0px, 100.00% 15.6px, 94.00% 15.6px, 92.50% 12.6px, 91.50% 15.6px, 89.50% 15.6px, 88.75% 23.6px, 87.75% 2.6px, 86.75% 19.6px, 86.25% 15.6px, 85.00% 15.6px, 84.25% 11.6px, 83.50% 15.6px, 82.50% 15.6px, 75.00% 15.6px, 69.00% 15.6px, 67.50% 12.6px, 66.50% 15.6px, 64.50% 15.6px, 63.75% 23.6px, 62.75% 2.6px, 61.75% 19.6px, 61.25% 15.6px, 60.00% 15.6px, 59.25% 11.6px, 58.50% 15.6px, 57.50% 15.6px, 50.00% 15.6px, 44.00% 15.6px, 42.50% 12.6px, 41.50% 15.6px, 39.50% 15.6px, 38.75% 23.6px, 37.75% 2.6px, 36.75% 19.6px, 36.25% 15.6px, 35.00% 15.6px, 34.25% 11.6px, 33.50% 15.6px, 32.50% 15.6px, 25.00% 15.6px, 19.00% 15.6px, 17.50% 12.6px, 16.50% 15.6px, 14.50% 15.6px, 13.75% 23.6px, 12.75% 2.6px, 11.75% 19.6px, 11.25% 15.6px, 10.00% 15.6px, 9.25% 11.6px, 8.50% 15.6px, 7.50% 15.6px, 0.00% 15.6px);background:linear-gradient(90deg,rgba(14,107,99,.3) 0%,rgba(14,107,99,.3) 40%,#13a594 50%,rgba(14,107,99,.3) 60%,rgba(14,107,99,.3) 100%) 0 0/300% 100%;filter:drop-shadow(0 0 3px rgba(19,165,148,.6));animation:gs-ecg 2.6s linear infinite}
+.room-wall::after{content:"";position:absolute;left:22px;right:22px;top:30px;height:1px;background:linear-gradient(90deg,transparent,rgba(14,107,99,.35),transparent)}
+@keyframes gs-ecg{from{background-position:100% 0}to{background-position:-50% 0}}
+.room-wall>div:nth-child(2),.room-wall>div:last-child>*{background:transparent!important;border:0!important;box-shadow:none!important;padding:4px 4px!important;border-radius:0!important}
+.room-wall>div:last-child>*+*{border-top:1px solid rgba(43,42,51,.1)!important;padding-top:10px!important}
+.room-wall>div:last-child{border-left:1px solid rgba(43,42,51,.12)!important;padding-left:18px!important}
+.room-wall h2{font-size:11px!important;font-weight:600;letter-spacing:.28em!important;color:#8a7fb0!important}
+.room-wall h2::before{width:6px;height:6px;box-shadow:0 0 8px rgba(124,92,214,.6)}
+.room-wall .panel-chart>p{font-size:1.15em;font-weight:300;letter-spacing:-.005em;color:#1f1d26}
+.room-wall .panel-record p{font-weight:400}
+.room-wall ul[aria-label] li{background:transparent!important;border:1px solid rgba(43,42,51,.22);color:#2b2a33!important;font-weight:400;letter-spacing:.01em}
+.room-wall ul[aria-label=Symptoms] li{border-color:rgba(124,92,214,.45)}
+.room-wall ul[aria-label=Vitals] li{border-color:rgba(14,107,99,.45);font-size:1.05em;font-weight:500}
+.room-wall ul[aria-label=Vitals] li::before{display:inline-block;animation:gs-heart 1.05s ease-in-out infinite}
+@keyframes gs-heart{0%,40%,100%{transform:scale(1)}15%{transform:scale(1.3)}28%{transform:scale(1.12)}}
+.room-wall .panel-record p:nth-of-type(4){background:transparent!important;border:1px solid rgba(201,52,52,.45);color:#a12626!important}
+@media (prefers-reduced-motion: reduce){.room-wall *,.room-wall::before,.panel-warning,.panel-warning *{animation:none!important}}
 .room-wall>div:last-child{display:flex;flex-direction:column;gap:8px}
 .room-wall>div:last-child>:nth-child(2){order:-1}
 .gs-profile{display:flex;gap:10px;align-items:flex-start;margin:0}
