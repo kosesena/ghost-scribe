@@ -60,6 +60,22 @@ export const ROOM_CSS = `
 .gs-bar .gs-tag{border:1px solid ${TEAL};color:${TEAL};border-radius:4px;padding:2px 6px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:12px}
 .gs-bar .gs-grow{flex:1}
 .gs-bar .gs-note{opacity:.8}
+.gs-bar{overflow:visible}
+.gs-bar .gs-visit{display:flex;gap:6px}
+.gs-bar .gs-visit button:disabled{border-color:transparent;background:transparent;opacity:.38}
+.gs-menu{position:relative}
+.gs-menu summary{list-style:none;cursor:pointer;border:1px solid #b9c2bd;border-radius:999px;padding:6px 14px;background:#fff;user-select:none}
+.gs-menu summary::-webkit-details-marker{display:none}
+.gs-menu summary::after{content:"";display:inline-block;margin-left:8px;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.gs-menu[open] summary{background:#eef3f1}
+.gs-menu-panel{position:absolute;right:0;top:calc(100% + 8px);min-width:210px;padding:8px;display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid #d5dbd7;border-radius:14px;box-shadow:0 12px 32px rgba(30,40,40,.16)}
+.gs-menu-panel [role=group]{display:flex;flex-direction:column;gap:2px!important;border:0!important;border-radius:0!important;overflow:visible!important}
+.gs-menu-panel [role=group]+[role=group]{border-top:1px solid #e3e7e4!important;padding-top:6px}
+.gs-menu-panel button{text-align:left;border:0!important;border-radius:8px!important;background:transparent!important;padding:7px 10px!important}
+.gs-menu-panel button:hover{background:#eef3f1!important}
+.gs-bar .gs-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:${MUTED};max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.gs-bar .gs-dot{width:7px;height:7px;border-radius:50%;background:#3ba776;flex:none}
+.gs-bar .gs-note{font-size:11px}
 .gs-page{padding-top:${BAR_HEIGHT}px}
 .gs-notice{margin:0;padding:6px 16px;background:#fff8e5;color:${INK};font:14px system-ui,sans-serif}
 :is(button,a,input,textarea,select,[tabindex]):focus-visible{outline:3px solid ${TEAL};outline-offset:2px}

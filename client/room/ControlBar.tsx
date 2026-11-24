@@ -1,5 +1,6 @@
 // Fixed 2D control bar (design 12.1, 12.5; Req 11.10, 11.18, 10.7, 10.8, 8.6). Plain HTML, outside the
 // 3D layers, so every control stays reachable in every shot and in the flat view.
+import { useRef } from "react";
 import type { Visit } from "../../shared/schema";
 import type { CameraView } from "./shots";
 
@@ -31,11 +32,19 @@ const VIEW_LABELS: readonly { view: CameraView; label: string }[] = [
 
 export function ControlBar({ state, view, onToggleView, connection, onCameraView, onBegin, onEnd, onSwap, onLobby }: ControlBarProps) {
   const live = state === "listening";
+  // Less text in the bar (Sena, 24 Nov: "the top menu is bad, too many words"): the visit controls stay in
+  // the bar; going outside or in, the overview, the four camera views and the flat view live in one View
+  // menu. A choice closes the menu.
+  const menu = useRef<HTMLDetailsElement>(null);
+  const pick = (fn: () => void) => () => {
+    fn();
+    if (menu.current) menu.current.open = false;
+  };
   return (
     <header className="gs-bar">
       <h1>Ghost Scribe</h1>
       <span className="gs-tag">Demo</span>
-      <div role="group" aria-label="Visit controls" style={{ display: "flex", gap: 8 }}>
+      <div role="group" aria-label="Visit controls" className="gs-visit">
         <button type="button" className="gs-primary" disabled={live || state === "ended" || !onBegin} onClick={onBegin}>
           Begin
         </button>
@@ -49,31 +58,37 @@ export function ControlBar({ state, view, onToggleView, connection, onCameraView
           Back to lobby
         </button>
       </div>
-      <div role="group" aria-label="View">
-        <button type="button" onClick={onToggleView}>
-          {view === "room" ? "Switch to flat view" : "Switch to room view"}
-        </button>
-      </div>
-      {view === "room" && onCameraView && state === "idle" && (
-        <div role="group" aria-label="Villa" style={{ display: "flex", gap: 8 }}>
-          <button type="button" onClick={() => onCameraView("outside")}>Outside</button>
-          <button type="button" className="gs-primary" onClick={() => onCameraView("enter")}>Enter the clinic</button>
-        </div>
-      )}
-      {view === "room" && onCameraView && (
-        <button type="button" onClick={() => onCameraView("overview")}>Overview</button>
-      )}
-      {view === "room" && onCameraView && (
-        <div role="group" aria-label="Camera view" style={{ display: "flex", gap: 8 }}>
-          {VIEW_LABELS.map(({ view: v, label }) => (
-            <button key={v} type="button" onClick={() => onCameraView(v)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
       <span className="gs-grow" />
-      <span>{connection}</span>
+      <details className="gs-menu" ref={menu}>
+        <summary>View</summary>
+        <div className="gs-menu-panel">
+          {view === "room" && onCameraView && (
+            <div role="group" aria-label="Villa">
+              {state === "idle" && <button type="button" onClick={pick(() => onCameraView("outside"))}>Outside</button>}
+              {state === "idle" && <button type="button" onClick={pick(() => onCameraView("enter"))}>Enter the clinic</button>}
+              <button type="button" onClick={pick(() => onCameraView("overview"))}>Overview</button>
+            </div>
+          )}
+          {view === "room" && onCameraView && (
+            <div role="group" aria-label="Camera view">
+              {VIEW_LABELS.map(({ view: v, label }) => (
+                <button key={v} type="button" onClick={pick(() => onCameraView(v))}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          <div role="group" aria-label="View">
+            <button type="button" onClick={pick(onToggleView)}>
+              {view === "room" ? "Switch to flat view" : "Switch to room view"}
+            </button>
+          </div>
+        </div>
+      </details>
+      <span className="gs-status" title={connection}>
+        <span className="gs-dot" aria-hidden="true" />
+        {connection}
+      </span>
       <span className="gs-note">Synthetic data only. Not for clinical use.</span>
     </header>
   );
