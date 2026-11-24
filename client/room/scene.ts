@@ -307,13 +307,15 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     glide([
       [{ position: { x: -2.0, y: EYE, z: VILLA_Z(4.3) }, target: { x: -2.9, y: EYE + 1.2, z: VILLA_Z(7) } }, 1.0],
       [{ position: { x: -2.9, y: 2.0 + EYE, z: VILLA_Z(6.0) }, target: { x: -2.9, y: UP + EYE, z: VILLA_Z(9) } }, 1.4],
-      [{ position: { x: -2.9, y: UP + EYE, z: VILLA_Z(8.5) }, target: { x: -1.5, y: UP + EYE - 0.2, z: VILLA_Z(12.5) } }, 1.2],
+      [{ position: { x: -2.7, y: UP + EYE, z: VILLA_Z(7.6) }, target: { x: -0.5, y: UP + EYE, z: VILLA_Z(5.5) } }, 1.0],
+      // Stop on the landing, facing both office doors and their name plates (Sena: "don't walk straight into a room").
+      [{ position: { x: -0.3, y: UP + EYE, z: VILLA_Z(4.3) }, target: { x: -0.3, y: UP + 1.8, z: VILLA_Z(8) } }, 1.2],
     ]);
     floorY = UP;
   };
   const stairsDown = () => {
     glide([
-      [{ position: { x: -2.9, y: UP + EYE, z: VILLA_Z(8.3) }, target: { x: -2.9, y: EYE, z: VILLA_Z(4) } }, 1.0],
+      [{ position: { x: -2.7, y: UP + EYE, z: VILLA_Z(7.6) }, target: { x: -2.9, y: EYE, z: VILLA_Z(4) } }, 1.2],
       [{ position: { x: -2.9, y: 1.8 + EYE, z: VILLA_Z(5.8) }, target: { x: -2.9, y: EYE - 0.5, z: VILLA_Z(3) } }, 1.4],
       [{ position: { x: -1.6, y: EYE, z: VILLA_Z(3.9) }, target: { x: 0.5, y: 1.3, z: VILLA_Z(1.0) } }, 1.1],
     ]);
