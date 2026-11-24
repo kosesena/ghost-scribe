@@ -101,6 +101,39 @@ export const ROOM_CSS = `
 .room-wall{grid-template-columns:.9fr 1.2fr}
 .room-wall>div:first-child{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 .room-wall>div:nth-child(2){border-left:0;padding-left:0}
+/* Wall screen look (Claude Code, Sena 24 Nov: "animated, shapely, beautiful"): frosted glass, each
+   section a card, list items as pills that slide in one after another. CSS only: panel content and its
+   accessible names stay exactly as the panels render them. */
+.room-wall{background:linear-gradient(140deg,rgba(255,255,255,.92),rgba(240,236,250,.9));border:1px solid rgba(124,92,214,.18);box-shadow:0 18px 50px rgba(60,40,90,.16),inset 0 1px 0 #fff;gap:16px;padding:16px}
+.room-wall>div:nth-child(2),.room-wall>div:last-child>*{background:rgba(255,255,255,.78);border:1px solid rgba(124,92,214,.12)!important;border-radius:16px;padding:12px 14px!important;box-shadow:0 6px 18px rgba(60,40,90,.07)}
+.room-wall>div:last-child{border-left:0!important;padding-left:0!important}
+.room-wall h2{display:flex;align-items:center;gap:8px;color:#5b4a8f!important;letter-spacing:.12em}
+.room-wall h2::before{content:"";width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#7c5cd6,${TEAL});box-shadow:0 0 0 4px rgba(124,92,214,.12)}
+.room-wall ul[aria-label]{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.room-wall ul[aria-label] li{margin:0;padding:4px 11px;border-radius:999px;font-size:.92em;animation:gs-pop .5s cubic-bezier(.2,.9,.3,1.2) both}
+.room-wall ul[aria-label=Symptoms] li{background:#efe9fb;color:#4b3a85}
+.room-wall ul[aria-label=Vitals] li{background:#e3f3ef;color:#155e54}
+.room-wall ul[aria-label=Vitals] li::before{content:"♥";margin-right:6px;color:#e0525b}
+.room-wall ul[aria-label=Medications] li{background:#fff;border:1px solid #d9d2ee;color:${INK}}
+.room-wall ul[aria-label=Medications] li::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:linear-gradient(90deg,#7c5cd6 50%,#ffb347 50%);vertical-align:0}
+.room-wall ul[aria-label] li:nth-child(2){animation-delay:.08s}
+.room-wall ul[aria-label] li:nth-child(3){animation-delay:.16s}
+.room-wall ul[aria-label] li:nth-child(4){animation-delay:.24s}
+.room-wall .panel-chart>p{font-weight:600;animation:gs-pop .5s ease both}
+.room-wall .panel-record p{animation:gs-pop .5s ease both}
+.room-wall .panel-record p:nth-of-type(2){animation-delay:.08s}
+.room-wall .panel-record p:nth-of-type(3){animation-delay:.16s}
+.room-wall .panel-record p:nth-of-type(4){animation-delay:.24s;display:inline-block;padding:3px 10px;border-radius:999px;background:#fde8e8;color:#9b1c1c}
+.room-wall .panel-record p:nth-of-type(3){display:none} /* same medicines as the profile card above it */
+.room-wall .panel-record p{margin:0 0 5px}
+@keyframes gs-pop{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+.panel-warning{background:linear-gradient(135deg,rgba(255,244,244,.96),rgba(255,232,232,.94))!important;border:1px solid rgba(220,60,60,.35)!important;box-shadow:0 10px 30px rgba(200,40,40,.22),0 0 0 0 rgba(220,60,60,.4)!important;animation:gs-warn 2.2s ease-in-out infinite;border-radius:16px!important}
+.panel-warning [role=alert] p{position:relative;padding-left:30px}
+.panel-warning [role=alert] p::before{content:"!";position:absolute;left:0;top:-1px;width:20px;height:20px;border-radius:50%;background:#d93636;color:#fff;font-weight:800;text-align:center;line-height:20px;animation:gs-beat 1.4s ease-in-out infinite}
+.panel-warning button{border-radius:999px!important;border-color:rgba(217,54,54,.4)!important;color:#9b1c1c!important}
+@keyframes gs-warn{50%{box-shadow:0 10px 30px rgba(200,40,40,.22),0 0 0 8px rgba(220,60,60,0)}}
+@keyframes gs-beat{50%{transform:scale(1.15)}}
+@media (prefers-reduced-motion: reduce){.room-wall *,.panel-warning,.panel-warning *{animation:none!important}}
 .room-wall>div:last-child{display:flex;flex-direction:column;gap:8px}
 .room-wall>div:last-child>:nth-child(2){order:-1}
 .gs-profile{display:flex;gap:10px;align-items:flex-start;margin:0}
