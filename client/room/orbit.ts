@@ -75,3 +75,21 @@ export function zoomPose(pose: Pose, factor: number): Pose {
 
 /** Wheel delta (pixels, positive scrolls down) to a zoom factor. Scrolling down moves the camera out. */
 export const wheelFactor = (deltaY: number): number => Math.exp(clamp(deltaY, -400, 400) * 0.0015);
+
+/**
+ * Indoors (Sena, 24 Nov: "I can't turn round in the lobby"): a drag turns the view in place, like turning
+ * your head, instead of circling a point. The camera stays; the look-at point swings round it.
+ */
+export function lookPose(pose: Pose, dx: number, dy: number): Pose {
+  const s = toSpherical({ position: pose.target, target: pose.position }); // the target as seen from the camera
+  const el = clamp(s.el - dy * DRAG_RADIANS_PER_PX, -0.6, 0.5);
+  return { position: { ...pose.position }, target: fromSpherical(pose.position, { dist: s.dist, az: s.az - dx * DRAG_RADIANS_PER_PX, el }) };
+}
+
+/** Indoors the wheel walks: both points move `step` metres along the level view direction (negative walks back). */
+export function walkPose(pose: Pose, step: number): Pose {
+  const dx = pose.target.x - pose.position.x, dz = pose.target.z - pose.position.z;
+  const len = Math.hypot(dx, dz) || 1;
+  const mx = (dx / len) * step, mz = (dz / len) * step;
+  return { position: { x: pose.position.x + mx, y: pose.position.y, z: pose.position.z + mz }, target: { x: pose.target.x + mx, y: pose.target.y, z: pose.target.z + mz } };
+}

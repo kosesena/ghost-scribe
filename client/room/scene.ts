@@ -8,13 +8,13 @@ import { createCrowd } from "./crowd";
 import { createCrowdDriver } from "./crowdDriver";
 import { createVillaSource, disposeVilla, villaMessage, type VillaState } from "./villa";
 import { createEntrance } from "./entrance";
-import { dragPose, insideBox, wheelFactor, zoomPose } from "./orbit";
+import { dragPose, lookPose, walkPose, insideBox, wheelFactor, zoomPose } from "./orbit";
 import { createPortraitMaker } from "./portrait";
 import { createPanels3D } from "./panels3d";
 import type { PanelSlots } from "./slots";
 import type { RoomViewModel, ShotName } from "./viewModel";
 import { BACK_WALL_Z, CSS_SCALE, fovFor } from "./layout";
-import { CAMERA_FOV, VILLA_Z, SHOTS, holdAt, poseAt, startMove, type CameraMove, type CameraView, type Pose, type Approach } from "./shots";
+import { CAMERA_FOV, INDOOR_FOV, VILLA_Z, SHOTS, holdAt, moveDone, poseAt, startMove, type CameraMove, type CameraView, type Pose, type Approach } from "./shots";
 
 export interface SceneOptions {
   shot: ShotName;
@@ -125,6 +125,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   // villa's front door, and zooming into the building walks you in through the door instead of the wall.
   let villaBox: THREE.Box3 | undefined;
   const doorPoint = new THREE.Vector3();
+  const doorLeaves: { hinge: THREE.Group; side: -1 | 1 }[] = [];
+  let doorAngle = 0;
   const doorButton = document.createElement("button");
   doorButton.type = "button";
   doorButton.className = "room-door-button";
@@ -154,6 +156,26 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         if (villaBox) villaBox.min.y = -1;
         m.group.getObjectByName("villa_door")?.getWorldPosition(doorPoint);
         doorPoint.y += 1.3;
+        // Front door (Claude Code, Sena 24 Nov: "the door should open as you go in"): two oak leaves hinged
+        // at the frame, in the villa's own coordinates (glTF: Blender x, z, -y). They swing inward on entering.
+        let oak: THREE.Material | undefined;
+        m.group.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.Material | undefined; if (!oak && mm && !Array.isArray(mm) && mm.name === "Oak") oak = mm; });
+        const handleMat = new THREE.MeshStandardMaterial({ color: 0xd9dde0, metalness: 0.85, roughness: 0.25 });
+        for (const side of [-1, 1] as const) {
+          const hinge = new THREE.Group();
+          hinge.position.set(side * 0.9, 0, 0.1);
+          const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.89, 2.6, 0.07), oak ?? new THREE.MeshStandardMaterial({ color: 0xc89b6a, roughness: 0.6 }));
+          leaf.position.set(-side * 0.445, 1.3, 0);
+          leaf.castShadow = true;
+          hinge.add(leaf);
+          for (const face of [-1, 1]) {
+            const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.9, 10), handleMat);
+            bar.position.set(-side * 0.8, 1.15, face * 0.075);
+            hinge.add(bar);
+          }
+          m.group.add(hinge);
+          doorLeaves.push({ hinge, side });
+        }
         // Upstairs, a cardiologist with a patient in office 0, seen through the upper-floor glass (Claude Code).
         const off = m.group.getObjectByName("room_office_0");
         if (off) {
@@ -254,22 +276,55 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const rayFrom = new THREE.Vector3(), rayDir = new THREE.Vector3();
   let userPosed = false;
   let walkInUntil = 0;
+  let walkIn: [Pose, number][] = [];
   enterClinic = () => {
     outsideView = false;
     overviewOn = false;
     userPosed = false;
-    move = startMove(current, "enter", nowSec(), reduced);
-    walkInUntil = nowSec() + move.durationSec + 0.4; // a wheel or drag mid-walk would stop it in the doorway
+    // Walk up the path to the door, through the open doorway, then turn to reception (cut with reduced motion).
+    const d = doorPoint;
+    const legs: [Pose, number][] = [
+      [{ position: { x: d.x, y: 1.65, z: d.z + 2.6 }, target: { x: d.x, y: 1.45, z: d.z - 4 } }, 1.2],
+      [{ position: { x: d.x, y: 1.65, z: d.z - 1.2 }, target: { x: d.x - 1, y: 1.4, z: d.z - 5 } }, 1.0],
+      [SHOTS.enter, 1.0],
+    ];
+    walkIn = reduced ? [] : legs.slice(1);
+    const [first, secs] = reduced ? [SHOTS.enter, 0] : legs[0]!;
+    move = { from: current, to: first, startSec: nowSec(), durationSec: secs };
+    walkInUntil = nowSec() + (reduced ? 0 : 3.2 + 0.4); // a wheel or drag mid-walk would stop it in the doorway
     opts.onEnter?.();
   };
   const shown = (o: THREE.Object3D | null): boolean => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   const blockers: THREE.Object3D[] = [];
-  const collide = (target: THREE.Vector3) => {
-    if (!userPosed || outsideView || overviewOn || !villaGroup) return;
-    if (!blockers.length) {
-      villaGroup.traverse((o) => { if ((o as THREE.Mesh).isMesh) blockers.push(o); });
-      for (const { mesh } of sides) blockers.push(mesh);
+  const loadBlockers = () => {
+    if (blockers.length || !villaGroup) return;
+    villaGroup.traverse((o) => { if ((o as THREE.Mesh).isMesh) blockers.push(o); });
+    for (const { mesh } of sides) blockers.push(mesh);
+  };
+  // In the reception the visitor stands and looks round (drag turns the head, wheel walks).
+  const indoors = () => shotName === "lobby" && !outsideView && !overviewOn;
+  const walkFrom = new THREE.Vector3(), walkDir = new THREE.Vector3();
+  /** Walk `step` metres, stopping 0.45 m before any visible wall, desk or prop on the way. */
+  const walk = (p: Pose, step: number): Pose => {
+    const next = walkPose(p, step);
+    // Stay inside the villa: the open front door is a way in, not a way to wander the garden in this mode.
+    if (villaBox && !villaBox.containsPoint(walkFrom.set(next.position.x, next.position.y, next.position.z))) return p;
+    loadBlockers();
+    walkFrom.set(p.position.x, p.position.y, p.position.z);
+    walkDir.set(next.position.x - p.position.x, 0, next.position.z - p.position.z);
+    const len = walkDir.length();
+    if (len < 1e-4) return p;
+    for (const h of [0.4, 1.0, 1.6]) { // check at knee, waist and eye height
+      ray.set(walkFrom.clone().setY(h), walkDir.clone().normalize());
+      ray.far = len + 0.45;
+      const hit = ray.intersectObjects(blockers, false).find((x) => shown(x.object));
+      if (hit) return walkPose(p, Math.sign(step) * Math.max(0, hit.distance - 0.45));
     }
+    return next;
+  };
+  const collide = (target: THREE.Vector3) => {
+    if (!userPosed || outsideView || overviewOn || !villaGroup || indoors()) return;
+    loadBlockers();
     rayFrom.copy(target);
     rayDir.subVectors(camera.position, target);
     const dist = rayDir.length();
@@ -321,7 +376,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     if (!prev) return;
     const next = { x: e.clientX, y: e.clientY };
     pointers.set(e.pointerId, next);
-    if (pointers.size === 1) setPose(dragPose(current, next.x - prev.x, next.y - prev.y));
+    if (pointers.size === 1) setPose(indoors() ? lookPose(current, next.x - prev.x, next.y - prev.y) : dragPose(current, next.x - prev.x, next.y - prev.y));
     else if (pointers.size === 2) {
       const d = pinchDistance();
       if (pinch > 0 && d > 0) setPose(zoomPose(current, pinch / d));
@@ -335,7 +390,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const onWheel = (e: WheelEvent) => {
     if (!orbitable()) return;
     e.preventDefault();
-    setPose(zoomPose(current, wheelFactor(e.deltaY)));
+    setPose(indoors() ? walk(current, -Math.max(-1, Math.min(1, e.deltaY / 120)) * 0.6) : zoomPose(current, wheelFactor(e.deltaY)));
   };
   host.style.touchAction = "none";
   host.addEventListener("pointerdown", onDown);
@@ -374,7 +429,22 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       lean[who] = reduced ? 0 : lean[who] + (leanTarget[who] - lean[who]) * 0.1;
       anchors[who].rotation.x = lean[who];
     }
+    if (walkIn.length && moveDone(move, now)) {
+      const [to, secs] = walkIn.shift()!;
+      move = { from: move.to, to, startSec: now, durationSec: secs };
+    }
     applyPose(poseAt(move, now));
+    // Indoors the lens widens to a human eye's field (Sena: "the lobby is too small to turn round in"): the
+    // 30 degree lens frames the exam room panels, but inside the reception it felt like a corridor.
+    const fovTarget = indoors() ? INDOOR_FOV : CAMERA_FOV;
+    if (Math.abs(camera.fov - fovTarget) > 0.05) {
+      camera.fov = reduced ? fovTarget : camera.fov + (fovTarget - camera.fov) * 0.08;
+      camera.updateProjectionMatrix();
+    }
+    // The door opens inward once the visitor goes in and closes again when they step back outside.
+    const doorTarget = outsideView ? 0 : 1.45;
+    doorAngle = reduced ? doorTarget : doorAngle + (doorTarget - doorAngle) * 0.06;
+    for (const { hinge, side } of doorLeaves) hinge.rotation.y = -side * doorAngle;
     // Zoomed up to the door or into the building from outside: walk in through the door, not into a wall.
     if (outsideView && userPosed && !overviewOn && shotName === "lobby" && villaBox && (villaBox.containsPoint(camera.position) || camera.position.distanceTo(doorPoint) < 4.5)) enterClinic();
     const showDoor = outsideView && !overviewOn && shotName === "lobby" && !!villaBox;
@@ -388,7 +458,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     applyEntrance(anchors, entrance.sample(now));
     panels.tick(now, camera);
     cutaway();
-    for (const r of villaRoofs) r.visible = outsideView;
+    // Standing in the reception the ceiling stays (Sena: "why can I see upstairs from here"); it lifts only for
+    // the doll's-house views of the exam room. The upstairs doctor and patient show only with the upper floor.
+    const ceiling = outsideView || indoors();
+    for (const r of villaRoofs) r.visible = ceiling;
+    for (const u of upstairs) u.visible = ceiling;
     if (examFront) examFront.visible = shotName === "lobby" && !overviewOn;
     greeter.children[0]!.position.y = reduced ? 0 : Math.sin(now * 1.6) * 0.06; // a slow float
     greeter.rotation.y = Math.atan2(camera.position.x - greeter.position.x, camera.position.z - greeter.position.z);
@@ -437,6 +511,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       outsideView = shot === "lobby";
       overviewOn = false;
       userPosed = false;
+      walkIn = [];
       move = startMove(current, shot === "lobby" ? "outside" : shot, nowSec(), reducedMotion);
       panels.setShot(shot, reducedMotion);
     },
@@ -445,7 +520,12 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       outsideView = view === "outside";
       overviewOn = view === "overview";
       userPosed = false;
-      if (view === "enter" || view === "outside" || view === "overview") {
+      walkIn = [];
+      if (view === "enter") {
+        enterClinic(); // the control-bar button walks in through the door too
+        return;
+      }
+      if (view === "outside" || view === "overview") {
         // Walk in from the garden to reception, or step back out; the lobby stays the active shot.
         move = startMove(current, view, nowSec(), reducedMotion);
         return;

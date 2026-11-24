@@ -27,6 +27,8 @@ export const VILLA_EXAM_FRONT_Z = 2.65;
 export const VILLA_Z = (blenderY: number) => VILLA_EXAM_FRONT_Z + 12 - blenderY; // exam_slot is at Blender y 12
 /** Vertical field of view in degrees. Narrow, so the room reads as a diorama. */
 export const CAMERA_FOV = 30;
+/** Vertical field of view inside the villa reception, where the visitor looks round in place. */
+export const INDOOR_FOV = 62;
 /** Length of a move between shots, in seconds. */
 export const MOVE_SECONDS = 0.9;
 
@@ -41,7 +43,8 @@ export const SHOTS: Record<PoseName, Pose> = {
   outside: { position: { x: 6, y: 8, z: VILLA_Z(-22) }, target: { x: 0, y: 1.8, z: VILLA_Z(2) } },
   // Overview (Sena: "I need to see everything"): high above the site, roofs lifted, every room in view.
   overview: { position: { x: 6, y: 34, z: VILLA_Z(-16) }, target: { x: 0, y: 0, z: VILLA_Z(5) } },
-  enter: { position: { x: 3.0, y: 1.9, z: VILLA_Z(0.3) }, target: { x: -1.1, y: 1.2, z: VILLA_Z(3.3) } },
+  // Just inside the door, in the middle of the 7 m wide hall, so the visitor can turn all the way round.
+  enter: { position: { x: 0.6, y: 1.65, z: VILLA_Z(1.6) }, target: { x: -2.2, y: 1.3, z: VILLA_Z(3.6) } },
   live: { position: { x: 0, y: 2.4, z: 5.0 }, target: { x: 0, y: 1.4, z: -1 } },
   note: { position: { x: 0, y: 2.1, z: 4.4 }, target: { x: 0, y: 1.5, z: 0.6 } },
   // Doctor's view: from the doctor's side of the room, behind and left of the seat, across the desk to the patient and the wall screen.
