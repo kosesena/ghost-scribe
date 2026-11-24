@@ -32,6 +32,20 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 - [x] 1.4 Test that every record has `synthetic: true` and that the repo has no key-like strings.
   _Requirements: 9.12, 9.13_
 
+- [ ] 1.5 Check-in schemas (Sena's decision, design 12.18): add `birthDate`, `idNumber` (starts with `SYN-`)
+  and `appointment { doctor, room }` to `PatientRecord`; add `IdCard` (`synthetic: true`, label, `idNumber`
+  with `SYN-`, `fullName`, `birthDate`), `CheckInResult` and `CheckInState`. Update the schema tests.
+  _Requirements: 3.1, 12.4, 12.5_
+- [ ] 1.6 Add `birthDate`, `idNumber` and `appointment` to the 4 synthetic records (other fields unchanged).
+  Re-run the record loader tests of 1.3 and 1.4.
+  _Requirements: 3.1, 3.2, 9.12_
+- [ ] 1.7 Write the synthetic ID cards in `data/idcards/`: one exact-ID card per patient, one card with an
+  unknown `SYN-` number and a matching name and birth date, one card that matches nobody. Loader with schema
+  validation naming file and field. Tests: every card has `synthetic: true` and a `SYN-` number; a broken card
+  is refused with file and field; the shipped set covers match, fallback and none (the ambiguous case is a
+  test fixture, not a shipped card).
+  _Requirements: 12.4, 12.9, 9.12, 9.13_
+
 ## Phase 2: Safety core (rules and checks)
 
 - [x] 2.1 Drug dictionary: canonical generics, brand names, spoken variants, class membership; `normalise()`.
@@ -104,6 +118,32 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 - [ ] 4.11 **[PBT]** Shown warnings equal `checkMedications` of the current list after any edit sequence.
   _Requirements: 6.9_
 
+- [ ] 4.12 `shared/checkin.ts`: `matchIdCard(card, records)` (exact ID number, then normalised full name plus
+  exact birth date, else none; candidates sorted by record id; no LLM). Example tests: match by ID, ID wins
+  over a conflicting name, fallback by name and birth date, wrong birth date gives none, off-by-one ID gives
+  none, two-record fixture gives ambiguous.
+  _Requirements: 12.5, 12.8_
+- [ ] 4.13 **[PBT]** `matchIdCard`: exact ID returns that record whatever the name; name and birth date only
+  when no ID matches; a different birth date never matches; all and only matches are listed, independent of
+  record order; two or more matches never give a match; no match gives none.
+  _Requirements: 12.8_
+- [ ] 4.14 `buildGreeting(state)`: welcome, match (full name, doctor, room from the record) and choice
+  templates. **[PBT]** for any record the match line contains the full name, doctor and room exactly, and the
+  same input gives the same text. Unit test: nothing in `shared/checkin.ts` imports a network or LLM client.
+  _Requirements: 12.7_
+- [ ] 4.15 `reduceCheckIn` and `beginAllowed`: stage `outside -> inside` on Enter, `inside -> outside` on
+  return to `idle` or reload; `scan`, `choose`, `detach` actions; `checkedIn` set only by a match or a choice.
+  **[PBT]** for any action sequence Begin is allowed only in `inside` and the stage takes no other
+  transition.
+  _Requirements: 12.2, 12.5, 12.1_
+- [ ] 4.16 **[PBT]** Extend the generator of 4.2 with check-in actions: no sequence produces a visit
+  transition that 1.7 forbids, and check-in actions never change the state, transcript, chart or warnings of a
+  running visit.
+  _Requirements: 12.1, 1.7_
+- [ ] 4.17 Begin with a checked-in record: the visit starts with that record attached, key terms built from it,
+  later name matches ignored (3.5); without a check-in the name fallback attaches the record as before.
+  _Requirements: 12.5, 3.3, 3.5, 2.9_
+
 ## Phase 5: Note core
 
 - [ ] 5.1 `buildNoteInput(turns, chart, record, warnings)`.
@@ -147,6 +187,10 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 - [ ] 6.8 Note prompt and `POST /api/note`.
   _Requirements: 7.4, 7.7, 7.8_
 
+- [ ] 6.9 `GET /api/idcards`: read the synthetic cards from `data/idcards/`, validate each, name the file and
+  field on failure; no write route. Test with a broken card file.
+  _Requirements: 9.1, 12.4, 12.9_
+
 ## Phase 7: Streaming client
 
 - [ ] 7.1 WAV reader and PCM framer (16 kHz mono 16-bit, 50 ms frames); unit test frame sizes.
@@ -182,6 +226,11 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
   _Requirements: 1.5, 7.1, 7.4, 7.11, 7.12_
 - [ ] 8.5 Pipeline integration test with fake WebSocket and stub LLM covering a full scripted visit.
   _Requirements: 8.5, 8.7_
+
+- [ ] 8.6 Wire check-in: `CheckIn` state in the store, cards from `/api/idcards`, scan -> `matchIdCard` ->
+  record open (record panel, profile card, key terms), choice and "Not this patient". Integration test with a
+  stub fetch that check-in makes no LLM request and no request other than the card list.
+  _Requirements: 12.5, 12.7, 12.12_
 
 ## Phase 9: Interface
 
@@ -396,6 +445,59 @@ Do 9.36 first (the file and its contract), then 9.37 and 9.38 can run in paralle
   mockup models and HDRI are still not used, and that `villa.glb` is the only model.
   _Requirements: 11.16, 11.24, 11.25_
 
+Revision (Sena's decision, AI check-in at reception): tasks 9.47 to 9.55 add Kiro the ghost greeter, the
+check-in flow and the exam room inside the villa. They change what 9.20 (lobby with Begin), 9.36 and 9.38
+(villa anchors), 9.41 (called patient walk), 9.43 and 9.44 (cut-away, 360 degree look) built: the exam room
+now stands in the villa at the `exam_slot` anchor, the scene opens outside, Begin is offered only after Enter
+the clinic, and a record can already be open before Begin. Where an earlier task says "lobby" with Begin, or a
+separate room group, these tasks take precedence. Do 4.12 to 4.17 first (pure core); 9.47 and 9.48 can run in
+parallel with 9.52. Run 9.24 and 9.46 after 9.55.
+
+- [ ] 9.47 `CheckIn` panel (shared component, both views): Enter the clinic, Kiro's line in a `role="status"`
+  region (polite), Scan ID card, card list as buttons named by card label, "which patient?" choice, "Not this
+  patient". Component tests by role and name in the flat view; reading order after the control bar; no
+  `getUserMedia`, file input or OCR in check-in code (extend the import check of 9.10 to these files).
+  _Requirements: 12.3, 12.4, 12.5, 12.10, 10.6_
+- [ ] 9.48 Control bar and view model: Enter the clinic control; Begin hidden while `outside`; `viewModel.ts`
+  adds shots `outside` and `reception`, `kiroLine`, and the stage from the store. Unit tests for every
+  stage and visit state, a record opened by check-in shows the profile card while `idle`, and the stage
+  returns to `outside` on return to `idle`.
+  _Requirements: 1.1, 11.5, 11.6, 11.22, 11.31, 12.2_
+- [ ] 9.49 Kiro in `props.ts`: ghost figure from the figure builder (white, teal accent, no costume), placed
+  at the `reception` anchor, small float and turn to the camera on a scan; still with reduced motion; speech
+  bubble billboard `aria-hidden`. Add to the brand-word scan of 9.25 if needed. Unit tests: still under
+  reduced motion; no model, texture or font load.
+  _Requirements: 12.6, 12.7, 12.11, 11.1, 10.9_
+- [ ] 9.50 Place the exam room at the `exam_slot` anchor: parent the room group to the active lobby's anchor
+  (villa node, or the coded lobby's constant), re-parent when the villa swaps in, store the camera poses
+  (`live`, `doctor`, `door`, `corner`, `note`) room-local and compose with the anchor transform. Unit tests: the
+  Live pose in world space follows the anchor, and framing at 1280x720 is unchanged.
+  _Requirements: 11.29, 11.19, 11.4_
+- [ ] 9.51 Coded lobby: add `reception` and `exam_slot` to its anchor table and place its desk and Kiro; the
+  coded lobby must hold the exam room clear of the benches and path. Tests with the villa in `loading` and
+  `failed`: Enter the clinic, check-in, Begin and the exam room all work.
+  _Requirements: 11.25, 11.29, 11.31, 12.5_
+- [ ] 9.52 Re-export `villa.glb` (Blender, Claude Code) with a `reception` empty, an `exam_slot` empty with a
+  free volume for the room, and the roof and surrounding walls as `cutaway_*` nodes; keep the budget (3 MB,
+  60,000 triangles, 40 draw calls); update the `.blend` and export notes in `docs/design/villa/`.
+  _Requirements: 11.24, 11.29, 11.30_
+- [ ] 9.53 Update `scripts/check-villa.ts` and the validator of `villa.ts`: require exactly one `reception`
+  and one `exam_slot`, check the free volume at the slot is clear of villa meshes, fail with "model
+  incomplete" otherwise. Tests with a mocked loader: missing `exam_slot` keeps the coded lobby and one reason
+  line; Begin works in every state.
+  _Requirements: 11.24, 11.25, 11.29_
+- [ ] 9.54 Camera flow outside -> Enter the clinic -> Begin: poses `outside` (framing villa and garden from the
+  gate) and `reception`; glide or cut (reduced motion); drag cancels a glide; cut-away applies to the roof
+  and walls around the slot so the room is visible from outside. Tests: Begin starts the visit before the
+  camera move ends and no turn is delayed; Live from any pose restores the exact pose; crowd and called patient
+  walk are unaffected and carry no record or card data.
+  _Requirements: 11.6, 11.19, 11.30, 11.31, 12.12, 11.28_
+- [ ] 9.55 Manual check in a real browser: the full flow with the villa and with the coded lobby (outside, Enter
+  the clinic, scan an exact-ID card, fallback card and no-match card, choice, Not this patient, Begin, End);
+  both views; keyboard and screen-reader pass for the check-in; reduced motion. Record the result in
+  `docs/` with 9.24.
+  _Requirements: 12.3, 12.5, 12.10, 12.11, 11.31_
+
 ## Phase 10: Demo mode
 
 - [ ] 10.1 Write the 3 scripts (see design section 10) with expected events.
@@ -416,14 +518,15 @@ Do 9.36 first (the file and its contract), then 9.37 and 9.38 can run in paralle
 - [ ] 11.1 Verify against live AssemblyAI once: `Begin` shows the expected model, Medical Mode output looks
   right, token flow works. Record the result in `docs/`.
   _Requirements: 2.2, 2.3, 9.3_
-- [ ] 11.2 Run all three demos end to end in the room view and once in the flat view; time them against
-  the 3-minute limit.
-  _Requirements: 8.4, 10.4, 11.14_
+- [ ] 11.2 Run all three demos end to end in the room view and once in the flat view, starting each from
+  outside through Enter the clinic and a check-in; time them against the 3-minute limit.
+  _Requirements: 8.4, 10.4, 11.14, 12.5_
 - [ ] 11.3 Steering and hooks: add a test-on-save hook; confirm tests cite requirements.
   _Requirements: tooling for all [PBT]_
 - [ ] 11.4 README: setup, `.env.local`, running, the HIPAA note, cost estimate, "records and warns only",
   and a statement that the interaction table is for demonstration, not clinical use; the room and flat views,
-  the view switch, and the WebGL requirement.
-  _Requirements: 9.13, 10.1, 10.10_
+  the view switch, and the WebGL requirement; check-in at reception (Kiro, synthetic ID cards only, no camera
+  or OCR, matching is code and not the LLM).
+  _Requirements: 9.13, 10.1, 10.10, 12.4, 12.7_
 - [ ] 11.5 Repo audit: no keys, no real data, all records synthetic, licence present.
   _Requirements: 9.12, 9.13_

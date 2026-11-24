@@ -6,7 +6,8 @@ Requirement numbers (for example *Req 6.3*) refer to requirements.md.
 
 - **Pure core, thin shell.** All decisions (name matching, chart merging, safety checks, note input,
   validation) are pure TypeScript functions in `shared/`. The browser and the server only move data to and
-  from them. Property-based tests live on this core (Req 1.7, 2.8, 2.9, 3.6, 4.7, 4.8, 4.11, 5.x, 6.x, 7.x).
+  from them. Property-based tests live on this core (Req 1.7, 2.8, 2.9, 3.6, 4.7, 4.8, 4.11, 5.x, 6.x, 7.x, 12.1, 12.2,
+  12.7, 12.8).
 - **The LLM extracts, the table decides.** The LLM output is untrusted text that must pass a schema and a
   verbatim-evidence check before it reaches the chart. Warnings come only from the rule table (Req 6.2).
 - **One pipeline, two audio sources.** Microphone and demo file feed the same `AudioSource` interface
@@ -14,7 +15,10 @@ Requirement numbers (for example *Req 6.3*) refer to requirements.md.
 - **The interface is a view.** The visit is shown as a 3D exam room (three.js) or as a flat page. Both
   render the same React panels from the same store, so the room is a presentation choice and never touches
   the pure core (Req 11.8, 11.17).
-- **Server minimal.** Four jobs: mint tokens, proxy LLM calls, read records, write signed notes (Req 9.1).
+- **Check-in is code, not the LLM.** Kiro the ghost greeter fronts a deterministic matcher and fixed text
+  templates. No model call is made at reception (Req 12.7, 12.8).
+- **Server minimal.** Five jobs: mint tokens, proxy LLM calls, read records, read synthetic ID cards, write
+  signed notes (Req 9.1).
 
 ## 2. Stack
 
@@ -44,6 +48,7 @@ shared/            pure code, imported by client, server and tests
   check.ts         checkMedications()
   chart.ts         mergeChart(), filterPatch() (provenance checks)
   names.ts         matchPatients()
+  checkin.ts       matchIdCard(), buildGreeting(), check-in and stage reducer (Req 12)
   turns.ts         turn reducer
   visit.ts         visit state machine
   note.ts          buildNoteInput(), renderNote(), parseNote(), buildFallbackNote()
@@ -62,17 +67,17 @@ client/
   audio/           mic source, file source, PCM encoder (AudioWorklet)
   stream.ts        AssemblyAI WebSocket client (framework-free)
   pipeline.ts      turn -> extraction queue -> chart store (framework-free)
-  components/      Transcript, Chart, RecordPanel, WarningBanner, NoteEditor, Controls, StatusBar
+  components/      Transcript, Chart, RecordPanel, WarningBanner, NoteEditor, Controls, StatusBar, CheckIn
                    (panels: the only place text and controls are written; used by both views)
   room/
     ViewHost.tsx   picks room or flat view, holds the switch and the remembered choice (Req 11.14)
     FlatView.tsx   panels in a plain page layout; imports no three code (Req 11.12)
     RoomView.tsx   mounts the scene, portals panels into CSS3D elements (Req 11.3)
-    controlBar.tsx fixed 2D bar: Begin, End, swap, view switch, status lines (Req 11.10, 11.18)
+    controlBar.tsx fixed 2D bar: Enter the clinic, Begin, End, swap, view switch, status lines (Req 11.10, 11.18, 12.2)
     viewModel.ts   pure: store state -> { shot, bubbles, warningVisible, noteRaised } (Req 11.8)
     shots.ts       pure: camera positions per shot (lobby, live, note) and easing
     scene.ts       framework-free three setup: renderers, lights, loop, resize, dispose
-    props.ts       stylised geometry builders: room shell, desk, chairs, people, screens, coded lobby, animals
+    props.ts       stylised geometry builders: room shell, desk, chairs, people, screens, coded lobby, animals, Kiro
     villa.ts       loads villa.glb, checks size and anchors, swaps it in or keeps the coded lobby (Req 11.24, 11.25)
     crowd.ts       visual-only arrivals, benches, pets and the called patient's walk; pure scheduler plus scene driver (Req 11.26 to 11.28)
     cutaway.ts     pure: which walls and ceiling to hide for a camera position; applies it to room and villa (Req 11.19)
@@ -82,6 +87,7 @@ public/models/
   villa.glb        the one compressed model: villa clinic and garden, from Blender (Req 11.24)
 data/
   patients/*.json  4 synthetic records
+  idcards/*.json   synthetic ID cards for check-in (Req 12.4)
   demos/*.wav|json 3 scripted visits, scripts, golden files
 tests/             unit, property and golden tests
 ```
@@ -116,7 +122,8 @@ flowchart LR
 | `ViewHost` | Chooses room or flat view; falls back on failure; keeps the choice in `localStorage` | 11.12 to 11.14 |
 | `RoomView` and `scene.ts` | Draw the exam room and lobby; place panels in 3D; move the camera | 11.1 to 11.11, 11.19, 11.24 to 11.28 |
 | `VisitStore` | Single source of truth: state, transcript, chart, record, warnings, acknowledgements | 1.x, 5.10, 6.9 |
-| `NameMatcher` | `matchPatients(text, patients)` | 3.3 to 3.6 |
+| `NameMatcher` | `matchPatients(text, patients)`; the fallback when no record is attached | 3.3 to 3.6 |
+| `CheckIn` | `matchIdCard(card, records)`, `buildGreeting(result)`, stage and check-in reducer; the `CheckIn` panel lists cards and the choice; Kiro is drawn by the scene | 12.1 to 12.12 |
 | `ExtractionQueue` | Serial queue of turns; calls server; validates; retries; merges | 4.2 to 4.14 |
 | `Checker` | `checkMedications(meds, allergies)` run on every chart or record change | 6.x |
 | `NoteBuilder` | Builds input, calls LLM, validates, falls back | 7.x |
@@ -160,10 +167,31 @@ interface ChartPatch {           // what the LLM may return; every item has Evid
 interface PatientRecord {
   synthetic: true;               // Req 9.12
   id: string; fullName: string; age: number;
+  birthDate: string;             // ISO date, used by check-in (Req 12.8)
+  idNumber: string;              // starts with "SYN-" (Req 12.4)
+  appointment: { doctor: string; room: string };   // Kiro names these (Req 12.7)
   conditions: string[];
   medications: { name: string; dose: string }[];
   allergies: { substance: string; reaction: string }[];
   pastNotes: { date: string; text: string }[];   // two at first
+}
+
+interface IdCard {               // data/idcards/*.json (Req 12.4)
+  synthetic: true; label: string;
+  idNumber: string;              // starts with "SYN-"
+  fullName: string; birthDate: string;   // ISO date
+}
+
+type CheckInResult =             // output of matchIdCard (Req 12.8)
+  | { kind: "match"; record: PatientRecord }
+  | { kind: "ambiguous"; candidates: PatientRecord[] }   // two or more, stable order
+  | { kind: "none" };
+
+interface CheckInState {         // lives in the store beside Visit, not inside it (Req 12.1)
+  stage: "outside" | "inside";   // Req 12.2
+  scanning: boolean;             // card list open
+  result?: CheckInResult;        // last scan
+  checkedIn?: string;            // record id opened by check-in; becomes visit.record on Begin
 }
 
 interface Warning {
@@ -190,12 +218,14 @@ interface Note { subjective: NoteStatement[]; objective: NoteStatement[]; assess
 ```
 
 **Storage (Req 9.8):** `data/patients/<id>.json` (record plus appended `pastNotes`) and
-`data/notes/<patientId>/<visitId>.json`. Writes go to `*.tmp` and are renamed.
+`data/notes/<patientId>/<visitId>.json`, and `data/idcards/<id>.json` (read-only). Writes go to `*.tmp` and
+are renamed.
 
 ## 6. Streaming flow
 
-1. Doctor presses Begin (Req 1.2). The client builds key terms from the record's medications and allergies
-   if known, else a default list of common drug names (Req 2.9). Terms are capped at 100 and 50
+1. Doctor presses Begin (Req 1.2), which is offered only after Enter the clinic (Req 12.2). The client builds
+   key terms from the record's medications and allergies if known (a record opened by check-in is known,
+   Req 12.5), else a default list of common drug names (Req 2.9). Terms are capped at 100 and 50
    characters each. As a connection parameter, `keyterms_prompt` is a JSON string.
 2. `GET /api/token` -> server calls `POST https://token.assemblyai.com/v1/token`
    (`product=streaming`, `expires_in_seconds=600`, `max_session_duration_seconds` = 3600) and returns
@@ -207,7 +237,8 @@ interface Note { subjective: NoteStatement[]; objective: NoteStatement[]; assess
    (Req 8.3).
 6. `Turn` messages: partials replace the live line (Req 2.5); finals pass through the turn reducer (dedupe,
    order; Req 2.8), are labelled (Req 2.7), appended, and queued for extraction (Req 2.6).
-7. On each final turn the `NameMatcher` runs while no record is attached (Req 3.3 to 3.5). When a record
+7. On each final turn the `NameMatcher` runs while no record is attached (Req 3.3 to 3.5); a record opened
+   by check-in counts as attached (Req 3.5), so the name matcher is only the fallback. When a record
    opens, the client rebuilds the key terms and sends
    `{"type": "UpdateConfiguration", "keyterms_prompt": [...]}` (an array; it replaces the whole set) on the
    open socket. No reconnect (Req 3.8). The same terms are used if a reconnect happens later.
@@ -340,12 +371,14 @@ tables.
 | Unsupported evidence | Item dropped (debug panel lists it) | 4.7, 4.8 |
 | Record file invalid | Refuse to start a visit; name file and field | 3.2, 3.10 |
 | Ambiguous patient name | Choice list, no auto-open | 3.4 |
+| ID card matches no record or two or more | No record opens; "which patient?" choice (candidates, or all records for none) | 12.5b |
+| ID card file or record list invalid | Name the file; hide Scan ID card; Begin and name fallback still work | 12.9 |
 | Note generation fails | Retry, then fallback note | 7.12 |
 | Save of signed note fails | Stay `ended`, show error, never show "signed" | 7.18 |
 | Bad request body | 400 with field list | 9.9 |
 | WebGL missing, scene start fails, context lost for good | Switch to flat view, one line saying why; visit untouched | 11.13 |
 | Frame rate under 24 fps for 5 s | Offer the flat view; do not switch on its own | 11.16 |
-| `villa.glb` missing, too large, undecodable, missing anchors or slower than 15 s | Keep the coded lobby, one line with the reason, no retry; Begin and visit untouched | 11.25 |
+| `villa.glb` missing, too large, undecodable, missing anchors (`exam_slot` and `reception` included) or slower than 15 s | Keep the coded lobby, one line with the reason, no retry; Begin and visit untouched | 11.25 |
 | Secrets in logs | `redact()` on every log line and error | 9.2 |
 
 Logging: one line per event with turn id and status; no transcript text and no key in logs by default.
@@ -366,11 +399,12 @@ Logging: one line per event with turn id and status; no transcript text and no k
 
 | Level | What | Tools |
 |---|---|---|
-| Property | `check`, `chart`, `names`, `turns`, `visit`, `note`, `redact`, rule validator | fast-check |
+| Property | `check`, `chart`, `names`, `checkin` (matcher, greeting, stage and check-in reducer), `turns`, `visit`, `note`, `redact`, rule validator | fast-check |
+| Unit | check-in: card schema and `SYN-` prefix, shipped cards cover match, fallback and none, a two-record fixture gives ambiguous, no fetch and no `getUserMedia` during check-in (spy), "Not this patient" detaches; `exam_slot` and `reception` anchor validator | vitest |
 | Unit | zod schemas, prompts (snapshot), token route with mocked fetch, store atomic write | vitest |
 | Golden | Fixed transcript + stub LLM -> expected chart, warnings, note facts, per demo | vitest |
 | Integration | Fake WebSocket server replays `Begin`, `Turn`, `Termination`; client end-to-end | vitest |
-| Component | `ViewHost` switches views without touching the store; flat view has no three import; controls have roles and names in both views; bubbles are `aria-hidden`; warning is an alert region | vitest + Testing Library |
+| Component | `CheckIn` panel in both views: Enter the clinic, Scan ID card, card list by role and name, choice list, Kiro line in a polite status region; `ViewHost` switches views without touching the store; flat view has no three import; controls have roles and names in both views; bubbles are `aria-hidden`; warning is an alert region | vitest + Testing Library |
 | Unit | `viewModel` and `shots` (state -> shot, bubbles, note raised), reduced-motion cut | vitest |
 | Manual (3D) | WebGL cannot run in jsdom: check the room in a real browser (live shot readable, camera cuts, fallback by forcing `capability` off, context loss, 24 fps offer, reduced motion), screen-reader pass in both views | checklist |
 | Manual | Live mic visit; check `configuration.model`; a demo run-through | checklist |
@@ -383,7 +417,7 @@ requirement marked **[PBT]** is cited by at least one test file whose name ends 
 Reference only: `docs/design/room-mockup.html` (and `screen-mockup.html` for the flat layout). The mockup
 shows the intended look and the three shots. It loads downloaded models, an HDRI and a CDN; the app does
 none of that for the exam room (Req 11.1). Copy its layout and palette, not its asset code. The only model the
-app loads is `villa.glb` for the lobby (12.15).
+app loads is `villa.glb` for the villa, which now holds the exam room too (12.2, 12.15).
 
 ### 12.1 Layers
 
@@ -413,13 +447,15 @@ stop pointer-down propagation so text can still be selected and controls clicked
 | Speech bubbles | CSS3D elements, billboarded to the camera, anchored above each head | Show the partial turn and the last final turn of that speaker (Req 11.2c) |
 | Warning | CSS3D element above the desk, billboarded | Same content as the banner (Req 11.9) |
 | Note sheet | CSS3D element plus a thin white box; rises from the desk when `ended` | Holds `NoteEditor` (Req 11.7) |
-| Lobby, villa | separate group offset along x: the nodes of `villa.glb` (building, garden, gate, path, benches) | Loaded once, see 12.15 (Req 11.24) |
-| Lobby, coded | same group slot: reception desk, two bench boxes, a plant from cylinders and spheres, a sign panel, anchors from a code table | Shown while the villa loads and whenever it fails (12.15, Req 11.25). Holds Begin and the demo picker panel (Req 11.5) |
+| Lobby, villa | the nodes of `villa.glb` (building, garden, gate, path, benches, reception desk, cut-away roof and walls) | Loaded once, see 12.15 (Req 11.24). The exam room group is placed at its `exam_slot` node (12.17) |
+| Lobby, coded | same slot: reception desk, two bench boxes, a plant from cylinders and spheres, a sign panel, anchors from a code table (`exam_slot` and `reception` included) | Shown while the villa loads and whenever it fails (12.15, Req 11.25). Holds Begin, the check-in panel and the demo picker panel (Req 11.5) |
+| Kiro | ghost figure from the figure builder in `props.ts`: rounded sheet-body capsule, two dot eyes, white with a teal accent, gentle float | Stands at the `reception` anchor; visual only, still with reduced motion (12.18, Req 12.6, 12.11) |
 | Crowd | stylised figures and animals from the figure builder in `props.ts` | Visual only, see 12.16 (Req 11.26 to 11.28) |
 
-The lobby and the room are two groups in one scene. The patient figure is a child of the room group, built
-once and reused for the entrance walk, the seated pose and the portrait (12.14). The camera cuts or glides between them; nothing is
-unloaded, so a second visit starts instantly.
+The villa (or the coded lobby) is the outer group and the exam room is a child group placed at the `exam_slot`
+anchor (12.17). The patient figure is a child of the room group, built once and reused for the entrance walk,
+the seated pose and the portrait (12.14). The camera cuts or glides between outside, reception and the room;
+nothing is unloaded, so a second visit starts instantly.
 
 ### 12.3 Panels and the store
 
@@ -430,13 +466,16 @@ the components and the store are shared, switching views only changes where the 
 the pipeline, the stream and the extraction queue are mounted above `ViewHost` and are untouched
 (Req 11.14, 11.17).
 
-`viewModel.ts` is a pure function of the visit state (not in `shared/`, so the core stays unchanged):
+`viewModel.ts` is a pure function of the visit state and the check-in state (`CheckInState`, same store, not in
+`shared/`, so the core stays unchanged):
 
 ```ts
 interface RoomViewModel {
-  shot: "lobby" | "live" | "note";            // idle -> lobby; listening -> live; ended or signed -> note
+  shot: "outside" | "reception" | "live" | "note";   // idle + stage outside -> outside; idle + inside -> reception;
+                                                     // listening -> live; ended or signed -> note (Req 11.31)
   patient: "absent" | "entering" | "seated";  // idle -> absent; Begin -> entering; after the walk -> seated
-  profileCard?: { name: string; age: number; medications: string[]; allergies: string[] };  // from the open record
+  profileCard?: { name: string; age: number; medications: string[]; allergies: string[] };  // from the open record, by check-in or by name
+  kiroLine?: string;                          // buildGreeting(result), idle and inside only (Req 12.7)
   bubbles: { doctor?: BubbleText; patient?: BubbleText };   // partial turn wins over last final
   warningVisible: boolean;                    // any warning in the current derived list
   noteRaised: boolean;                        // state is ended or signed
@@ -583,7 +622,8 @@ Named views in `shots.ts`: `live` (the default framed shot of 12.4), `doctor` (f
 the patient and wall screen), `door` (from the doorway looking into the room), `corner` (the exam corner,
 seen from a rear corner of the room). Orbit and zoom use a small hand-written controller (or three's
 `OrbitControls` imported from `three/examples/jsm`, which is code, not an asset) around a target near the
-desk (or near the villa entrance in the lobby). Limits:
+desk (or near the villa entrance outside, or the reception desk inside). Named views and the Live pose are
+stored room-local and composed with the `exam_slot` transform (12.17). Limits:
 
 - horizontal angle: none, a full 360 degrees; the camera may go outside the walls;
 - polar angle limited so the camera stays above the floor (or ground) with a margin and does not flip over
@@ -650,8 +690,11 @@ and textures resized to at most 2048 px (WebP or KTX2 inside the file, one mater
 
 Required nodes (empties, names exact): `gate`, `path_0` to `path_n` (in walking order), `bench_0` to
 `bench_k` (seat position and facing), `pet_0` to `pet_k` (spots beside a bench or the path), `villa_door`
-(where the called patient leaves the garden). Optional: `cutaway_*` walls (12.12). A validator checks the
-anchor names and counts (at least one gate, three path points, four bench seats, four pet spots, one door).
+(where the called patient leaves the garden), `reception` (where Kiro stands, with facing), `exam_slot`
+(origin and facing of the exam room, 12.17). Optional: `cutaway_*` walls (12.12); the roof and the walls
+around `exam_slot` must be cut-away nodes (Req 11.30). A validator checks the anchor names and counts (at
+least one gate, three path points, four bench seats, four pet spots, one door, exactly one `reception`,
+exactly one `exam_slot`) and that the free volume at `exam_slot` is clear of villa meshes (Req 11.29).
 
 Loading in `villa.ts`, started by the scene after it has drawn its first frame, so it never delays start-up:
 
@@ -665,7 +708,7 @@ state: "loading" | "ready" | "failed"   (scene-local, not in the visit store)
 any failure or timeout: keep the coded lobby, show one line with the reason, state = failed, no retry
 ```
 
-The coded lobby gets its anchor table (gate, path, benches, pet spots, door) from a small constant in
+The coded lobby gets its anchor table (gate, path, benches, pet spots, door, reception, exam slot) from a small constant in
 `props.ts`, so the crowd (12.16) runs the same way on either lobby; the coded lobby has a short straight path
 and two benches. Begin, the demo picker and all panels work in `loading` and `failed`. A swap while a crowd
 member is walking snaps that member to the matching spot of the new anchor table. Because the villa group
@@ -685,7 +728,8 @@ Phases: `arriving` (gate to a path point), `walking` (along the path), `sitting`
 - People use the figure builder of `props.ts` with a per-member palette (no faces, as in 12.2). Cat and dog are
   small capsule-and-sphere builders with a tail and legs that swing for the stride. They are not in the GLB, so
   the file stays static and small.
-- The crowd runs only while the lobby is the active shot and the visit is `idle`. On Begin the scheduler stops
+- The crowd runs only while the visit is `idle` (outside or reception shot); it is unlinked from check-in
+  (Req 12.12). On Begin the scheduler stops
   spawning, and picks the waiting person who has sat the longest (none if nobody sits). The called patient
   stands (about 0.5 s), walks the path to `villa_door` (about 1.5 s) and disappears into the door, then the
   entrance of 12.11 plays at the exam room. The pet stays seated. This is about the same length as the room
@@ -696,8 +740,86 @@ Phases: `arriving` (gate to a path point), `walking` (along the path), `sitting`
 - Nothing in the crowd reads or writes the visit store, the record or any patient name. The scene stops it when
   the page is hidden. Figures and animals live in the canvas, which is `aria-hidden` and has no text.
 
+### 12.17 Exam room inside the villa (Req 11.29 to 11.31)
+
+The exam room is no longer a separate group beside the lobby. `scene.ts` builds the room group once, then
+parents it to the active lobby's `exam_slot` anchor: the villa node when the villa is ready, the constant of
+the coded lobby otherwise. When the villa swaps in (12.15), the room group is re-parented to the new anchor in
+the same frame, with the same snap rule the crowd uses. Camera poses for `live`, `doctor`, `door`, `corner`
+and `note` are stored in room-local coordinates and composed with the anchor transform, so Live frames the room
+identically wherever the anchor sits (12.4 framing at 1280x720 is unchanged). The roof and the walls around the
+slot are `cutaway_*` nodes (12.12), so a camera outside the villa sees into the room. The two outer poses,
+`outside` (framing the villa and garden from the gate) and `reception` (framing the desk with Kiro), are
+villa-relative and defined from the `gate` and `reception` anchors.
+
+Flow and stage, all scene-local except the stage flag in `CheckInState`:
+
+```
+page load: stage = outside, shot = outside
+Enter the clinic: stage = inside, shot = reception (glide, or cut with reduced motion)
+Begin (only when inside): store starts the visit (1.2) first, then shot = live; the called patient walk
+  (12.16) and entrance (12.11) play without delay
+visit back to idle: stage = outside, shot = outside, check-in cleared, crowd restarts
+```
+
+The shipped villa file has no `exam_slot` or `reception`, so it needs one re-export (task 9.52); until then
+the validator fails it, and the app runs on the coded lobby, which already holds both anchors.
+
+### 12.18 Check-in at reception (Req 12)
+
+`shared/checkin.ts` is pure and holds all decisions; the panel and Kiro only show its output.
+
+```ts
+matchIdCard(card: IdCard, records: PatientRecord[]): CheckInResult
+  1. byId = records.filter(r => r.idNumber === card.idNumber)          // strict ===, no trim, no case fold
+     byId.length === 1 -> match; >= 2 -> ambiguous(byId)
+  2. else byName = records.filter(r => norm(r.fullName) === norm(card.fullName) && r.birthDate === card.birthDate)
+     // norm = 3.6 normalisation (case, titles, punctuation, whitespace) without the one-character tolerance
+     byName.length === 1 -> match; >= 2 -> ambiguous(byName)
+  3. else none
+  candidates sorted by record id, so the result does not depend on input order
+
+buildGreeting(state): string       // fixed templates, only record fields, no LLM
+  before scan:  "Welcome. Please scan your ID card."
+  match:        `Welcome, ${record.fullName}. ${record.appointment.doctor}, ${record.appointment.room}.`
+  choice:       "I could not match this card. Doctor, please choose the patient."
+```
+
+`reduceCheckIn(state, action)` handles `enter`, `openScan`, `scan(card, records)`, `choose(recordId)`,
+`detach`, `visitReturnedIdle`, `reload`. It is the only code that changes `stage` and `checkedIn`; `beginAllowed(state)` is
+`stage === "inside"`. The visit reducer does not import it. On Begin, the pipeline reads `checkedIn` and passes
+that record to `startVisit`, so the key terms (2.9) come from it and no `UpdateConfiguration` is needed (3.8
+covers records opened later by name).
+
+Flow when a card is scanned in `inside`: the `CheckIn` panel lists the cards from `GET /api/idcards` (read-only,
+`synthetic: true`, validated with the record loader's pattern; Req 9.1). Selecting one calls `scan`. On a match
+the store sets `checkedIn` and the record panel, the profile card (12.13) and the key terms follow the open
+record exactly as for a name match, so the wall screen of the exam room shows the record before Begin. On none
+or ambiguous the panel shows the "which patient?" choice used by 3.4; `choose` then behaves like a match.
+"Not this patient" dispatches `detach` and clears the record.
+
+Kiro: built from the figure builder (12.2), placed at `reception`, with a small float and a turn toward the
+camera on a scan, all skipped with reduced motion. Kiro's line is the `kiroLine` of the view model, rendered as
+real HTML in a speech bubble (CSS3D, `aria-hidden`) and repeated in the `CheckIn` panel inside a
+`role="status"` region (polite), so a screen reader hears it once. Kiro never calls the server except the
+card list, never calls the LLM, and has no access to the camera or the microphone. No `getUserMedia`, `<input
+type="file">`, canvas image read or OCR library is used by check-in; the import check of 9.10 adds these to its
+banned list for `client/room/checkin*` and `client/components/CheckIn*`.
+
+Flat view: the `CheckIn` panel sits first after the control bar (Enter the clinic, Kiro's line with a plain CSS
+silhouette, Scan ID card, card list, choice, Not this patient). No three code.
+
+Demo data: `data/idcards/` holds one exact-ID card per patient, one card with an unknown `SYN-` number and a
+matching name and birth date (fallback step 2), and one card matching no one. The ambiguous case needs two records
+with the same ID number or the same name and birth date, which the four shipped records avoid, so it is covered
+by a two-record test fixture and by the property test, not by a shipped card. The four records gain `birthDate`,
+`idNumber` and `appointment`; the other fields are unchanged.
+
 ## 13. Traceability: property-based criteria
 
 2.8, 2.9, 3.6, 4.7, 4.8, 4.11, 5.2, 5.3, 5.4, 5.7, 6.3, 6.4, 6.5, 6.6, 6.7, 6.9, 6.12, 6.16, 7.2, 7.3, 7.6,
-7.10, 9.2, 1.7. Section 11 (exam room interface) has no property-based criteria: it is covered by component,
-unit and manual tests (section 11 of this document), because it is a view over the tested core.
+7.10, 9.2, 1.7, 12.1, 12.2, 12.7, 12.8. Section 11 (exam room interface) has no property-based criteria: it
+is covered by component, unit and manual tests (section 11 of this document), because it is a view over the
+tested core. Section 12 (check-in) marks the matcher, the greeting, the stage and the "check-in never changes
+the visit" rule as property-based; Kiro, the scanner list and the camera moves are covered by component and
+unit tests (card schema and `SYN-` prefix, no-camera and no-network spy, anchors) and the manual 3D check.

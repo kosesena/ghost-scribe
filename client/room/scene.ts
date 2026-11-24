@@ -116,6 +116,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   // Roof and upper floor show only from outside the villa; inside, they lift away like a doll's house.
   let villaRoofs: THREE.Object3D[] = [];
   let outsideView = true;
+  // The exam room's front wall and door show in the villa; during a visit it lifts away like the roof.
+  let examFront: THREE.Object3D | undefined;
+  let overviewOn = false;
   // No receptionist (Sena, 24 Nov): Kiro, a friendly ghost, greets patients behind the reception desk.
   const greeter = buildGreeter();
   const villa = createVillaSource((st) => {
@@ -126,6 +129,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         // Swap: the villa replaces the coded lobby; members snap to the matching anchors of the villa.
         scene.add(m.group);
         villaGroup = m.group;
+        examFront = m.group.getObjectByName("cutaway_examfront");
         villaRoofs = ["cutaway_roof", "cutaway_upper", "cutaway_upper_roof"].map((n) => m.group.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o);
         const rec = m.group.getObjectByName("room_reception");
         if (rec) { greeter.position.copy(rec.getWorldPosition(new THREE.Vector3())); greeter.position.x += -0.35; scene.add(greeter); }
@@ -301,6 +305,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     panels.tick(now, camera);
     cutaway();
     for (const r of villaRoofs) r.visible = outsideView;
+    if (examFront) examFront.visible = shotName === "lobby" && !overviewOn;
     greeter.children[0]!.position.y = reduced ? 0 : Math.sin(now * 1.6) * 0.06; // a slow float
     greeter.rotation.y = Math.atan2(camera.position.x - greeter.position.x, camera.position.z - greeter.position.z);
     if (shotName === "lobby") {
@@ -346,13 +351,15 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       showStatus();
       // Idle opens outside the villa; the reception shot comes after "Enter the clinic" (setView("enter")).
       outsideView = shot === "lobby";
+      overviewOn = false;
       move = startMove(current, shot === "lobby" ? "outside" : shot, nowSec(), reducedMotion);
       panels.setShot(shot, reducedMotion);
     },
     setView(view, reducedMotion) {
       reduced = reducedMotion;
       outsideView = view === "outside";
-      if (view === "enter" || view === "outside") {
+      overviewOn = view === "overview";
+      if (view === "enter" || view === "outside" || view === "overview") {
         // Walk in from the garden to reception, or step back out; the lobby stays the active shot.
         move = startMove(current, view, nowSec(), reducedMotion);
         return;

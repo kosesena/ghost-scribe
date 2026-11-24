@@ -29,7 +29,7 @@ describe("named views", () => {
     expect(CAMERA_BOX.z[0]).toBeLessThan(BACK_WALL_Z);
     // Sena, 24 Nov: the room has no ceiling, so the camera may rise above the walls for an overview
     // that looks down into it; it still never goes behind the back wall or through the side walls.
-    expect(CAMERA_BOX.y[1]).toBeLessThanOrEqual(7.5);
+    expect(CAMERA_BOX.y[1]).toBeLessThanOrEqual(25); // Sena: pull back and up over the whole villa
     expect(CAMERA_BOX.y[0]).toBeGreaterThan(0);
   });
 

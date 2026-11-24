@@ -6,7 +6,7 @@ export type CameraView = "live" | "doctor" | "door" | "corner";
 export const CAMERA_VIEWS: readonly CameraView[] = ["live", "doctor", "door", "corner"];
 /** Every named pose: the three model shots and the extra views. `live` is shared. */
 /** Villa approach (Sena, 24 Nov): idle opens on the garden ("outside"); "enter" walks in to reception. */
-export type Approach = "outside" | "enter";
+export type Approach = "outside" | "enter" | "overview";
 export type PoseName = ShotName | CameraView | Approach;
 
 export interface Vec3 {
@@ -23,8 +23,8 @@ export interface Pose {
 export const LOBBY_OFFSET_X = -30; // far from the room, so a 360 orbit never sees it
 /** Front edge (z) of the coded exam room; the villa's exam_slot is aligned to it (props.ts: back wall -2.35, depth 5). */
 export const VILLA_EXAM_FRONT_Z = 2.65;
-/** Villa world z for a Blender y in villa.blend (glTF: z = -y), once aligned: VILLA_Z(9) is the exam room front. */
-export const VILLA_Z = (blenderY: number) => VILLA_EXAM_FRONT_Z + 9 - blenderY;
+/** Villa world z for a Blender y in villa.blend (glTF: z = -y), once aligned: VILLA_Z(12) is the exam room front. */
+export const VILLA_Z = (blenderY: number) => VILLA_EXAM_FRONT_Z + 12 - blenderY; // exam_slot is at Blender y 12
 /** Vertical field of view in degrees. Narrow, so the room reads as a diorama. */
 export const CAMERA_FOV = 30;
 /** Length of a move between shots, in seconds. */
@@ -39,6 +39,8 @@ export const SHOTS: Record<PoseName, Pose> = {
   lobby: { position: { x: 3.0, y: 1.9, z: VILLA_Z(0.45) }, target: { x: -2.0, y: 1.2, z: VILLA_Z(4.05) } },
   // Outside: from beyond the garden gate, the whole villa, garden, ambulance and the vet next door.
   outside: { position: { x: 6, y: 8, z: VILLA_Z(-22) }, target: { x: 0, y: 1.8, z: VILLA_Z(2) } },
+  // Overview (Sena: "I need to see everything"): high above the site, roofs lifted, every room in view.
+  overview: { position: { x: 6, y: 34, z: VILLA_Z(-16) }, target: { x: 0, y: 0, z: VILLA_Z(5) } },
   enter: { position: { x: 3.0, y: 1.9, z: VILLA_Z(0.45) }, target: { x: -2.0, y: 1.2, z: VILLA_Z(4.05) } },
   live: { position: { x: 0, y: 2.4, z: 5.0 }, target: { x: 0, y: 1.4, z: -1 } },
   note: { position: { x: 0, y: 2.1, z: 4.4 }, target: { x: 0, y: 1.5, z: 0.6 } },

@@ -29,6 +29,16 @@ docs/ASSEMBLYAI.md. Rules: .kiro/steering/.
   with a garden (11.24), or the coded lobby when the villa model is not available (11.25).
 - **Villa**: the one 3D model file (`villa.glb`) that holds the clinic building and garden, modelled in
   Blender by Claude Code and loaded as a single compressed GLB (11.24).
+- **Stage**: where the clinic scene stands before a visit: `outside` (the doctor sees the villa and garden
+  from outside) or `inside` (the doctor has entered the clinic and sees reception). The stage is interface
+  state beside the visit, not a visit state (12.1).
+- **Check-in**: the reception step in which a patient scans a synthetic ID card, Kiro matches it to a record,
+  and the record opens in the exam room before the visit starts (section 12).
+- **Kiro**: the ghost greeter, a small stylised figure that stands at the reception desk and speaks fixed
+  text (12.7). Kiro is not a receptionist and holds no state.
+- **ID card**: a synthetic card file with an ID number, a full name and a birth date (12.4). It is not a real
+  document, and nothing reads a camera image of it.
+- **Exam slot**: the named anchor `exam_slot` in the villa model where the coded exam room stands (11.29).
 - **Crowd**: the visual-only patients and animals in the garden and on the benches (11.26). The crowd is not
   part of the visit.
 
@@ -39,7 +49,7 @@ docs/ASSEMBLYAI.md. Rules: .kiro/steering/.
 **User story:** As a doctor, I start and end a visit with one button each, so that I never need the keyboard.
 
 1.1 The system shall provide one **Begin** control and one **End visit** control, and show only the one that
-applies to the current state.
+applies to the current state. While the stage is `outside` (12.2), the system shall not offer Begin.
 1.2 When the doctor activates Begin while no visit is running, the system shall start a new visit in the
 state `listening` with an empty chart and an empty transcript.
 1.3 While a visit is in the state `listening`, the system shall disable the Begin control.
@@ -89,18 +99,22 @@ offer demo mode (section 8).
 
 ## 3. Patient records
 
-**User story:** As a doctor, I say the patient's name and their record opens.
+**User story:** As a doctor, I find the patient's record already open when the visit starts, because the
+patient checked in at reception (section 12). If they did not, I say the patient's name and the record opens.
 
-3.1 The system shall ship 4 synthetic patients as JSON files. Each has an id, full name, age, conditions,
-current medications (with dose), allergies (with reaction), and two past visit notes.
+3.1 The system shall ship 4 synthetic patients as JSON files. Each has an id, full name, age, birth date,
+a synthetic ID number (12.4), the assigned doctor and exam room for the visit, conditions, current
+medications (with dose), allergies (with reaction), and two past visit notes.
 3.2 The system shall validate every record against a schema when it loads, and shall refuse to load a
 record that fails, naming the file and the field.
-3.3 When a final turn contains a full name or a unique first or last name of exactly one patient, the system
-shall open that patient's record in the side panel and attach it to the visit.
+3.3 When a final turn contains a full name or a unique first or last name of exactly one patient and no
+record is attached, the system shall open that patient's record in the side panel and attach it to the visit.
+This is the fallback when the patient did not check in (section 12); a record opened by check-in counts as
+attached.
 3.4 If a final turn matches more than one patient (for example a shared surname), then the system shall
 not open any record and shall show a "which patient?" choice listing the matching names.
-3.5 While a record is attached, the system shall ignore further name matches for other patients, unless the
-doctor changes the patient with a control.
+3.5 While a record is attached (by check-in or by name), the system shall ignore further name matches for
+other patients, unless the doctor changes the patient with a control.
 3.6 The name matcher shall be case-insensitive, ignore titles ("Mr", "Mrs", "Ms", "Dr") and punctuation, and
 tolerate one character of difference for names of 6 or more characters. **[PBT]** (it matches any
 case/punctuation variant of a patient name, and never matches text that has no name in it)
@@ -290,7 +304,7 @@ they were made.
 **User story:** As a developer, I keep the server minimal and the key off the browser.
 
 9.1 The server shall expose only: token minting, an LLM proxy for extraction and note generation, record
-read, and signed-note write.
+read, synthetic ID card read, and signed-note write.
 9.2 The server shall read `ASSEMBLYAI_API_KEY` from `.env.local` and shall never send it to the browser,
 write it to a log, or include it in an error message. **[PBT]** (for any generated error or log input, the
 redaction function removes the key value)
@@ -311,8 +325,8 @@ renaming it, so that a crash never leaves a half-written file.
 requests to 30 per minute (the free-tier limit) with a queue, and shall time out a call after 30 seconds.
 9.11 The server shall not store audio. When a note is signed, the server shall store the full transcript of
 the visit with the signed note (all data is synthetic).
-9.12 The system shall contain only synthetic patients and scripted visits. A test shall fail if a record
-lacks the `synthetic: true` flag.
+9.12 The system shall contain only synthetic patients, synthetic ID cards and scripted visits. A test shall
+fail if a record or an ID card lacks the `synthetic: true` flag.
 9.13 The repo shall contain no key, no `.env.local`, and no real person's data.
 
 ## 10. Safety boundaries and interface
@@ -322,7 +336,7 @@ lacks the `synthetic: true` flag.
 10.1 The system shall record and warn only. It shall not display a diagnosis, a treatment recommendation
 or a drug suggestion as its own.
 10.2 The chart, the warnings and the note shall show only text the doctor, the patient or the record
-supplied, or fixed text from the rule table. A test over the golden visits shall fail if any chart item
+supplied, or fixed text from the rule table. Kiro's lines (12.7) are fixed templates filled from the record. A test over the golden visits shall fail if any chart item
 lacks a source (links to 4.8, 5.7).
 10.3 The interface shall show all user-facing text in English.
 10.4 The main visit view, in the room view and in the flat view, shall show at once: the live transcript,
@@ -336,7 +350,8 @@ name. Section 11 adds the rules for the room view.
 10.8 The system shall show the connection state (connecting, listening, reconnecting, error) at all times
 while a visit runs.
 10.9 The interface shall use one calm clinical theme in both views, including the room (colours, materials
-and panels). This version has no Halloween costume theme.
+and panels). This version has no Halloween costume theme. Kiro (12.6) is the one ghost
+figure, drawn in the same calm palette (white with the teal accent), with no costume, scare or prop.
 10.10 The README shall state that the interaction table is for demonstration and not for clinical use.
 
 ---
@@ -349,7 +364,7 @@ same content in a flat page.
 
 11.1 The system shall present the visit as a 3D exam room drawn with three.js: a doctor and a patient seated
 at a desk, a screen built into the back wall, a door in the right side wall, and a floating warning. The
-room shall follow the style in 11.23. The exam room shall use only stylised
+room stands inside the villa at the exam slot (11.29). The room shall follow the style in 11.23. The exam room shall use only stylised
 geometry built in code. Except for the villa file of 11.24, the system shall not load, download or bundle any
 3D model, texture, HDRI or font file for the scene, and shall make no network request for scene content. The
 villa file is the only allowed exception, and it applies to the lobby only.
@@ -367,12 +382,14 @@ assistive technology.
 speech bubbles and the warning at once, at a text size the doctor can read without zooming. The camera shall
 not have to move for any of them to be readable in the Live view (11.19).
 11.5 While no visit is running (state `idle`), the system shall show the lobby: a villa-style clinic with a
-garden, a garden gate, a path to the entrance and waiting benches (11.24), and the Begin control with the demo
-picker (8.2). The lobby shall be the first scene after loading. While the villa is loading, or if it fails,
-the coded lobby (a stylised desk, a waiting area and a plant) shall stand in for it (11.25).
-11.6 When the doctor activates Begin, the system shall start the visit (1.2) and move the camera from the
-lobby to the exam room. When the visit returns to `idle` (discard, 1.7), the system shall move the camera
-back to the lobby. The camera move, the called patient's walk (11.27) and the patient's entrance (11.20)
+garden, a garden gate, a path to the entrance and waiting benches (11.24). The first scene after loading shall
+be the lobby seen from outside (stage `outside`, 12.2) with the Enter the clinic control. After the doctor
+enters, the scene shall show reception with Kiro (12.6), the check-in controls (12.3), the Begin control and
+the demo picker (8.2). While the villa is loading, or if it fails, the coded lobby (a stylised desk, a
+waiting area and a plant) shall stand in for it (11.25).
+11.6 When the doctor activates Begin, the system shall start the visit (1.2) and move the camera from
+reception to the exam room inside the villa. When the visit returns to `idle` (discard, 1.7), the system
+shall move the camera back outside the villa (stage `outside`, 12.2). The camera move, the called patient's walk (11.27) and the patient's entrance (11.20)
 shall not delay, block or reorder any step of the visit.
 11.7 When a visit reaches `ended`, the system shall move the camera to the note shot and raise the note
 sheet. The sheet shall hold the editable note (7.13) and the Sign control (7.14) as real HTML.
@@ -448,8 +465,9 @@ shall show a portrait, the patient's name, age, current medications and allergie
 (3.1). The portrait shall be rendered in code from the 3D patient figure of the room (a still image drawn
 from that figure by the scene, with no photograph, image file or download), and shall be given alternative
 text that names the patient. The card shall show medications and allergies read-only (3.9) and shall carry
-the same wording as the record panel. The card shall follow the open record: it shall update when the doctor
-changes the patient (3.5) and be removed when the record is detached or the visit returns to `idle`. In the
+the same wording as the record panel. The card shall follow the open record, including a record opened by check-in before the visit starts
+(12.5): it shall update when the doctor changes the patient (3.5) and be removed when the record is detached
+or the visit returns to `idle`. In the
 flat view (11.12), which runs no three.js code, the card shall show the same text fields with a plain
 drawn silhouette in place of the portrait. If the portrait cannot be rendered, the card shall still show
 all text fields.
@@ -462,15 +480,18 @@ text and the spec files shall not name a clinic brand or product as the style so
 as one compressed GLB, `villa.glb`, served from the app's own origin. The file shall be at most 3 MB on the
 wire, shall use mesh compression (meshopt) and compressed or downscaled textures (at most 2048 px), and the
 scene it holds shall stay within 60,000 triangles and 40 draw calls after load. The model shall contain
-named anchor nodes for the garden gate, the path points, each bench seat, each animal spot, and the door the
-called patient walks to (11.27), and may contain nodes named for cut-away walls (11.19). The loader and its
+named anchor nodes for the garden gate, the path points, each bench seat, each animal spot, the door the
+called patient walks to (11.27), the reception desk where Kiro stands (12.6), and the exam slot (11.29), and
+may contain nodes named for cut-away walls (11.19). The loader and its
 decoder shall be bundled with the app and shall make no request to any other origin. The exam room shall stay
 coded (11.1).
 11.25 While the villa loads, the system shall show the coded lobby with one visible status line ("Loading the
 clinic...", announced politely, not as an alert). When the villa has loaded and passed its checks, the
 system shall swap it in without blocking Begin. If the file is missing, is larger than the budget in 11.24,
-fails to decode, lacks a required anchor, or has not loaded within 15 seconds, then the system shall keep the
-coded lobby, show one line saying why, and make no further attempt in this session. The villa shall never
+fails to decode, lacks a required anchor (the exam slot included), or has not loaded within 15 seconds, then
+the system shall keep the coded lobby, show one line saying why, and make no further attempt in this
+session. The coded lobby shall hold its own exam slot and reception spot, so check-in, Begin and the exam
+room work the same on either lobby. The villa shall never
 delay or prevent a visit, and the flat view (11.12) shall never download it.
 11.26 While the visit is `idle` and motion is allowed, the system shall show patients arriving at the garden
 gate, walking along the path and sitting on the waiting benches, with at most four waiting at once. Some
@@ -489,3 +510,96 @@ spawn. With reduced motion (11.15) the crowd shall be a fixed, still arrangement
 animals, and the called patient shall not walk. Crowd figures and animals shall be hidden from assistive
 technology and carry no text. The animation shall stop while the page is hidden, and shall count against the
 frame budget of 11.16.
+11.29 The exam room shall stand inside the villa, not in a separate space. The room group shall be placed at
+the villa's `exam_slot` anchor (position and facing), and its camera poses (11.4, 11.19) shall be defined
+relative to that anchor, so the Live view frames the room the same way wherever the anchor sits. The exam room
+stays coded (11.1); only its place changes. The villa model shall hold a free volume at `exam_slot` large
+enough for the room, and the checks of 11.24 and 11.25 shall include that anchor and that volume.
+11.30 The villa roof and the walls around the exam slot shall be marked as cut-away nodes (11.19), so that
+the doctor sees into the exam room from any camera position outside the villa and the villa never hides the
+visit. The cut-away rule of 11.19 applies to these nodes.
+11.31 The scene shall follow the flow outside -> Enter the clinic -> Begin: it opens outside the villa
+(stage `outside`), moves in to reception when the doctor activates Enter the clinic (12.2), and moves to the
+exam room when the doctor activates Begin (11.6). The moves shall be visual only and shall not delay, block
+or reorder any step of the visit or of check-in (as in 11.6). With reduced motion (11.15) each move shall be
+a cut.
+
+---
+
+## 12. Check-in at reception
+
+**User story:** As a clinic owner, I want an AI greeter to check patients in at reception, so that the front
+desk needs no staff. As a doctor, I want the patient's record open in my room before the visit starts.
+
+12.1 Check-in shall happen while the visit is `idle`, before Begin. It shall add no visit state: the visit
+state machine of 1.7 is unchanged, and no check-in action shall change the visit state, transcript, chart or
+warnings. The check-in result (none, matched record, or choice pending) and the stage (12.2) shall live in
+the visit store beside the visit, not inside it. **[PBT]** (a random sequence of visit actions and check-in
+actions never produces a visit transition that 1.7 forbids, and check-in actions never change a running
+visit)
+12.2 The stage shall start as `outside` and change only along `outside -> inside` when the doctor activates
+**Enter the clinic**, and `inside -> outside` when the visit returns to `idle` after a visit (1.7) or the
+page reloads. Begin shall be offered only while the stage is `inside` (1.1), and a visit shall not start
+from `outside`. **[PBT]** (for any action sequence, Begin is accepted only in `inside`, and the stage never
+takes any other transition)
+12.3 While the stage is `inside` and the visit is `idle`, the system shall offer a **Scan ID card** control
+at reception. Activating it shall show the available synthetic ID cards (12.4) as a list of buttons, each with
+an accessible name that shows the card's label; activating one of them is the scan. Check-in shall be
+optional: the doctor can activate Begin without it, and the name fallback (3.3) then applies.
+12.4 The system shall ship synthetic ID cards as JSON files (`data/idcards/`). Each has `synthetic: true`,
+a label, an ID number, a full name and a birth date (ISO date). Every ID number, on cards and in records,
+shall start with `SYN-`, so that it can never be a real number. The system shall validate each card against
+a schema at load and refuse a card that fails, naming the file and the field. The shipped set shall include
+a card that matches a record by ID number, a card whose ID number matches no record but whose name and birth
+date match one, and a card that matches nothing. Check-in shall use no camera, no image, no scanner hardware
+and no OCR: a scan is the activation of a card from the list, nothing else.
+12.5 When the doctor or patient scans a card, the system shall run the matcher `matchIdCard(card, records)`
+and then:
+  (a) on one match, open that record at once in the exam room (3.3, 11.22) and attach it to the pending visit,
+  so that it is open before Begin; Kiro shall greet the patient and name the doctor and room (12.7);
+  (b) on no match, or on two or more matches, open no record and show a "which patient?" choice (as in 3.4),
+  listing the matching records for two or more matches, or all records for no match, for the doctor to choose
+  from. When the doctor chooses, the system shall open that record as in (a);
+  (c) never open a record by any other route during check-in.
+  When Begin is activated with a checked-in record, the visit shall start with that record attached, and the
+  key terms of 2.9 shall be built from it. While a record is attached, the doctor shall have a control to
+  detach it ("Not this patient"), which also clears the check-in, and the doctor shall be able to change the
+  patient (3.5).
+12.6 Kiro shall be a stylised ghost figure built in code in the style of 11.23 (no model, texture or font
+file, 11.1), standing at the reception desk (anchor in 11.24). Kiro is visual and carries no state. Kiro
+shall greet the patient only through the text of 12.7, and shall not move the camera, start the visit or
+change any record.
+12.7 Kiro's lines shall be fixed templates filled only from the record and the card: a welcome line before
+a scan; after a match, a line that contains the patient's full name, the assigned doctor and the exam room,
+all copied from the record; and a line asking the doctor to choose when 12.5(b) applies. A function
+`buildGreeting(result)` shall produce them as plain text. No LLM output, no model-generated text and no
+network request shall be used in check-in. **[PBT]** (for any record, the greeting after a match contains
+the record's full name, doctor and room exactly, and `buildGreeting` returns the same text for the same
+input)
+12.8 The matcher `matchIdCard(card, records)` shall be pure and deterministic, shall use no LLM, and shall
+decide in this order:
+  (a) records whose ID number equals the card's ID number exactly (same characters, no trimming, no case
+  folding, no partial match). If there is one, the result is that match; if there are two or more, the result
+  is ambiguous;
+  (b) only when (a) finds no record: records whose full name equals the card's full name (compared after
+  the case, whitespace, title and punctuation normalisation of 3.6, with no tolerance for typing errors) and
+  whose birth date equals the card's birth date exactly. One record is a match; two or more are ambiguous;
+  (c) otherwise the result is none.
+  **[PBT]** The following hold for generated records and cards: a card whose ID number equals exactly one
+  record's ID number returns that record, whatever its name and birth date; a card with an ID number that is
+  not equal to any record's, but a name and birth date equal to exactly one record's, returns that record; a
+  name match with a different birth date never matches; the result lists all and only the matching records,
+  in a stable order, and does not depend on the order of the records list; two or more matches always give
+  ambiguous and never a match; no matches always give none.
+12.9 If the record list cannot be read, or an ID card file fails its schema, then the system shall show which
+file failed, shall hide the Scan ID card control, and shall leave Begin and the name fallback (3.3) working.
+12.10 The check-in shall be part of both views. In the flat view (11.12) the same function shall be
+available as panels, with no three.js code: the Enter the clinic control, Kiro's line as text with a plain
+silhouette, the card list, the "which patient?" choice and the "Not this patient" control. Kiro's line shall be
+real HTML (11.3), announced once through a polite status region (not an alert), and the card list and the
+choice shall be reachable by keyboard in the reading order of 11.10 (control bar, Kiro's line and check-in,
+transcript, chart, record, patient profile card, warning, note).
+12.11 With reduced motion (11.15), Kiro shall be still, and the camera shall cut (11.31).
+12.12 The check-in shall change nothing that the system records or warns about after the visit starts. The
+chart, checks and note code shall not know whether the record was opened by check-in or by name (as in 8.5).
+The crowd (11.28) shall stay unlinked from check-in: no crowd figure shall carry record or card data.

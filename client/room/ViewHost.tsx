@@ -46,7 +46,7 @@ export function ViewHost({ partial, connection = "Connection: demo, no live audi
   const [fellBack, setFellBack] = useState(false);
   const view: ViewName = fellBack ? "flat" : chosen;
   // The camera view is UI state here, not visit state: it never reaches the store or the model.
-  const [cameraRequest, setCameraRequest] = useState<{ view: CameraView | "enter" | "outside"; id: number }>();
+  const [cameraRequest, setCameraRequest] = useState<{ view: CameraView | "enter" | "outside" | "overview"; id: number }>();
 
   const model = useMemo(() => roomViewModel({ visit, warnings, ...(partial ? { partial } : {}) }), [visit, warnings, partial]);
 

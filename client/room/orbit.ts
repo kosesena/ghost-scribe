@@ -5,9 +5,9 @@
 import type { Pose, Vec3 } from "./shots";
 
 /** Box the camera position must stay in. Front z reaches the live shot, which looks in from outside the open front. */
-export const CAMERA_BOX = { x: [-9, 9], y: [0.5, 7.5], z: [-9, 26] } as const;
+export const CAMERA_BOX = { x: [-30, 30], y: [0.5, 25], z: [-25, 45] } as const; // wide: pull back over the whole villa and garden
 /** Distance to the orbit target, in metres. */
-export const DISTANCE = { min: 1.2, max: 13 } as const;
+export const DISTANCE = { min: 1.2, max: 40 } as const;
 /** Elevation above the horizon, radians. */
 export const ELEVATION = { min: -0.3, max: 1.35 } as const;
 /** Azimuth about the target from the +z axis, radians. Under 90 degrees keeps the camera on the screen side of the wall. */
