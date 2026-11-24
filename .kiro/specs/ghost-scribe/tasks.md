@@ -215,25 +215,25 @@ Panels from 9.1 to 9.7 stay the only place text and controls are written. The ro
 `docs/design/room-mockup.html`; build no asset loading. Style reference for geometry, materials, lighting
 and camera easing: design section 12.9 (`docs/design/reference/go2-*.html`).
 
-- [ ] 9.10 Add `three` and `@types/three`. Add an import check (lint rule or test) that fails if `client/`
+- [x] 9.10 Add `three` and `@types/three`. Add an import check (lint rule or test) that fails if `client/`
   imports a GLTF, DRACO, RGBE or other loader, or any URL for scene content, and that fails if `shared/` or
   the flat view imports `three`.
   _Requirements: 11.1, 11.12, 11.17_
-- [ ] 9.11 `client/room/viewModel.ts` and `shots.ts`: pure mapping from visit state to
+- [x] 9.11 `client/room/viewModel.ts` and `shots.ts`: pure mapping from visit state to
   `{ shot, bubbles, warningVisible, noteRaised, activeSpeaker }` and to camera positions; ease function and
   reduced-motion cut. Unit tests for every visit state, partial-over-final bubbles, and the cut.
   _Requirements: 11.2, 11.6, 11.7, 11.8, 11.15_
-- [ ] 9.12 `FlatView` (panels in a plain page layout, from `screen-mockup.html`) and `ViewHost` with the
+- [x] 9.12 `FlatView` (panels in a plain page layout, from `screen-mockup.html`) and `ViewHost` with the
   remembered switch (`ghost-scribe.view`). Build and test this before any 3D: it is the fallback and must
   work alone. Component tests: no three import, all panels and controls present, roles and names.
   _Requirements: 10.4, 10.6, 11.12, 11.14_
-- [ ] 9.13 `capability.ts`: WebGL check, context-loss timer (3 s), and the frame-rate watch (24 fps for 5 s);
+- [x] 9.13 `capability.ts`: WebGL check, context-loss timer (3 s), and the frame-rate watch (24 fps for 5 s);
   dynamic `import()` of the scene module. Unit tests with a mocked canvas and a fake clock.
   _Requirements: 11.13, 11.16_
-- [ ] 9.14 `scene.ts` base: WebGL and CSS3D renderers, camera, hemisphere and one directional light, resize,
+- [x] 9.14 `scene.ts` base: WebGL and CSS3D renderers, camera, hemisphere and one directional light, resize,
   render loop, pause when hidden, pixel ratio cap, `dispose()`. Mount in `RoomView`; canvas `aria-hidden`.
   _Requirements: 11.1, 11.3, 11.16_
-- [ ] 9.15 `props.ts`: exam room shell, desk, chairs, doctor and patient (stylised, in code), wall screen
+- [x] 9.15 `props.ts`: exam room shell, desk, chairs, doctor and patient (stylised, in code), wall screen
   frame, second screen. Clinical palette, no textures, no models.
   _Requirements: 11.1, 11.2, 10.9_
 - [ ] 9.16 `panels3d.ts`: portal each panel into a container, wrap in `CSS3DObject`; transcript and chart on

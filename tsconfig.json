@@ -10,6 +10,7 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "esModuleInterop": true,
+    "resolveJsonModule": true,
     "types": ["node"]
   },
   "include": ["shared", "server", "client", "tests", "scripts", "vite.config.ts"]
