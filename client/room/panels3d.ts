@@ -153,7 +153,7 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
       for (const el of [lobbyEl, wallEl, warning, note, doctorBubble.el, patientBubble.el]) {
         el.dataset.motion = reducedMotion ? "off" : "on";
       }
-      setHidden(lobbyEl, model.shot !== "lobby");
+      setHidden(lobbyEl, true); // the greeting is a 2D overlay in RoomView now
       setHidden(warning, !model.warningVisible);
       for (const [who, b] of [["doctor", doctorBubble], ["patient", patientBubble]] as const) {
         const t = model.bubbles[who];

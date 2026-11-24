@@ -99,6 +99,7 @@ export const ROOM_CSS = `
 .room-bubble[data-partial=true]::after{content:"";display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:${MUTED}}
 .room-note{padding:20px 26px;background:#fff;font-size:${NOTE_FONT_PX}px}
 .room-note h2{color:${TEAL};font-size:${NOTE_FONT_PX}px}
+.room-lobby-overlay{position:absolute;left:5%;bottom:9%;max-width:560px;z-index:3;pointer-events:auto}
 .room-lobby{padding:6px 10px;text-align:left;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;color:#2b2140;text-shadow:0 0 18px rgba(167,139,250,.55),0 1px 0 rgba(255,255,255,.7)}
 .room-lobby .lobby-eyebrow{margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:#7c5cd6}
 .room-lobby .lobby-line{margin:4px 0 10px;font-size:17px;font-weight:400;color:#4a3f5e}

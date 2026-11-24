@@ -109,9 +109,15 @@ export function RoomView({ model, cameraRequest, onFallback, load = loadScene, .
   return (
     <div className="room-view" data-view="room" onFocusCapture={onFocus}>
       <div ref={hostRef} style={{ position: "absolute", inset: 0, overflow: "hidden" }} />
+      {/* Kiro's greeting floats over the scene in 2D (Claude Code, Sena 24 Nov): no card, no white box. */}
+      {model.shot === "lobby" && (
+        <div className="room-lobby room-lobby-overlay">
+          <LobbyPanel {...data} />
+        </div>
+      )}
       {slots && (
         <>
-          {createPortal(<LobbyPanel {...data} />, slots.lobby)}
+
           {createPortal(<Transcript {...data} />, slots.transcript)}
           {createPortal(<Chart {...data} />, slots.chart)}
           {createPortal(<RecordPanel {...data} />, slots.record)}
