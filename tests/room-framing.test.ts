@@ -192,11 +192,12 @@ describe("live shot framing (Req 11.4)", () => {
     expect(covered).toBe(false);
   });
 
-  it("gives the lobby card a solid, backdrop-filter-free, own-layer style", () => {
+  // Sena, 24 Nov: no card at reception, just Kiro's greeting floating in the hall. The blank-card problem
+  // was a headless-Chrome artefact (checked in a real browser), so the card no longer needs to be opaque.
+  it("gives the lobby greeting a transparent, backdrop-filter-free, own-layer style", () => {
     const rules = [...ROOM_CSS.matchAll(/(^|\n)([^{}\n]*\.room-lobby\s*\{[^}]*\})/g)].map((m) => m[2]!);
     const card = rules.filter((r) => /^\.room-lobby\s*\{/.test(r.trim())).join(";");
-    expect(card).toMatch(/background:\s*#[0-9a-f]{6}\b/i); // opaque
-    expect(card).not.toMatch(/rgba|transparent/i);
+    expect(card).toMatch(/background:\s*transparent/i);
     expect(card).toMatch(/(-webkit-)?backdrop-filter:\s*none/);
     expect(card).not.toMatch(/backdrop-filter:\s*(?!none)/);
     expect(card).toMatch(/will-change:\s*transform/);

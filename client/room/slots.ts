@@ -65,7 +65,7 @@ export const ROOM_CSS = `
 :is(button,a,input,textarea,select,[tabindex]):focus-visible{outline:3px solid ${TEAL};outline-offset:2px}
 .room-view{position:relative;height:calc(100vh - ${BAR_HEIGHT}px);min-height:400px;overflow:hidden}
 .room-panel{box-sizing:border-box;overflow:auto;color:${INK};font:${PANEL_FONT_PX}px/1.3 system-ui,sans-serif;pointer-events:auto;background:rgba(251,249,245,.8);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);border:1px solid rgba(255,255,255,.75);border-radius:14px;box-shadow:0 10px 30px rgba(70,50,30,.16),inset 0 1px 0 rgba(255,255,255,.6)}
-.room-lobby{background:#fbf9f5;-webkit-backdrop-filter:none;backdrop-filter:none;will-change:transform}
+.room-lobby{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;will-change:transform}
 .room-panel h2{font-size:${PANEL_FONT_PX}px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin:0 0 6px;color:${MUTED}}
 .room-panel p,.room-panel ul,.room-panel ol{margin:0 0 4px}
 .room-panel ul,.room-panel ol{list-style:none;padding:0}
@@ -99,10 +99,15 @@ export const ROOM_CSS = `
 .room-bubble[data-partial=true]::after{content:"";display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:${MUTED}}
 .room-note{padding:20px 26px;background:#fff;font-size:${NOTE_FONT_PX}px}
 .room-note h2{color:${TEAL};font-size:${NOTE_FONT_PX}px}
-.room-lobby{padding:10px 14px;text-align:center}
-.room-lobby h2{color:${TEAL}}
+.room-lobby{padding:6px 10px;text-align:left;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;color:#2b2140;text-shadow:0 0 18px rgba(167,139,250,.55),0 1px 0 rgba(255,255,255,.7)}
+.room-lobby .lobby-eyebrow{margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:#7c5cd6}
+.room-lobby .lobby-line{margin:4px 0 10px;font-size:17px;font-weight:400;color:#4a3f5e}
+.room-lobby section{margin:0 0 12px}
+.room-lobby section h2{display:none}
+.room-lobby section p{margin:0;font-size:14px;color:#6b6280}
+.room-lobby h2{margin:0;font-size:30px;font-weight:300;letter-spacing:-.01em;text-transform:none;color:#2b2140}
 .room-lobby section h2{color:${MUTED}}
-.room-lobby button{color:#fff;background:${TEAL};border:0;border-radius:999px;padding:10px 22px}
+.room-lobby button{color:#fff;background:linear-gradient(135deg,#7c5cd6,#0e6b63);border:0;border-radius:999px;padding:9px 22px;letter-spacing:.04em;box-shadow:0 6px 22px rgba(124,92,214,.35)}
 .room-hidden{display:none!important}
 .room-panel[data-motion=off],.room-bubble[data-motion=off]{transition:none}
 @media (prefers-reduced-motion: reduce){

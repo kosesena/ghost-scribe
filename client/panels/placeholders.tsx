@@ -138,7 +138,9 @@ export function LobbyPanel(props: PanelData) {
   if (props.visit.state !== "idle") return null;
   return (
     <>
-      <h2>Reception</h2>
+      <p className="lobby-eyebrow">Ghost Scribe Clinic</p>
+      <h2>Welcome. I'm Kiro.</h2>
+      <p className="lobby-line">Your doctor is expecting you.</p>
       <DemoPicker {...props} />
       {props.onBegin && (
         <button type="button" onClick={props.onBegin}>
