@@ -119,3 +119,12 @@ walkers and pets are visual only and never in the visit state, and 11.19 now ask
 look-around with walls cut away. In parallel Claude Code modelled the villa and a dog in Blender
 (`design/blender/villa.blend`, `client/public/models/`, 275 KB and 53 KB) and reused Sena's rigged cat
 from WRAITH.
+
+**24 Nov: AI check-in (`prompt-18`).** Sena: no receptionist; Kiro greets, the patient scans a synthetic ID
+and the record opens in the doctor's room before the visit, to cut front-desk work. The agent wrote
+requirement section 12 with four property-tested criteria (check-in never causes a forbidden visit
+transition; Begin only inside; the greeting names the record's patient, doctor and room exactly; the
+matcher: exact ID wins, name needs the exact birth date, order-independent, two matches are never a
+match), a deterministic matcher with no LLM call, fixed greeting templates, and tasks 1.5-1.7, 4.12-4.17,
+6.9, 8.6, 9.47-9.55. One assumption was stale: it believed `villa.glb` had no `exam_slot` anchor, but
+Claude Code had already shipped it, so task 9.52 is partly done.

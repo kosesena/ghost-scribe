@@ -58,6 +58,8 @@ interface Outfit {
   coat?: boolean;
   /** Crowd figures have no face (design 12.2, 12.16). */
   faceless?: boolean;
+  /** Long hair down the back or a bun (Sena, 24 Nov: women too, not only men). */
+  hairStyle?: "short" | "long" | "bun";
 }
 
 /** A capsule from one point to another: upper arms and forearms. */
@@ -135,6 +137,14 @@ export function person(o: Outfit): THREE.Group {
   head.scale.set(1, 1.12, 1);
   const cap = part(g, new THREE.SphereGeometry(0.14 * s, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), material("matte", o.hair), 0, 1.45 * s, -0.01 * s);
   cap.rotation.x = -0.35;
+  const hairM = material("matte", o.hair);
+  if (o.hairStyle === "long") {
+    const back = part(g, new THREE.CapsuleGeometry(0.115 * s, 0.26 * s, 4, 14), hairM, 0, 1.33 * s, -0.07 * s);
+    back.scale.set(1.05, 1, 0.6);
+    for (const sx of [-1, 1]) part(g, new THREE.CapsuleGeometry(0.035 * s, 0.2 * s, 4, 8), hairM, sx * 0.12 * s, 1.36 * s, 0.0);
+  } else if (o.hairStyle === "bun") {
+    part(g, new THREE.SphereGeometry(0.07 * s, 16, 12), hairM, 0, 1.52 * s, -0.12 * s);
+  }
   if (!o.faceless) face(g, s, o.hair);
   return g;
 }
@@ -282,7 +292,7 @@ export function buildRoom(): { group: THREE.Group; anchors: RoomAnchors } {
   doctor.rotation.y = Math.PI / 2 - 0.35;
   g.add(doctor);
   // The patient wears ordinary clothes: a camel jumper and jeans.
-  const patient = person({ top: COLORS.sweater, trousers: COLORS.denim, hair: COLORS.hair });
+  const patient = person({ top: COLORS.sweater, trousers: COLORS.denim, hair: COLORS.hair, hairStyle: "bun" }); // Maria Lindqvist
   patient.position.set(SEAT_X, 0.0, PEOPLE_Z);
   patient.rotation.y = -Math.PI / 2 + 0.35;
   // person() builds the legs first: two thighs, shins and shoes per side, the first six children.
@@ -503,10 +513,10 @@ export const CODED_LOBBY_ANCHORS: AnchorTable = {
 /** Palettes for crowd people: ordinary clothes in the clinic's muted range, one per arrival. */
 export const CROWD_PALETTES: readonly Outfit[] = [
   { top: 0x6f8f8a, trousers: 0x3e4b5e, hair: 0x4a3a2e, faceless: true },
-  { top: 0xc08b5c, trousers: 0x2f363c, hair: 0x9c968f, faceless: true },
+  { top: 0xc08b5c, trousers: 0x2f363c, hair: 0x9c968f, faceless: true, hairStyle: "bun" },
   { top: 0xa65f4f, trousers: 0x4a4f57, hair: 0x2b2420, faceless: true },
-  { top: 0x8aa0b8, trousers: 0x5b5144, hair: 0xb48a5a, faceless: true },
-  { top: 0xd9cfba, trousers: 0x3e4b5e, hair: 0x6b5a4c, faceless: true },
+  { top: 0xb5677d, trousers: 0x5b5144, hair: 0xb48a5a, faceless: true, hairStyle: "long" },
+  { top: 0xd9cfba, trousers: 0x3e4b5e, hair: 0x2b2420, faceless: true, hairStyle: "long" },
   { top: 0x7c8c62, trousers: 0x2f363c, hair: 0x3a2f28, faceless: true },
 ];
 

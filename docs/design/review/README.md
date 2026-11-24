@@ -67,3 +67,8 @@ the vet as before (830 KB, 36,662 triangles, 38 draw calls). Flow: idle opens ou
 "Enter the clinic" walks in to the hall, Begin goes to the exam room; roof and upper floor lift away
 inside. No receptionist: Kiro, a purple ghost, floats behind the reception desk. Framing tests for the
 lobby were rewritten for the villa reception. The coded lobby fallback still sits at the old offset.
+
+**Crowd (Claude Code, 24 Nov evening):** women in the crowd (long hair, bun) and Maria Lindqvist, the exam
+room patient, now has a grey bun; some seated neighbours (a stable choice, not all) turn toward each
+other and take turns with a "…" bubble. Reception greeting is no longer a card: Kiro's welcome floats in
+the hall; the mirrored RECEPTION sign was fixed.

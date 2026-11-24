@@ -22,7 +22,30 @@ function freeGeometry(root: THREE.Object3D): void {
   });
 }
 
+/** A small "…" speech bubble sprite (Claude Code: seated neighbours chat, Sena 24 Nov). */
+function chatSprite(): THREE.Sprite {
+  if (typeof document === "undefined") { const s0 = new THREE.Sprite(); s0.visible = false; return s0; } // node tests
+  const c = document.createElement("canvas");
+  c.width = 128; c.height = 80;
+  const x = c.getContext("2d");
+  if (x) {
+    x.fillStyle = "rgba(255,255,255,0.95)";
+    x.beginPath(); x.roundRect(8, 8, 112, 50, 22); x.fill();
+    x.beginPath(); x.moveTo(40, 56); x.lineTo(30, 74); x.lineTo(56, 56); x.fill();
+    x.fillStyle = "#6b6280";
+    for (const cx of [44, 64, 84]) { x.beginPath(); x.arc(cx, 33, 6, 0, Math.PI * 2); x.fill(); }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  s.scale.set(0.36, 0.225, 1);
+  s.visible = false;
+  return s;
+}
+/** Some seated pairs chat, not all: a stable choice from the two ids. */
+const chats = (a: string, b: string) => (Number(a.slice(1)) * 7 + Number(b.slice(1)) * 13) % 3 !== 0;
+
 export function createCrowdDriver(parent: THREE.Object3D, crowd: Crowd): CrowdDriver {
+  const bubbles = new Map<string, THREE.Sprite>();
   const group = new THREE.Group();
   group.name = "crowd";
   parent.add(group);
@@ -52,6 +75,19 @@ export function createCrowdDriver(parent: THREE.Object3D, crowd: Crowd): CrowdDr
         const seated = m.phase === "sitting";
         if (f.kind === "person") {
           poseCrowdPerson(f.fig, seated, m.moving, m.stride);
+          // Seated neighbours (within 2 m) may chat: they turn toward each other and take turns with "…".
+          let bubble = bubbles.get(m.id);
+          if (!bubble) { bubble = chatSprite(); bubble.position.set(0, 1.85, 0); g.add(bubble); bubbles.set(m.id, bubble); }
+          bubble.visible = false;
+          if (seated) {
+            const partner = list.find((o) => o !== m && o.kind === "person" && o.phase === "sitting" && Math.hypot(o.position.x - m.position.x, o.position.z - m.position.z) < 2 && chats(...([m.id, o.id].sort() as [string, string])));
+            if (partner) {
+              const toward = Math.atan2(partner.position.x - m.position.x, partner.position.z - m.position.z);
+              g.rotation.y = m.heading + 0.5 * Math.atan2(Math.sin(toward - m.heading), Math.cos(toward - m.heading));
+              const turn = Math.floor(performance.now() / 2600) % 2 === 0;
+              bubble.visible = (m.id < partner.id) === turn;
+            }
+          }
         } else {
           poseAnimal(f.fig, seated, m.moving, m.stride);
         }
@@ -61,6 +97,8 @@ export function createCrowdDriver(parent: THREE.Object3D, crowd: Crowd): CrowdDr
         group.remove(f.fig.group);
         freeGeometry(f.fig.group);
         figures.delete(id);
+        bubbles.get(id)?.material.map?.dispose();
+        bubbles.delete(id);
       }
     },
     dispose() {
