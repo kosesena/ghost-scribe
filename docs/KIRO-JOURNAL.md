@@ -90,3 +90,12 @@ tasks, flat view first so the fallback stands alone). It flagged one trade-off i
 (`docs/design/reference/`); it wrote design 12.9 with what to reuse (one `part()` helper, faceless
 people at real scale, three material roles, `RoomEnvironment`, eased camera, step dots) and what not to
 copy (autoplay, free orbit, CDN import map), and asked before adding more lights.
+
+**24 Nov: the agent builds the room it cannot see, and we lend it our eyes.** Phase 9b ran in two
+prompts (`prompt-8`, `prompt-9`): 168 tests, a framing test that checks every panel fits 1280x720 at 14 px
+or more using three's own camera maths. The agent said plainly it had never seen the result. Our
+screenshots (`docs/design/review/kiro-v1-*`) showed a readable but flat result, an empty lobby card and no
+note sheet. We gave it the screenshots and the target look (`prompt-10`). It read the images and traced
+both bugs to one cause, the CSS3D layer working in pixels while the scene works in metres, fixed it with
+a scale factor and a test, and warmed up the room with coded clinic props (`kiro-v2-*`). The whole loop is
+in `docs/design/review/README.md`.

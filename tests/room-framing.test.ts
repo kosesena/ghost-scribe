@@ -2,7 +2,7 @@
 // Uses three's own camera projection, so it checks the plan in layout.ts independently of its math.
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { BACK_WALL_Z, HEAD_Y, LIVE, LOBBY_SIGN, MIN_SCREEN_TEXT_PX, NOTE_SHEET, PANEL_FONT_PX, PEOPLE_Z, REF_VIEWPORT, SEAT_X, fovFor, project, type LivePanel } from "../client/room/layout";
+import { BACK_WALL_Z, CSS_SCALE, HEAD_Y, LIVE, LOBBY_SIGN, MIN_SCREEN_TEXT_PX, NOTE_SHEET, PANEL_FONT_PX, PEOPLE_Z, REF_VIEWPORT, SEAT_X, fovFor, project, type LivePanel } from "../client/room/layout";
 import { SHOTS } from "../client/room/shots";
 
 interface Rect {
@@ -121,6 +121,24 @@ describe("live shot framing (Req 11.4)", () => {
       expect((PANEL_FONT_PX * (r.x - l.x)) / panel.px.w).toBeGreaterThanOrEqual(MIN_SCREEN_TEXT_PX);
       expect((PANEL_FONT_PX * (r.y - l.y)) / panel.px.h).toBeGreaterThanOrEqual(MIN_SCREEN_TEXT_PX);
     }
+  });
+
+  it("leaves most of the live frame to the room: the cards cover under 40 percent of it", () => {
+    const cam = camera(REF_VIEWPORT.w, REF_VIEWPORT.h);
+    const area = names.map((n) => screenRect(cam, n, REF_VIEWPORT.w, REF_VIEWPORT.h).rect).reduce((a, r) => a + (r.x1 - r.x0) * (r.y1 - r.y0), 0);
+    expect(area / (REF_VIEWPORT.w * REF_VIEWPORT.h)).toBeLessThan(0.4);
+  });
+
+  it("keeps every CSS3D panel hundreds of CSS pixels from the CSS camera in each shot (CSS_SCALE)", () => {
+    const panels = [...names.map((n) => LIVE[n]), NOTE_SHEET, LOBBY_SIGN];
+    for (const shot of Object.values(SHOTS)) {
+      for (const p of panels) {
+        const d = project(shot, p.center).depth;
+        if (d > 0 && d < 12) expect(d * CSS_SCALE).toBeGreaterThan(300);
+      }
+    }
+    // Panel elements render near their own pixel size, not shrunk a hundredfold.
+    for (const p of panels) expect((p.world.w / p.px.w) * CSS_SCALE).toBeGreaterThan(0.3);
   });
 
   it("layout.ts projection agrees with three", () => {

@@ -34,6 +34,8 @@ export function shotForTarget(slots: PanelSlots, target: EventTarget | null): Sh
 
 const TEAL = "#0e6b63";
 const INK = "#1f2a2e";
+const MUTED = "#5f6b6e";
+const RED = "#b42318";
 
 export const ROOM_CSS = `
 .gs-bar{position:fixed;top:0;left:0;right:0;height:${BAR_HEIGHT}px;box-sizing:border-box;z-index:1000;display:flex;align-items:center;gap:10px;padding:0 16px;background:#fafbfa;border-bottom:1px solid #d5dbd7;color:${INK};font:14px/1.2 system-ui,sans-serif;white-space:nowrap;overflow-x:auto}
@@ -49,21 +51,33 @@ export const ROOM_CSS = `
 .gs-notice{margin:0;padding:6px 16px;background:#fff8e5;color:${INK};font:14px system-ui,sans-serif}
 :is(button,a,input,textarea,select,[tabindex]):focus-visible{outline:3px solid ${TEAL};outline-offset:2px}
 .room-view{position:relative;height:calc(100vh - ${BAR_HEIGHT}px);min-height:400px;overflow:hidden}
-.room-panel{box-sizing:border-box;overflow:auto;background:#fff;color:${INK};font:${PANEL_FONT_PX}px/1.35 system-ui,sans-serif;border-radius:12px;box-shadow:0 2px 14px rgba(20,40,40,.18);pointer-events:auto}
-.room-panel h2{font-size:18px;margin:0 0 6px;color:${TEAL}}
-.room-panel p,.room-panel ul,.room-panel ol{margin:0 0 6px}
-.room-panel ul,.room-panel ol{padding-left:20px}
-.room-wall{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;padding:14px;background:#f6f8f6;border-radius:6px;box-shadow:none}
+.room-panel{box-sizing:border-box;overflow:auto;color:${INK};font:${PANEL_FONT_PX}px/1.3 system-ui,sans-serif;pointer-events:auto;background:rgba(251,249,245,.8);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);border:1px solid rgba(255,255,255,.75);border-radius:14px;box-shadow:0 10px 30px rgba(70,50,30,.16),inset 0 1px 0 rgba(255,255,255,.6)}
+.room-panel h2{font-size:${PANEL_FONT_PX}px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin:0 0 6px;color:${MUTED}}
+.room-panel p,.room-panel ul,.room-panel ol{margin:0 0 4px}
+.room-panel ul,.room-panel ol{list-style:none;padding:0}
+.room-panel li{margin:0 0 3px}
+.room-panel button{font:inherit;color:${INK};background:#fff;border:1px solid #d6d2ca;border-radius:8px;padding:4px 12px;cursor:pointer}
+.room-wall{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:12px 16px}
 .room-wall>div{min-width:0;overflow:auto}
-.room-second{padding:12px;border-radius:6px}
-.room-warning{padding:10px 14px;background:#fff3f1;border:3px solid #c0392b;font-weight:500}
-.room-bubble{box-sizing:border-box;padding:10px 14px;background:#fff;color:${INK};font:${PANEL_FONT_PX}px/1.3 system-ui,sans-serif;border-radius:16px;box-shadow:0 2px 10px rgba(20,40,40,.2);pointer-events:none;overflow:hidden;transition:opacity .2s}
-.room-bubble[data-who=doctor]{border:2px solid ${TEAL}}
-.room-bubble[data-who=patient]{border:2px solid #6d7d84}
+.room-wall>div+div{border-left:1px solid rgba(60,50,40,.12);padding-left:16px}
+.room-wall li strong{color:${TEAL}}
+.room-second{padding:12px 16px}
+.room-second h2{color:${MUTED}}
+.room-warning{padding:10px 14px 10px 16px;background:rgba(253,241,240,.92);border:1px solid #f3c9c4;border-left:5px solid ${RED};box-shadow:0 10px 30px rgba(180,35,24,.18)}
+.room-warning strong{color:${RED};text-transform:uppercase;letter-spacing:.04em}
+.room-warning p{margin:0 0 6px}
+.room-bubble{box-sizing:border-box;padding:8px 14px;color:${INK};font:${PANEL_FONT_PX}px/1.3 system-ui,sans-serif;background:rgba(251,249,245,.84);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.75);border-radius:14px;box-shadow:0 8px 24px rgba(70,50,30,.16);pointer-events:none;overflow:hidden;transition:opacity .2s}
+.room-bubble::before{display:block;font-size:${PANEL_FONT_PX}px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-style:normal}
+.room-bubble[data-who=doctor]::before{content:"Doctor";color:${TEAL}}
+.room-bubble[data-who=patient]::before{content:"Patient";color:${MUTED}}
 .room-bubble[data-partial=true]{font-style:italic}
-.room-note{padding:16px;background:#fff;border:1px solid #cfd5d0}
-.room-lobby{padding:18px;background:#fff;text-align:center}
-.room-lobby button{font:inherit;color:#fff;background:${TEAL};border:0;border-radius:999px;padding:10px 22px;cursor:pointer}
+.room-bubble[data-partial=true]::after{content:"";display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:${MUTED}}
+.room-note{padding:16px 22px;background:rgba(255,255,255,.96)}
+.room-note h2{color:${TEAL}}
+.room-lobby{padding:18px 22px;text-align:center}
+.room-lobby h2{color:${TEAL}}
+.room-lobby section h2{color:${MUTED}}
+.room-lobby button{color:#fff;background:${TEAL};border:0;border-radius:999px;padding:10px 22px}
 .room-hidden{display:none!important}
 .room-panel[data-motion=off],.room-bubble[data-motion=off]{transition:none}
 @media (prefers-reduced-motion: reduce){

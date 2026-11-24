@@ -108,15 +108,17 @@ export const PEOPLE_Z = -0.5;
 export const BACK_WALL_Z = -2.35;
 const WALL_PANEL_Z = BACK_WALL_Z + 0.09;
 
-// Screen plan for the live shot (reference viewport 1280x664). The wall screen takes the top band,
-// people sit under it, bubbles sit outside their heads, the warning floats between them, and the
-// record screen stands on the desk below the warning.
+// Screen plan for the live shot (reference viewport 1280x664). Every card is drawn at about 0.92
+// screen px per CSS px (16 px text shows at about 14.7 px), so a card is only as big as its text needs.
+// Two frosted cards hang on the back wall (transcript and chart, then the record), bubbles sit beside
+// the heads, and the warning floats over the desk between the people. The people, desk and props stay
+// clear below and between the cards.
 const PLAN = {
-  wall: { x: 170, y: 14, w: 940, px: { w: 1040, h: 300 }, z: WALL_PANEL_Z, flat: "top" },
-  bubbleDoctor: { x: 14, y: 300, w: 300, px: { w: 330, h: 120 }, z: -0.2 },
-  bubblePatient: { x: 966, y: 300, w: 300, px: { w: 330, h: 120 }, z: -0.2 },
-  warning: { x: 452, y: 300, w: 376, px: { w: 410, h: 150 }, z: -0.25 },
-  record: { x: 452, y: 446, w: 376, px: { w: 410, h: 220 }, z: 0, flat: "centre" },
+  wall: { x: 222, y: 22, w: 590, px: { w: 640, h: 216 }, z: WALL_PANEL_Z, flat: "top" },
+  record: { x: 836, y: 22, w: 262, px: { w: 284, h: 228 }, z: WALL_PANEL_Z, flat: "top" },
+  bubbleDoctor: { x: 60, y: 258, w: 276, px: { w: 300, h: 112 }, z: -0.2 },
+  bubblePatient: { x: 944, y: 258, w: 276, px: { w: 300, h: 112 }, z: -0.2 },
+  warning: { x: 466, y: 248, w: 348, px: { w: 378, h: 124 }, z: -0.25 },
 } satisfies Record<string, ScreenPlan>;
 
 export const LIVE = {
@@ -130,7 +132,15 @@ export type LivePanel = keyof typeof LIVE;
 
 /** Off the live shot: note sheet (rises from the desk) and the lobby panel. Sized for their own shots. */
 export const NOTE_SHEET = { px: { w: 760, h: 480 }, world: { w: 2.2, h: 1.39 }, tilt: 0, center: { x: 0, y: 1.55, z: 0.6 } };
-export const LOBBY_SIGN = { px: { w: 560, h: 320 }, world: { w: 2.2, h: 1.26 }, tilt: 0, center: { x: LOBBY_OFFSET_X, y: 1.75, z: -1.3 } };
+export const LOBBY_SIGN = { px: { w: 440, h: 270 }, world: { w: 1.6, h: 0.98 }, tilt: 0, center: { x: LOBBY_OFFSET_X, y: 1.72, z: -1.3 } };
+
+/**
+ * CSS3D world scale. The scene is built in metres, but CSS3DRenderer works in CSS pixels: with metre
+ * units every panel sat a few CSS pixels from the CSS camera, and Chrome clipped or dropped the nearest
+ * ones (the lobby text, the whole note sheet). The CSS scene and camera are scaled up by this factor
+ * so panel elements render at roughly their own pixel size and well beyond the near plane.
+ */
+export const CSS_SCALE = 200;
 
 /** World units per CSS pixel of a panel. */
 export const worldPerPx = (p: { px: { w: number }; world: { w: number } }): number => p.world.w / p.px.w;

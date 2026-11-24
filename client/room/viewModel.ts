@@ -80,7 +80,10 @@ export function roomViewModel(input: RoomInput): RoomViewModel {
   const model: RoomViewModel = {
     shot,
     bubbles,
-    warningVisible: input.warnings.length > 0,
+    // The warning floats over the desk in the live shot. After the visit ends it stays only while a
+    // warning is unacknowledged, so Acknowledge stays reachable by Tab (11.9); on the note shot the
+    // raised sheet stands in front of it.
+    warningVisible: state === "listening" ? input.warnings.length > 0 : state !== "idle" && input.warnings.some((w) => !w.acknowledgedAt),
     noteRaised: state === "ended" || state === "signed",
   };
   if (activeSpeaker) model.activeSpeaker = activeSpeaker;

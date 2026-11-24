@@ -50,6 +50,14 @@ describe("roomViewModel", () => {
     expect(roomViewModel({ visit: d.visit, warnings: [] }).warningVisible).toBe(false);
   });
 
+  it("after the visit ends the warning stays only while it is unacknowledged", () => {
+    const d = demoVisitAt("ended");
+    expect(roomViewModel({ visit: d.visit, warnings: d.warnings }).warningVisible).toBe(true);
+    const acked = d.warnings.map((w) => ({ ...w, acknowledgedAt: "2026-01-01T00:00:00Z" }));
+    expect(roomViewModel({ visit: d.visit, warnings: acked }).warningVisible).toBe(false);
+    expect(roomViewModel({ visit: demoVisitAt("listening").visit, warnings: acked }).warningVisible).toBe(true);
+  });
+
   it("shotFor covers every state", () => {
     expect(["idle", "listening", "ended", "signed"].map((s) => shotFor(s as never))).toEqual(["lobby", "live", "note", "note"]);
   });

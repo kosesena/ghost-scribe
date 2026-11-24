@@ -7,7 +7,7 @@ import { buildLobby, buildRoom, disposeProps, type RoomAnchors } from "./props";
 import { createPanels3D } from "./panels3d";
 import type { PanelSlots } from "./slots";
 import type { RoomViewModel, ShotName } from "./viewModel";
-import { fovFor } from "./layout";
+import { CSS_SCALE, fovFor } from "./layout";
 import { CAMERA_FOV, SHOTS, moveDone, poseAt, startMove, type CameraMove, type Pose } from "./shots";
 
 export interface SceneOptions {
@@ -52,16 +52,17 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   host.appendChild(css.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xe9ece8);
+  scene.background = new THREE.Color(0xe7ddcf);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = envTarget.texture;
   scene.environmentIntensity = 0.5;
   pmrem.dispose();
 
-  // Hemisphere fill plus one warm directional light with a soft shadow (12.7).
-  scene.add(new THREE.HemisphereLight(0xf4f8ff, 0xcfd6d0, 0.9));
-  const sun = new THREE.DirectionalLight(0xfff1dd, 1.6);
+  // Warm hemisphere fill plus one warm directional light with a soft shadow (12.7). The pendant lamp
+  // is an emissive prop, not a light, so only one light casts shadows (11.16).
+  scene.add(new THREE.HemisphereLight(0xfff3e2, 0xb89f80, 1.0));
+  const sun = new THREE.DirectionalLight(0xffdcb0, 1.8);
   sun.position.set(-4, 7, 5);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -70,7 +71,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 20 });
   scene.add(sun);
 
-  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.18 }));
+  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.22 }));
   catcher.rotation.x = -Math.PI / 2;
   catcher.position.y = 0.002;
   catcher.receiveShadow = true;
@@ -78,7 +79,10 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
 
   const { group: room, anchors } = buildRoom();
   scene.add(room, buildLobby());
+  // Panels are placed in metres; the CSS scene and its camera are scaled to CSS pixels (CSS_SCALE).
   const cssScene = new THREE.Scene();
+  cssScene.scale.setScalar(CSS_SCALE);
+  const cssCamera = new THREE.PerspectiveCamera();
   const panels = createPanels3D(cssScene, scene, anchors);
   panels.setShot(opts.shot, opts.reducedMotion);
   let reduced = opts.reducedMotion;
@@ -136,7 +140,10 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     applyPose(poseAt(move, now));
     panels.tick(now, camera);
     renderer.render(scene, camera);
-    css.render(cssScene, camera);
+    cssCamera.copy(camera);
+    cssCamera.position.multiplyScalar(CSS_SCALE);
+    cssCamera.updateMatrixWorld();
+    css.render(cssScene, cssCamera);
     opts.onFrame?.(performance.now());
   };
   const run = () => {

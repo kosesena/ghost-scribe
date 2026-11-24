@@ -1,7 +1,7 @@
 // Room view (design 12). Mounts the 3D scene after a WebGL check; never imports three statically.
 // The panels are the same React components as in the flat view. They render through portals into
 // containers that live on the 3D screens, so the store above ViewHost is untouched by a view switch.
-import { useEffect, useRef, useState, type FocusEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from "react";
 import { createPortal } from "react-dom";
 import { Chart, LobbyPanel, NoteEditor, RecordPanel, Transcript, WarningBanner, type PanelData } from "../panels/placeholders";
 import { createFpsMonitor, loadScene, watchContext, type FallbackReason } from "./capability";
@@ -72,6 +72,12 @@ export function RoomView({ model, onFallback, load = loadScene, ...data }: RoomV
     cameraShot.current = model.shot;
     sceneRef.current?.setShot(model.shot, prefersReducedMotion());
   }, [model.shot]);
+
+  // The wall card is small, so keep the newest turn in view: scroll the transcript to its end.
+  useLayoutEffect(() => {
+    const el = slots?.transcript;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [slots, data.visit.turns]);
 
   // Keyboard focus in a panel moves the camera to the shot that shows it (12.5).
   const onFocus = (e: FocusEvent) => {

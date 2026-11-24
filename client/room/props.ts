@@ -7,8 +7,15 @@ import { BACK_WALL_Z, HEAD_Y, LIVE, PEOPLE_Z, SEAT_X } from "./layout";
 /** One scale constant: people are about 1.75 units tall; desk and chairs are sized from it. */
 export const HUMAN = 1.75;
 
-// Clinical palette (Req 10.9): pale surfaces, one teal accent, red reserved for the warning.
-const COLORS = { wall: 0xf1f3f0, floor: 0xdfe3df, shell: 0xfafbfa, satin: 0x2a3438, teal: 0x0e6b63, coat: 0xffffff, skin: 0xe6b894, hair: 0x3a2f2a, doctorHair: 0x6b5a4a, wood: 0xcfd5d0, leaf: 0x4f8f6b, pot: 0xb9c2bd };
+// Warm clinic palette (Req 10.9): warm walls and wood, one teal accent, red kept for the warning.
+// The props are colour-coded the way clinics code them: yellow sharps bin with a red lid, white basin,
+// mint exam couch.
+const COLORS = {
+  wall: 0xe9e0d3, floor: 0xc9a67a, shell: 0xf7f3ec, satin: 0x2a3438, teal: 0x0e6b63, coat: 0xffffff,
+  skin: 0xe2b48f, hair: 0x9c968f, doctorHair: 0x4a3a2e, wood: 0xd8bb8f, leaf: 0x4f8f6b, pot: 0xb8653f,
+  leather: 0x2f2926, legWood: 0x8a643f, sweater: 0xc08b5c, denim: 0x3e4b5e, slacks: 0x2f363c,
+  mint: 0x9cc8b8, porcelain: 0xfbfbf8, chrome: 0xc9ced1, sharps: 0xf2c230, sharpsLid: 0xc0392b,
+};
 
 type Role = "shell" | "satin" | "matte";
 const materialCache = new Map<string, THREE.MeshPhysicalMaterial>();
@@ -39,19 +46,38 @@ function part(parent: THREE.Object3D, geometry: THREE.BufferGeometry, mat: THREE
 }
 const box = (w: number, h: number, d: number, r = 0.02) => new RoundedBoxGeometry(w, h, d, 3, r);
 
-function person(coatOrTop: number, hair: number, withCoat: boolean): THREE.Group {
+interface Outfit {
+  top: number;
+  trousers: number;
+  hair: number;
+  /** White coat: glossy shell material and an open collar. Otherwise a matte knit top. */
+  coat?: boolean;
+}
+
+function person(o: Outfit): THREE.Group {
   const g = new THREE.Group();
   const s = HUMAN / 1.75;
   const skin = material("matte", COLORS.skin);
-  const top = material(withCoat ? "shell" : "matte", coatOrTop);
-  part(g, new THREE.CapsuleGeometry(0.1 * s, 0.4 * s, 4, 12), material("satin", 0x39434a), -0.1 * s, 0.5 * s, 0.25 * s).rotation.x = Math.PI / 2; // thighs (seated)
-  part(g, new THREE.CapsuleGeometry(0.09 * s, 0.4 * s, 4, 12), material("satin", 0x39434a), -0.1 * s, 0.28 * s, 0.5 * s); // shins
+  const top = material(o.coat ? "shell" : "matte", o.top);
+  const legs = material("matte", o.trousers);
+  part(g, new THREE.CapsuleGeometry(0.1 * s, 0.4 * s, 4, 12), legs, -0.1 * s, 0.5 * s, 0.25 * s).rotation.x = Math.PI / 2; // thighs (seated)
+  part(g, new THREE.CapsuleGeometry(0.09 * s, 0.4 * s, 4, 12), legs, -0.1 * s, 0.28 * s, 0.5 * s); // shins
+  part(g, box(0.16 * s, 0.08 * s, 0.26 * s, 0.03), material("satin", 0x2a2522), -0.1 * s, 0.04 * s, 0.56 * s); // shoes
   part(g, box(0.42 * s, 0.6 * s, 0.26 * s, 0.08), top, 0, 0.95 * s, 0); // torso
   part(g, new THREE.CapsuleGeometry(0.055 * s, 0.35 * s, 4, 10), top, -0.26 * s, 0.9 * s, 0.1 * s).rotation.x = 0.7; // arms
   part(g, new THREE.CapsuleGeometry(0.055 * s, 0.35 * s, 4, 10), top, 0.26 * s, 0.9 * s, 0.1 * s).rotation.x = 0.7;
+  for (const x of [-0.26, 0.26]) part(g, new THREE.SphereGeometry(0.06 * s, 14, 10), skin, x * s, 0.78 * s, 0.24 * s); // hands
+  part(g, new THREE.CylinderGeometry(0.05 * s, 0.06 * s, 0.08 * s, 14), skin, 0, 1.27 * s, 0); // neck
+  if (o.coat) {
+    // Teal stethoscope round the neck: the one accent on the doctor.
+    const tube = part(g, new THREE.TorusGeometry(0.12 * s, 0.014 * s, 8, 28), material("satin", COLORS.teal), 0, 1.16 * s, 0.05 * s);
+    tube.rotation.x = Math.PI / 2 - 0.6; // ring round the collar, front end hanging down the chest
+  } else {
+    part(g, new THREE.TorusGeometry(0.085 * s, 0.03 * s, 8, 20), top, 0, 1.24 * s, 0).rotation.x = Math.PI / 2; // knit collar
+  }
   const head = part(g, new THREE.SphereGeometry(0.13 * s, 24, 18), skin, 0, 1.42 * s, 0);
   head.scale.set(1, 1.12, 1);
-  const cap = part(g, new THREE.SphereGeometry(0.14 * s, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), material("matte", hair), 0, 1.45 * s, -0.01 * s);
+  const cap = part(g, new THREE.SphereGeometry(0.14 * s, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), material("matte", o.hair), 0, 1.45 * s, -0.01 * s);
   cap.rotation.x = -0.35;
   return g;
 }
@@ -71,44 +97,45 @@ export interface RoomAnchors {
   patient: THREE.Group;
 }
 
-export const WALL_SCREEN = { width: LIVE.wall.world.w, height: LIVE.wall.world.h };
-export const SECOND_SCREEN = { width: LIVE.record.world.w, height: LIVE.record.world.h };
 const DESK_TOP = 0.775;
 
-/** Exam room: shell, desk, chairs, doctor, patient, wall screen frame, second screen. Open to the camera. */
+/** Exam room: shell, desk, chairs, doctor, patient and clinic props. Open to the camera. */
 export function buildRoom(): { group: THREE.Group; anchors: RoomAnchors } {
   const g = new THREE.Group();
-  const wall = material("shell", COLORS.wall);
-  const W = 7, D = 5, H = 3.3;
+  const wall = material("matte", COLORS.wall);
+  const W = 7, D = 5, H = 3.5;
   const zMid = BACK_WALL_Z + D / 2;
 
-  // Floor, back wall, side walls, ceiling light panel. The front is open.
-  part(g, box(W, 0.1, D, 0.01), material("shell", COLORS.floor), 0, -0.05, zMid);
+  // Floor, back wall with a skirting board, side walls. The front is open.
+  part(g, box(W, 0.1, D, 0.01), material("satin", COLORS.floor), 0, -0.05, zMid);
   part(g, box(W, H, 0.1, 0.01), wall, 0, H / 2, BACK_WALL_Z - 0.05);
+  part(g, box(W, 0.1, 0.03, 0.005), material("shell", COLORS.shell), 0, 0.05, BACK_WALL_Z + 0.015);
   part(g, box(0.1, H, D, 0.01), wall, -W / 2 - 0.05, H / 2, zMid);
   part(g, box(0.1, H, D, 0.01), wall, W / 2 + 0.05, H / 2, zMid);
-  part(g, box(1.6, 0.04, 0.6, 0.01), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, H - 0.04, -0.4); // ceiling light panel
 
-  // Wall screen: thin satin frame; the CSS3D panel sits just in front of it.
-  const ws = LIVE.wall.center;
-  // Frames sit just behind their panels, tilted the same way (layout.ts tilts screens toward the camera).
-  const behind = (tilt: number, d: number) => new THREE.Vector3(0, Math.sin(tilt) * d, -Math.cos(tilt) * d);
-  const wf = part(g, box(WALL_SCREEN.width + 0.12, WALL_SCREEN.height + 0.12, 0.05, 0.02), material("satin", COLORS.satin), ws.x, ws.y, ws.z);
-  wf.position.add(behind(LIVE.wall.tilt, 0.04));
-  wf.rotation.x = LIVE.wall.tilt;
+  // The transcript, chart and record are frosted cards on the back wall (layout.ts, panels3d.ts),
+  // so no screen frames are drawn: the wall shows through them.
 
-  // Desk and chairs. Doctor on the left, patient on the right, facing each other and angled to the camera.
+  // Desk with a clipboard, a cup and a small plant. Doctor on the left, patient on the right.
   const desk = new THREE.Group();
-  part(desk, box(1.0, 0.05, 1.5, 0.02), material("shell", COLORS.wood), 0, 0.75, 0);
+  part(desk, box(1.0, 0.05, 1.5, 0.02), material("satin", COLORS.wood), 0, 0.75, 0);
   for (const [lx, lz] of [[-0.44, -0.69], [0.44, -0.69], [-0.44, 0.69], [0.44, 0.69]] as const) part(desk, box(0.05, 0.73, 0.05, 0.01), material("satin", COLORS.satin), lx, 0.365, lz);
+  part(desk, box(0.24, 0.012, 0.32, 0.005), material("matte", 0xa8814f), -0.12, 0.782, 0.15); // clipboard
+  part(desk, box(0.2, 0.004, 0.27, 0.002), material("matte", COLORS.porcelain), -0.12, 0.79, 0.16); // paper
+  part(desk, new THREE.CylinderGeometry(0.04, 0.035, 0.1, 16), material("shell", COLORS.teal), 0.22, 0.825, 0.05); // cup
+  part(desk, new THREE.CylinderGeometry(0.09, 0.07, 0.14, 18), material("satin", COLORS.pot), 0.12, 0.845, -0.5); // plant pot
+  for (const [px, py, pz, r] of [[0.12, 1.0, -0.5, 0.12], [0.05, 1.08, -0.45, 0.08], [0.2, 1.06, -0.55, 0.08]] as const) part(desk, new THREE.SphereGeometry(r, 14, 10), material("matte", COLORS.leaf), px, py, pz);
   desk.position.set(0, 0, PEOPLE_Z);
   g.add(desk);
 
   const chair = (x: number, face: number) => {
     const c = new THREE.Group();
-    part(c, box(0.5, 0.06, 0.5, 0.03), material("matte", 0x6d7d84), 0, 0.46, 0);
-    part(c, box(0.5, 0.55, 0.06, 0.03), material("matte", 0x6d7d84), 0, 0.78, -0.22);
-    for (const [lx, lz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]] as const) part(c, box(0.04, 0.44, 0.04, 0.01), material("satin", COLORS.satin), lx, 0.22, lz);
+    const leather = material("satin", COLORS.leather);
+    const wood = material("satin", COLORS.legWood);
+    part(c, box(0.54, 0.1, 0.52, 0.04), leather, 0, 0.46, 0);
+    part(c, box(0.54, 0.5, 0.08, 0.04), leather, 0, 0.78, -0.23);
+    for (const ax of [-0.29, 0.29]) part(c, box(0.05, 0.05, 0.5, 0.02), wood, ax, 0.62, 0); // arm rests
+    for (const [lx, lz] of [[-0.24, -0.22], [0.24, -0.22], [-0.24, 0.22], [0.24, 0.22]] as const) part(c, box(0.045, 0.42, 0.045, 0.01), wood, lx, 0.21, lz);
     c.position.set(x, 0, PEOPLE_Z);
     c.rotation.y = face;
     g.add(c);
@@ -116,54 +143,112 @@ export function buildRoom(): { group: THREE.Group; anchors: RoomAnchors } {
   chair(-SEAT_X, Math.PI / 2 - 0.35);
   chair(SEAT_X, -Math.PI / 2 + 0.35);
 
-  const doctor = person(COLORS.coat, COLORS.doctorHair, true);
+  const doctor = person({ top: COLORS.coat, trousers: COLORS.slacks, hair: COLORS.doctorHair, coat: true });
   doctor.position.set(-SEAT_X, 0.0, PEOPLE_Z);
   doctor.rotation.y = Math.PI / 2 - 0.35;
   g.add(doctor);
-  const patient = person(COLORS.teal, COLORS.hair, false);
+  // The patient wears ordinary clothes: a camel jumper and jeans.
+  const patient = person({ top: COLORS.sweater, trousers: COLORS.denim, hair: COLORS.hair });
   patient.position.set(SEAT_X, 0.0, PEOPLE_Z);
   patient.rotation.y = -Math.PI / 2 + 0.35;
   g.add(patient);
 
-  // Second screen on a desk arm (read-only record panel).
-  // Its frame sits behind the CSS3D record panel; the arm runs from the desk top to the frame.
-  const rc = LIVE.record.center;
-  const recBottom = { y: rc.y - (SECOND_SCREEN.height / 2) * Math.cos(LIVE.record.tilt), z: rc.z - (SECOND_SCREEN.height / 2) * Math.sin(LIVE.record.tilt) };
-  const armLen = Math.max(0.05, recBottom.y - DESK_TOP + 0.03);
-  part(g, box(0.05, armLen, 0.05, 0.01), material("satin", COLORS.satin), rc.x, DESK_TOP + armLen / 2, recBottom.z - 0.06);
-  const mf = part(g, box(SECOND_SCREEN.width + 0.06, SECOND_SCREEN.height + 0.06, 0.04, 0.015), material("satin", COLORS.satin), rc.x, rc.y, rc.z);
-  mf.position.add(behind(LIVE.record.tilt, 0.03));
-  mf.rotation.x = LIVE.record.tilt;
+  g.add(examCouch(), sinkCorner(), wallClock(), pendantLamp());
 
   const anchors: RoomAnchors = {
-    wallScreen: new THREE.Vector3(ws.x, ws.y, ws.z),
-    secondScreen: new THREE.Vector3(rc.x, rc.y, rc.z),
+    wallScreen: v3(LIVE.wall.center),
+    secondScreen: v3(LIVE.record.center),
     doctorHead: new THREE.Vector3(-SEAT_X, HEAD_Y, PEOPLE_Z),
     patientHead: new THREE.Vector3(SEAT_X, HEAD_Y, PEOPLE_Z),
     desk: new THREE.Vector3(0, DESK_TOP + 0.05, PEOPLE_Z),
-    warning: new THREE.Vector3(LIVE.warning.center.x, LIVE.warning.center.y, LIVE.warning.center.z),
+    warning: v3(LIVE.warning.center),
     doctor,
     patient,
   };
   return { group: g, anchors };
 }
 
-/** Lobby: reception desk, two benches, a plant and a sign board. Offset along x from the exam room. */
+const v3 = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.y, p.z);
+
+/** Exam couch against the back wall on the patient's side: white base, mint cushion, raised head end. */
+function examCouch(): THREE.Group {
+  const c = new THREE.Group();
+  const white = material("shell", COLORS.shell);
+  const mint = material("matte", COLORS.mint);
+  part(c, box(1.8, 0.5, 0.66, 0.04), white, 0, 0.3, 0);
+  part(c, box(1.84, 0.05, 0.7, 0.02), material("satin", COLORS.chrome), 0, 0.03, 0); // plinth
+  part(c, box(1.3, 0.12, 0.66, 0.05), mint, -0.25, 0.61, 0);
+  const back = part(c, box(0.55, 0.12, 0.66, 0.05), mint, 0.63, 0.7, 0);
+  back.rotation.z = 0.35; // head end raised
+  part(c, box(1.4, 0.005, 0.5, 0.002), material("matte", COLORS.porcelain), -0.2, 0.675, 0); // paper roll sheet
+  part(c, new THREE.CylinderGeometry(0.07, 0.07, 0.54, 16), material("matte", COLORS.porcelain), -0.93, 0.6, 0).rotation.x = Math.PI / 2; // paper roll
+  c.position.set(2.45, 0, BACK_WALL_Z + 0.38);
+  return c;
+}
+
+/** Hand basin on a cabinet in the doctor's corner, a soap dispenser and a sharps bin on the counter. */
+function sinkCorner(): THREE.Group {
+  const s = new THREE.Group();
+  const porcelain = material("shell", COLORS.porcelain);
+  const chrome = material("satin", COLORS.chrome);
+  part(s, box(1.1, 0.82, 0.56, 0.02), material("satin", COLORS.wood), 0, 0.41, 0); // cabinet
+  part(s, box(1.14, 0.05, 0.6, 0.01), porcelain, 0, 0.845, 0); // counter
+  part(s, new THREE.CylinderGeometry(0.2, 0.15, 0.06, 24), material("satin", 0xe6e8e6), -0.15, 0.85, 0.03); // basin bowl
+  part(s, box(0.04, 0.22, 0.04, 0.01), chrome, -0.15, 0.98, -0.2); // tap column
+  part(s, box(0.04, 0.03, 0.18, 0.01), chrome, -0.15, 1.08, -0.12); // spout
+  part(s, box(0.14, 0.22, 0.08, 0.02), porcelain, -0.15, 1.35, -0.26); // soap dispenser on the wall
+  part(s, box(0.06, 0.04, 0.04, 0.01), material("satin", COLORS.teal), -0.15, 1.22, -0.21);
+  // Sharps bin: yellow body, red lid, the clinical colour code.
+  part(s, box(0.2, 0.24, 0.16, 0.02), material("shell", COLORS.sharps), 0.36, 0.99, -0.06);
+  part(s, box(0.22, 0.04, 0.18, 0.015), material("shell", COLORS.sharpsLid), 0.36, 1.13, -0.06);
+  part(s, box(0.36, 0.5, 0.02, 0.01), material("shell", 0xd8dcdc), -0.15, 1.75, -0.27); // mirror
+  s.position.set(-2.7, 0, BACK_WALL_Z + 0.3);
+  return s;
+}
+
+/** Round wall clock on the doctor's side, high on the back wall. */
+function wallClock(): THREE.Group {
+  const c = new THREE.Group();
+  part(c, new THREE.CylinderGeometry(0.2, 0.2, 0.04, 32), material("satin", COLORS.legWood), 0, 0, 0).rotation.x = Math.PI / 2;
+  part(c, new THREE.CylinderGeometry(0.175, 0.175, 0.045, 32), material("shell", COLORS.porcelain), 0, 0, 0.003).rotation.x = Math.PI / 2;
+  const hand = (len: number, angle: number) => {
+    const h = part(c, box(0.012, len, 0.006, 0.002), material("satin", COLORS.satin), 0, 0, 0.03);
+    h.geometry.translate(0, len / 2, 0);
+    h.rotation.z = angle;
+  };
+  hand(0.1, -0.9);
+  hand(0.14, 2.6);
+  c.position.set(-2.75, 2.45, BACK_WALL_Z + 0.03);
+  return c;
+}
+
+/** Pendant lamp over the couch. Emissive shade, no light of its own (one shadow light only, 11.16). */
+function pendantLamp(): THREE.Group {
+  const l = new THREE.Group();
+  part(l, new THREE.CylinderGeometry(0.006, 0.006, 0.9, 6), material("satin", COLORS.satin), 0, 0.45, 0);
+  const glow = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffd9a0, emissiveIntensity: 0.9, roughness: 0.4 });
+  part(l, new THREE.SphereGeometry(0.15, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.6), glow, 0, -0.04, 0).castShadow = false;
+  l.position.set(2.6, 2.5, -1.3);
+  return l;
+}
+
+/** Lobby: reception desk, two benches, a plant and a warm accent wall. Offset along x from the exam room. */
 export function buildLobby(): THREE.Group {
   const g = new THREE.Group();
   g.position.x = LOBBY_OFFSET_X;
-  part(g, box(7, 0.1, 6, 0.01), material("shell", COLORS.floor), 0, -0.05, -1);
-  part(g, box(7, 3.1, 0.1, 0.01), material("shell", COLORS.wall), 0, 1.55, -3.05);
+  part(g, box(7, 0.1, 6, 0.01), material("satin", COLORS.floor), 0, -0.05, -1);
+  part(g, box(7, 3.1, 0.1, 0.01), material("matte", COLORS.wall), 0, 1.55, -3.05);
+  part(g, box(3.0, 3.1, 0.04, 0.01), material("satin", COLORS.wood), 0, 1.55, -2.98); // wood accent panel
   part(g, box(2.2, 1.0, 0.7, 0.04), material("shell", COLORS.shell), 0, 0.5, -1.8); // reception desk
   part(g, box(2.2, 0.06, 0.8, 0.02), material("shell", COLORS.teal), 0, 1.03, -1.8);
   for (const x of [-2.4, 2.4]) {
-    part(g, box(1.4, 0.08, 0.45, 0.03), material("matte", 0x6d7d84), x, 0.45, 0.4);
-    part(g, box(1.4, 0.4, 0.06, 0.03), material("matte", 0x6d7d84), x, 0.7, 0.2);
+    part(g, box(1.4, 0.1, 0.45, 0.04), material("satin", COLORS.leather), x, 0.45, 0.4);
+    part(g, box(1.4, 0.4, 0.08, 0.04), material("satin", COLORS.leather), x, 0.7, 0.2);
+    for (const lx of [-0.6, 0.6]) part(g, box(0.05, 0.4, 0.4, 0.01), material("satin", COLORS.legWood), x + lx, 0.2, 0.4);
   }
-  part(g, new THREE.CylinderGeometry(0.2, 0.16, 0.4, 20), material("shell", COLORS.pot), 3.0, 0.2, -2.3);
+  part(g, new THREE.CylinderGeometry(0.2, 0.16, 0.4, 20), material("satin", COLORS.pot), 3.0, 0.2, -2.3);
   part(g, new THREE.SphereGeometry(0.4, 20, 16), material("matte", COLORS.leaf), 3.0, 0.8, -2.3);
   part(g, new THREE.SphereGeometry(0.28, 20, 16), material("matte", COLORS.leaf), 3.2, 1.2, -2.2);
-  part(g, box(1.6, 0.7, 0.05, 0.02), material("satin", COLORS.satin), 0, 2.2, -2.95); // sign board
   return g;
 }
 
@@ -172,7 +257,7 @@ export function disposeProps(root: THREE.Object3D): void {
   root.traverse((o) => {
     if (o instanceof THREE.Mesh) {
       o.geometry.dispose();
-      if (o.material instanceof THREE.MeshBasicMaterial) o.material.dispose();
+      if (!(o.material instanceof THREE.MeshPhysicalMaterial)) (o.material as THREE.Material).dispose();
     }
   });
   for (const m of materialCache.values()) m.dispose();

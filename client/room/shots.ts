@@ -18,11 +18,12 @@ export const CAMERA_FOV = 30;
 /** Length of a move between shots, in seconds. */
 export const MOVE_SECONDS = 0.9;
 
-// The live shot is high and looks down, so the far wall screen sits above the people on screen.
+// The live shot sits a little above eye height in front of the open side of the room, so the people,
+// desk and props fill the lower two thirds and the wall cards float on the back wall above them.
 // layout.ts places every panel from this pose; tests/room-framing.test.ts checks the fit.
 export const SHOTS: Record<ShotName, Pose> = {
   lobby: { position: { x: LOBBY_OFFSET_X, y: 1.9, z: 3.4 }, target: { x: LOBBY_OFFSET_X, y: 1.6, z: -1.3 } },
-  live: { position: { x: 0, y: 4.0, z: 4.2 }, target: { x: 0, y: 1.6, z: -1 } },
+  live: { position: { x: 0, y: 2.4, z: 5.0 }, target: { x: 0, y: 1.4, z: -1 } },
   note: { position: { x: 0, y: 2.1, z: 4.4 }, target: { x: 0, y: 1.5, z: 0.6 } },
 };
 
