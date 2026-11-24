@@ -272,13 +272,13 @@ second screen with a wall-flush screen, replace "fixed shots, no free orbit" wit
 (design 12.12), add the door and entrance, the profile card and the Nordic style. Where a done task says
 "second screen" or "fixed shots", these tasks take precedence. 9.24 should be run after 9.35.
 
-- [ ] 9.25 Style pass, shell (design 12.10): rebuild the room shell as a coved shape (curved wall corners and
+- [x] 9.25 Style pass, shell (design 12.10): rebuild the room shell as a coved shape (curved wall corners and
   wall-to-ceiling edge, rounded profiles merged per material), light wood floor, desk top and trim from a
   small canvas-drawn wood texture generated in code, matte pale walls. No brand name, logo or product name
   anywhere in code or strings. Add a test that scans `client/room/` for a short list of banned brand words
   kept in the test itself.
   _Requirements: 11.1, 11.23, 10.9, 11.16_
-- [ ] 9.26 Style pass, light: hemisphere fill, one warm directional light with a soft shadow, emissive cove
+- [x] 9.26 Style pass, light: hemisphere fill, one warm directional light with a soft shadow, emissive cove
   strips along the ceiling curve and behind the screen, `RoomEnvironment` reflections; no extra lights, no
   hard shadow edge. Check the frame budget is unchanged (still one shadow-casting light).
   _Requirements: 11.23, 11.16_
@@ -286,7 +286,7 @@ second screen with a wall-flush screen, replace "fixed shots, no free orbit" wit
   flush with the wall surface; move transcript, chart and record onto it as one CSS3D panel layout; remove
   floating-card placement for them. Keep DOM order. Re-check 14 px text at 1280x720 in the Live view.
   _Requirements: 11.2, 11.4, 11.21, 11.11_
-- [ ] 9.28 Door: add a door in the right side wall near the front (frame, leaf, hinge, light wood). Unit test
+- [x] 9.28 Door: add a door in the right side wall near the front (frame, leaf, hinge, light wood). Unit test
   for the door pose at each stage of the entrance sequence.
   _Requirements: 11.1, 11.20_
 - [x] 9.29 Patient entrance: extend `viewModel.ts` with `patient: absent | entering | seated`; scene sequence

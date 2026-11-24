@@ -219,7 +219,30 @@ export function buildRoom(): { group: THREE.Group; anchors: RoomAnchors } {
   part(g, box(W, H, 0.1, 0.01), wall, 0, H / 2, BACK_WALL_Z - 0.05);
   part(g, box(W, 0.1, 0.03, 0.005), material("shell", COLORS.shell), 0, 0.05, BACK_WALL_Z + 0.015);
   part(g, box(0.1, H, D, 0.01), wall, -W / 2 - 0.05, H / 2, zMid);
-  part(g, box(0.1, H, D, 0.01), wall, W / 2 + 0.05, H / 2, zMid);
+  // Right wall with a doorway (DOOR in layout.ts): back piece, front piece and a lintel over the door.
+  const zBack = BACK_WALL_Z, zFront = BACK_WALL_Z + D;
+  const dz0 = DOOR.centerZ - DOOR.width / 2, dz1 = DOOR.centerZ + DOOR.width / 2;
+  part(g, box(0.1, H, dz0 - zBack, 0.01), wall, W / 2 + 0.05, H / 2, (zBack + dz0) / 2);
+  part(g, box(0.1, H, zFront - dz1, 0.01), wall, W / 2 + 0.05, H / 2, (dz1 + zFront) / 2);
+  part(g, box(0.1, H - DOOR.height, DOOR.width, 0.01), wall, W / 2 + 0.05, (H + DOOR.height) / 2, DOOR.centerZ);
+  // A warm corridor behind the doorway so the opening reads as a door, not a hole.
+  part(g, box(0.05, DOOR.height + 0.4, DOOR.width + 1.2, 0.01), material("matte", 0xd9cdbb), W / 2 + 1.2, DOOR.height / 2, DOOR.centerZ);
+  part(g, box(1.2, 0.05, DOOR.width + 1.2, 0.01), material("satin", COLORS.floor), W / 2 + 0.6, -0.02, DOOR.centerZ);
+  // Door casing in light wood.
+  const casing = material("satin", COLORS.wood);
+  for (const z of [dz0 - 0.04, dz1 + 0.04]) part(g, box(0.06, DOOR.height + 0.06, 0.08, 0.01), casing, W / 2 - 0.01, (DOOR.height + 0.06) / 2, z);
+  part(g, box(0.06, 0.08, DOOR.width + 0.16, 0.01), casing, W / 2 - 0.01, DOOR.height + 0.04, DOOR.centerZ);
+  // Coved back corners: the wall curves into the side walls instead of meeting at a hard edge.
+  for (const sx of [-1, 1]) {
+    const cove = part(g, new THREE.CylinderGeometry(0.45, 0.45, H, 24, 1, true, 0, Math.PI / 2), material("bowl", COLORS.wall), sx * (W / 2 - 0.45), H / 2, BACK_WALL_Z + 0.45);
+    cove.rotation.y = sx > 0 ? Math.PI / 2 : Math.PI;
+  }
+  // Soft indirect light: warm glowing cove strips along the top of the walls (emissive, not lights).
+  const glow = new THREE.MeshBasicMaterial({ color: 0xffe2b8, toneMapped: false });
+  const strip = (w: number, d: number, x: number, z: number) => { const m = new THREE.Mesh(box(w, 0.02, d, 0.005), glow); m.position.set(x, H - 0.12, z); g.add(m); };
+  strip(W - 1.0, 0.03, 0, BACK_WALL_Z + 0.04);
+  strip(0.03, D - 0.6, -W / 2 + 0.04, zMid + 0.3);
+  strip(0.03, dz0 - zBack - 0.6, W / 2 - 0.04, (zBack + 0.45 + dz0) / 2);
 
   // One wall screen, flush on the back wall, carries the transcript, chart and record (layout.ts, panels3d.ts).
   g.add(wallScreen());
@@ -267,6 +290,12 @@ export function buildRoom(): { group: THREE.Group; anchors: RoomAnchors } {
   const door = new THREE.Group();
   door.position.set(DOOR.hinge.x, 0, DOOR.hinge.z);
   g.add(door);
+  // Door leaf (9.28, Claude Code): light wood, hanging from the hinge along local -z, with a chrome lever
+  // and a small room plate. The scene turns the pivot; the leaf only follows.
+  part(door, box(0.045, DOOR.height - 0.02, DOOR.width - 0.02, 0.012), material("satin", 0xd9bf98), -0.03, DOOR.height / 2, -DOOR.width / 2);
+  const lever = part(door, box(0.02, 0.025, 0.13, 0.008), material("satin", COLORS.chrome), -0.075, 1.0, -DOOR.width + 0.14);
+  lever.rotation.x = 0.05;
+  part(door, box(0.012, 0.09, 0.26, 0.004), material("shell", COLORS.shell), -0.058, 1.55, -DOOR.width / 2);
 
   g.add(examCouch(), sinkCorner(), wallClock(), pendantLamp());
 

@@ -36,3 +36,10 @@ visit and Begin visit. The blank card was an artefact of our headless, software-
 not a bug in the app. The agent had suspected exactly this ("probably in how Chrome draws the page") and
 refused to write a test for a cause it could not confirm. Open: the card is large and covers part of the
 bench and the desk.
+
+**Tasks 9.27, 9.29-9.33 (Kiro, `prompt-15`) and 9.25, 9.26, 9.28 (Claude Code):** Kiro built the wall
+screen, the door data and entrance timeline, look-around with view buttons, the profile card and the code
+portrait (209 tests), and stated what it could not check by eye. Claude Code then cut the doorway into
+the right wall, hung the door leaf on Kiro's hinge pivot, added a corridor behind it, coved back corners
+and warm cove light strips. Headless screenshots again show the CSS3D text blank; real-browser check
+pending. Open: the control bar overflows with the four view buttons.
