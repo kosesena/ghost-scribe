@@ -7,6 +7,7 @@ import { REASON_TEXT, loadScene, type FallbackReason } from "./capability";
 import { FlatView } from "./FlatView";
 import { RoomView } from "./RoomView";
 import { ROOM_CSS } from "./slots";
+import type { CameraView } from "./shots";
 import { roomViewModel, type PartialTurn } from "./viewModel";
 
 export const VIEW_KEY = "ghost-scribe.view";
@@ -44,6 +45,8 @@ export function ViewHost({ partial, connection = "Connection: demo, no live audi
   // A fallback shows the flat view without overwriting the doctor's stored choice.
   const [fellBack, setFellBack] = useState(false);
   const view: ViewName = fellBack ? "flat" : chosen;
+  // The camera view is UI state here, not visit state: it never reaches the store or the model.
+  const [cameraRequest, setCameraRequest] = useState<{ view: CameraView; id: number }>();
 
   const model = useMemo(() => roomViewModel({ visit, warnings, ...(partial ? { partial } : {}) }), [visit, warnings, partial]);
 
@@ -73,6 +76,7 @@ export function ViewHost({ partial, connection = "Connection: demo, no live audi
         view={view}
         onToggleView={() => choose(view === "room" ? "flat" : "room")}
         connection={connection}
+        onCameraView={(next) => setCameraRequest((r) => ({ view: next, id: (r?.id ?? 0) + 1 }))}
         {...{ onBegin, onEnd, onSwap, onLobby }}
       />
       {notice && (
@@ -100,7 +104,7 @@ export function ViewHost({ partial, connection = "Connection: demo, no live audi
       {view === "flat" ? (
         <FlatView {...data} onBegin={onBegin} />
       ) : (
-        <RoomView {...data} onBegin={onBegin} model={model} onFallback={onFallback} {...(load ? { load } : {})} />
+        <RoomView {...data} onBegin={onBegin} model={model} onFallback={onFallback} {...(cameraRequest ? { cameraRequest } : {})} {...(load ? { load } : {})} />
       )}
     </div>
   );

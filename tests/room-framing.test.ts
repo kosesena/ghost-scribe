@@ -14,7 +14,7 @@ interface Rect {
 }
 
 /** Billboarded panels turn to face the camera; the screens stay flat on their walls. */
-const BILLBOARD: Record<LivePanel, boolean> = { wall: false, record: false, warning: true, bubbleDoctor: true, bubblePatient: true };
+const BILLBOARD: Record<LivePanel, boolean> = { wall: false, warning: true, bubbleDoctor: true, bubblePatient: true };
 
 function camera(vw: number, vh: number) {
   const cam = new THREE.PerspectiveCamera(fovFor(vw / vh), vw / vh, 0.1, 100);
@@ -98,13 +98,14 @@ describe("live shot framing (Req 11.4)", () => {
     });
   }
 
-  it("keeps the screens inside the room: wall screen under the ceiling, record screen above the desk", () => {
-    const w = LIVE.wall, r = LIVE.record;
-    expect(w.center.y + (w.world.h / 2) * Math.cos(w.tilt)).toBeLessThan(3.3);
-    expect(w.world.w).toBeLessThan(6.8);
+  it("puts the one wall screen flush on the back wall, under the ceiling and clear of the side walls", () => {
+    const w = LIVE.wall;
+    expect(w.tilt).toBe(0); // flush: not turned toward the camera
     expect(w.center.z).toBeGreaterThan(BACK_WALL_Z);
-    expect(r.center.y - (r.world.h / 2) * Math.cos(r.tilt)).toBeGreaterThan(0.8);
-    expect(r.center.z - (r.world.h / 2) * Math.sin(r.tilt)).toBeLessThan(PEOPLE_Z + 0.75); // over the desk top
+    expect(w.center.z - BACK_WALL_Z).toBeLessThan(0.05); // a hair in front of the glass, no gap
+    expect(w.center.y + w.world.h / 2).toBeLessThan(3.3);
+    expect(w.world.w).toBeLessThan(6.8);
+    expect("record" in LIVE).toBe(false); // no second screen, no floating record card
   });
 
   it("note sheet and lobby panel fit their own shots with 14 px text", () => {
@@ -170,6 +171,23 @@ describe("live shot framing (Req 11.4)", () => {
       return !(p.x >= 0 && p.x <= REF_VIEWPORT.w && p.y >= 0 && p.y <= REF_VIEWPORT.h);
     });
     expect(out.map((p) => p[0])).toEqual([]);
+  });
+
+  it("makes the lobby card smaller and keeps it off the bench and the reception desk", () => {
+    expect(LOBBY_SIGN.world.w).toBeLessThan(1.3);
+    expect(LOBBY_SIGN.world.h).toBeLessThan(0.8);
+    const c = LOBBY_SIGN.center;
+    const corners = [-1, 1].flatMap((sx) => [-1, 1].map((sy) => project(SHOTS.lobby, { x: c.x + (sx * LOBBY_SIGN.world.w) / 2, y: c.y + (sy * LOBBY_SIGN.world.h) / 2, z: c.z })));
+    const card: Rect = { x0: Math.min(...corners.map((p) => p.x)), x1: Math.max(...corners.map((p) => p.x)), y0: Math.min(...corners.map((p) => p.y)), y1: Math.max(...corners.map((p) => p.y)) };
+    const O = LOBBY_OFFSET_X;
+    const box = (x0: number, x1: number, y0: number, y1: number, z: number): Rect => {
+      const pts = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => project(SHOTS.lobby, { x: x!, y: y!, z }));
+      return { x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)), y0: Math.min(...pts.map((p) => p.y)), y1: Math.max(...pts.map((p) => p.y)) };
+    };
+    const bench = box(O - 2.9, O - 1.1, 0, 1.0, -2.6);
+    const desk = box(O + 1.05, O + 3.29, 0, 1.06, -1.85);
+    expect(overlap(card, bench)).toBe(false);
+    expect(overlap(card, desk)).toBe(false);
   });
 
   it("gives the lobby card a solid, backdrop-filter-free, own-layer style", () => {

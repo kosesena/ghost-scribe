@@ -85,7 +85,7 @@ describe("panels3d (9.16 to 9.19, 9.23)", () => {
     cam.lookAt(0, 1.5, -1);
     p.tick(1, cam);
     expect(css3dFor(css, p.slots.warning).quaternion.angleTo(cam.quaternion)).toBeCloseTo(0);
-    expect(css3dFor(css, p.slots.record).quaternion.angleTo(cam.quaternion)).toBeGreaterThan(0.01); // flat screen
+    expect(css3dFor(css, p.slots.record).quaternion.angleTo(cam.quaternion)).toBeGreaterThan(0.01); // the wall screen stays flat
   });
 
   it("raises the note sheet from the desk on ended and only on the note shot", () => {
@@ -123,8 +123,8 @@ describe("panels3d (9.16 to 9.19, 9.23)", () => {
 });
 
 /** A scene module that runs the real panels3d but no WebGL. */
-function fakeScene(opts: { throws?: boolean; slowFrames?: boolean } = {}) {
-  const log = { shots: [] as { shot: ShotName; reduced: boolean; state?: Visit["state"] }[], models: [] as RoomViewModel[], starts: 0, canvas: undefined as HTMLCanvasElement | undefined, frame: undefined as ((t: number) => void) | undefined };
+function fakeScene(opts: { throws?: boolean; slowFrames?: boolean; portrait?: "fail" } = {}) {
+  const log = { views: [] as { view: string; reduced: boolean }[], shots: [] as { shot: ShotName; reduced: boolean; state?: Visit["state"] }[], models: [] as RoomViewModel[], starts: 0, canvas: undefined as HTMLCanvasElement | undefined, frame: undefined as ((t: number) => void) | undefined };
   const start = (host: HTMLElement, o: SceneOptions): RoomScene => {
     if (opts.throws) throw new Error("boom");
     log.starts++;
@@ -149,6 +149,10 @@ function fakeScene(opts: { throws?: boolean; slowFrames?: boolean } = {}) {
         log.models.push(m);
         p.setModel(m, reduced);
       },
+      setView: (view, reduced) => {
+        log.views.push({ view, reduced });
+      },
+      portrait: (id) => (opts.portrait === "fail" ? undefined : `data:image/png;base64,${id}`),
       slots: p.slots,
       css3d: { scene: css, element: host },
       anchors,
@@ -207,11 +211,62 @@ describe("room view wiring (9.16 to 9.22)", () => {
       screen.getByRole("region", { name: "Transcript" }),
       screen.getByRole("region", { name: "Chart" }),
       screen.getByRole("region", { name: "Patient record" }),
+      screen.getByRole("region", { name: "Patient profile" }),
       screen.getByRole("alert", { name: "Medication warnings" }),
     ];
     for (let i = 1; i < seq.length; i++) expect(seq[i - 1]!.compareDocumentPosition(seq[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("region", { name: "Transcript" }).closest(".room-wall")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Patient record" }).closest(".room-second")).toBeTruthy();
+    // One wall screen holds all three, and the card follows the record in DOM order (tab order, 11.21, 11.22).
+    for (const name of ["Patient record", "Patient profile"]) expect(screen.getByRole("region", { name }).closest(".room-wall")).toBeTruthy();
+    expect(container.querySelectorAll(".room-second")).toHaveLength(0);
+  });
+
+  it("profile card: portrait from the scene with alt text naming the patient; text only when it fails; gone when idle", async () => {
+    const f = fakeScene();
+    const { unmount } = render(<Harness load={f.load} start="listening" />);
+    const img = (await screen.findByRole("img", { name: "Portrait of Maria Lindqvist" })) as HTMLImageElement;
+    expect(img.src).toMatch(/^data:image\/png/);
+    expect(screen.getByRole("region", { name: "Patient profile" }).textContent).toMatch(/warfarin 5 mg daily/);
+    fireEvent.click(screen.getByRole("button", { name: "End visit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to lobby" }));
+    expect(screen.queryByRole("region", { name: "Patient profile" })).toBeNull();
+    unmount();
+    const bad = fakeScene({ portrait: "fail" });
+    render(<Harness load={bad.load} start="listening" />);
+    const card = await screen.findByRole("region", { name: "Patient profile" });
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(card.textContent).toMatch(/Maria Lindqvist/);
+    expect(card.textContent).toMatch(/penicillin \(rash\)/);
+  });
+
+  it("view buttons ask the scene for each view and changing the view changes no visit data", async () => {
+    const f = fakeScene();
+    const { container } = render(<Harness load={f.load} start="listening" />);
+    await screen.findByRole("region", { name: "Transcript" });
+    const group = screen.getByRole("group", { name: "Camera view" });
+    const names = Array.from(group.querySelectorAll("button")).map((b) => b.textContent);
+    expect(names).toEqual(["Live", "Doctor's view", "From the door", "Exam corner"]);
+    const before = container.querySelector(".room-wall")!.textContent;
+    const modelsBefore = f.log.models.length;
+    for (const [name, view] of [["Doctor's view", "doctor"], ["From the door", "door"], ["Exam corner", "corner"], ["Live", "live"], ["Live", "live"]] as const) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(f.log.views.at(-1)!.view).toBe(view);
+    }
+    expect(f.log.views).toHaveLength(5); // a second click on Live is asked again
+    expect(container.querySelector(".room-wall")!.textContent).toBe(before);
+    expect(screen.getByRole("alert", { name: "Medication warnings" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "End visit" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(f.log.models.length).toBe(modelsBefore); // no model update came from looking around
+  });
+
+  it("a panel stops pointer-down so drag-to-orbit on the host does not start from text or buttons", async () => {
+    const f = fakeScene();
+    render(<Harness load={f.load} start="listening" />);
+    const region = await screen.findByRole("region", { name: "Transcript" });
+    let seen = 0;
+    document.body.addEventListener("pointerdown", () => seen++);
+    fireEvent.pointerDown(region);
+    expect(seen).toBe(0);
   });
 
   it("warning: one alert, acknowledge by keyboard and pointer, alert text unchanged by acknowledging", async () => {

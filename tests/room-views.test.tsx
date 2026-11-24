@@ -16,9 +16,36 @@ describe("FlatView", () => {
     for (const name of ["Transcript", "Chart", "Patient record", "Medication warnings"]) {
       expect(screen.getByRole(name === "Medication warnings" ? "alert" : "region", { name })).toBeTruthy();
     }
-    expect(screen.getByText(/Maria Lindqvist, 67/)).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Patient record" }).textContent).toMatch(/Maria Lindqvist, 67/);
     expect(screen.getByText(/ibuprofen \+ warfarin|ibuprofen \+ warfarin/)).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Note" })).toBeNull();
+  });
+
+  it("shows the profile card after the record, with a silhouette and no image, and not when idle", () => {
+    const d = demoVisitAt("listening");
+    const { unmount } = render(<FlatView visit={d.visit} warnings={d.warnings} />);
+    const card = screen.getByRole("region", { name: "Patient profile" });
+    expect(card.textContent).toMatch(/Maria Lindqvist/);
+    expect(card.textContent).toMatch(/Medications: warfarin 5 mg daily, lisinopril 10 mg daily/);
+    expect(card.textContent).toMatch(/Allergies: penicillin \(rash\)/);
+    expect(card.querySelector("img")).toBeNull();
+    expect(card.querySelector(".gs-silhouette")?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole("region", { name: "Patient record" }).compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card.compareDocumentPosition(screen.getByRole("alert")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    unmount();
+    const idle = demoVisitAt("idle");
+    render(<FlatView visit={idle.visit} warnings={idle.warnings} />);
+    expect(screen.queryByRole("region", { name: "Patient profile" })).toBeNull();
+  });
+
+  it("the card follows a change of record", () => {
+    const d = demoVisitAt("listening");
+    const other = { ...d.visit, record: { ...d.visit.record!, id: "p2", fullName: "Jonas Berg", age: 54, medications: [], allergies: [] } };
+    const { rerender } = render(<FlatView visit={d.visit} warnings={d.warnings} />);
+    rerender(<FlatView visit={other} warnings={d.warnings} />);
+    const card = screen.getByRole("region", { name: "Patient profile" });
+    expect(card.textContent).toMatch(/Jonas Berg, 54/);
+    expect(card.textContent).toMatch(/Medications: none/);
   });
 
   it("shows the demo picker when idle and the note when ended", () => {

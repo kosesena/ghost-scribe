@@ -52,23 +52,24 @@ function place(parent: THREE.Object3D, el: HTMLElement, size: Sized, at: THREE.V
 const setHidden = (el: HTMLElement, hidden: boolean) => el.classList.toggle("room-hidden", hidden);
 
 export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: RoomAnchors): Panels3D {
-  const { wall: WALL, record: REC, warning: WARN } = LIVE;
+  const { wall: WALL, warning: WARN } = LIVE;
   const lobbyAt = v3(LOBBY_SIGN.center);
 
   // Lobby panel: demo picker and Begin.
   const lobbyEl = box("room-panel room-lobby", LOBBY_SIGN);
   place(cssScene, lobbyEl, LOBBY_SIGN, lobbyAt);
 
-  // Wall screen: transcript on the left, chart on the right.
+  // Wall screen, flush on the back wall: transcript, chart, then the record column. The profile card
+  // follows the record in DOM order (tab order: record, card, warning) and is drawn above it by CSS.
   const wallEl = box("room-panel room-wall", WALL);
   const transcript = document.createElement("div");
   const chart = document.createElement("div");
-  wallEl.append(transcript, chart);
+  const recordCol = document.createElement("div");
+  const record = document.createElement("div");
+  const profile = document.createElement("div");
+  recordCol.append(record, profile);
+  wallEl.append(transcript, chart, recordCol);
   place(cssScene, wallEl, WALL, v3(WALL.center));
-
-  // Second screen: read-only record.
-  const record = box("room-panel room-second", REC);
-  place(cssScene, record, REC, v3(REC.center));
 
   // Floating warning above the desk (billboard).
   const warning = box("room-panel room-warning", WARN);
@@ -96,11 +97,17 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
   const doctorBubble = bubble("doctor");
   const patientBubble = bubble("patient");
 
-  for (const el of [lobbyEl, wallEl, record, warning, note, doctorBubble.el, patientBubble.el]) {
+  // Orbit and zoom listen on the scene host; a panel keeps its own pointer and wheel input, so text
+  // selection, scrolling and buttons work (design 12.1).
+  for (const el of [lobbyEl, wallEl, warning, note]) {
+    for (const type of ["pointerdown", "wheel"] as const) el.addEventListener(type, (e) => e.stopPropagation());
+  }
+
+  for (const el of [lobbyEl, wallEl, warning, note, doctorBubble.el, patientBubble.el]) {
     el.dataset.motion = "on";
   }
 
-  const slots: PanelSlots = { lobby: lobbyEl, transcript, chart, record, warning, note };
+  const slots: PanelSlots = { lobby: lobbyEl, transcript, chart, record, profile, warning, note };
 
   let reduced = false;
   let raised = false; // the visit is ended or signed
@@ -142,7 +149,7 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
     slots,
     setModel(model, reducedMotion) {
       reduced = reducedMotion;
-      for (const el of [lobbyEl, wallEl, record, warning, note, doctorBubble.el, patientBubble.el]) {
+      for (const el of [lobbyEl, wallEl, warning, note, doctorBubble.el, patientBubble.el]) {
         el.dataset.motion = reducedMotion ? "off" : "on";
       }
       setHidden(lobbyEl, model.shot !== "lobby");
@@ -179,7 +186,7 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
       gl.remove(sheetBox);
       sheetGeo.dispose();
       sheetMat.dispose();
-      for (const el of [lobbyEl, wallEl, record, warning, note, doctorBubble.el, patientBubble.el]) el.remove();
+      for (const el of [lobbyEl, wallEl, warning, note, doctorBubble.el, patientBubble.el]) el.remove();
     },
   };
 }

@@ -3,6 +3,7 @@
 // text with correct roles and names so the flat and room views have something to host.
 // The real panels replace these files; keep the PanelSet props shape when they do.
 import type { Visit, Warning } from "../../shared/schema";
+import { PatientProfileCard } from "./PatientProfileCard";
 
 export interface PanelData {
   visit: Visit;
@@ -11,6 +12,8 @@ export interface PanelData {
   onAcknowledge?: (warningId: string) => void;
   onSign?: () => void;
   onBegin?: () => void;
+  /** Portrait data URL for the profile card, drawn by the room scene. Never set in the flat view. */
+  portraitUrl?: string;
 }
 
 export function Transcript({ visit }: PanelData) {
@@ -61,6 +64,21 @@ export function RecordPanel({ visit }: PanelData) {
         <p>No patient selected.</p>
       )}
     </section>
+  );
+}
+
+/** Profile card for the open record. Gone when the record is detached or the visit is idle (Req 11.22). */
+export function ProfileCard({ visit, portraitUrl }: PanelData) {
+  const r = visit.record;
+  if (!r || visit.state === "idle") return null;
+  return (
+    <PatientProfileCard
+      name={r.fullName}
+      age={r.age}
+      medications={r.medications.map((m) => `${m.name} ${m.dose}`)}
+      allergies={r.allergies.map((a) => `${a.substance} (${a.reaction})`)}
+      {...(portraitUrl ? { portraitUrl } : {})}
+    />
   );
 }
 
@@ -131,7 +149,7 @@ export function LobbyPanel(props: PanelData) {
   );
 }
 
-/** Panels in DOM reading order (design 12.5): transcript, chart, record, warning, note. */
+/** Panels in DOM reading order (design 12.5): transcript, chart, record, profile card, warning, note. */
 export function PanelSet(props: PanelData) {
   return (
     <>
@@ -139,6 +157,7 @@ export function PanelSet(props: PanelData) {
       <Transcript {...props} />
       <Chart {...props} />
       <RecordPanel {...props} />
+      <ProfileCard {...props} />
       {props.warnings.length > 0 && <WarningBanner {...props} />}
       <NoteEditor {...props} />
     </>

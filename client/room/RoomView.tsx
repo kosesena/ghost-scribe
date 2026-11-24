@@ -3,14 +3,17 @@
 // containers that live on the 3D screens, so the store above ViewHost is untouched by a view switch.
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from "react";
 import { createPortal } from "react-dom";
-import { Chart, LobbyPanel, NoteEditor, RecordPanel, Transcript, WarningBanner, type PanelData } from "../panels/placeholders";
+import { Chart, LobbyPanel, NoteEditor, ProfileCard, RecordPanel, Transcript, WarningBanner, type PanelData } from "../panels/placeholders";
 import { createFpsMonitor, loadScene, watchContext, type FallbackReason } from "./capability";
 import type { RoomScene } from "./scene";
 import { shotForTarget, snapTranscript, type PanelSlots } from "./slots";
+import type { PoseName, CameraView } from "./shots";
 import type { RoomViewModel } from "./viewModel";
 
 export interface RoomViewProps extends PanelData {
   model: RoomViewModel;
+  /** A click on a view button: the scene glides there. The id changes on every click, so Live can be asked twice. */
+  cameraRequest?: { view: CameraView; id: number };
   onFallback: (reason: FallbackReason) => void;
   /** Test seam: replaces the dynamic scene import. */
   load?: typeof loadScene;
@@ -19,14 +22,15 @@ export interface RoomViewProps extends PanelData {
 export const prefersReducedMotion = (): boolean =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function RoomView({ model, onFallback, load = loadScene, ...data }: RoomViewProps) {
+export function RoomView({ model, cameraRequest, onFallback, load = loadScene, ...data }: RoomViewProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<RoomScene | null>(null);
   const [slots, setSlots] = useState<PanelSlots | null>(null);
+  const [portraitUrl, setPortraitUrl] = useState<string>();
   const modelRef = useRef(model);
   modelRef.current = model;
   /** The shot the camera is on or moving to: the model's shot, or the one keyboard focus asked for. */
-  const cameraShot = useRef(model.shot);
+  const cameraShot = useRef<PoseName>(model.shot);
   const fallbackRef = useRef(onFallback);
   fallbackRef.current = onFallback;
   const loadRef = useRef(load);
@@ -73,6 +77,20 @@ export function RoomView({ model, onFallback, load = loadScene, ...data }: RoomV
     sceneRef.current?.setShot(model.shot, prefersReducedMotion());
   }, [model.shot]);
 
+  // A view button asks the scene to glide to that view; focus then compares against it (12.5, 12.12).
+  useEffect(() => {
+    if (!cameraRequest) return;
+    cameraShot.current = cameraRequest.view;
+    sceneRef.current?.setView(cameraRequest.view, prefersReducedMotion());
+  }, [cameraRequest]);
+
+  // The portrait follows the open record: drawn by the scene when a record opens, dropped when it goes.
+  const recordId = data.visit.record?.id;
+  const showCard = recordId !== undefined && data.visit.state !== "idle";
+  useEffect(() => {
+    setPortraitUrl(showCard && slots ? sceneRef.current?.portrait(recordId) : undefined);
+  }, [slots, showCard, recordId]);
+
   // The wall card is small, so keep the newest turn in view: scroll the list to its end by whole lines.
   useLayoutEffect(() => {
     if (slots) snapTranscript(slots.transcript);
@@ -97,6 +115,7 @@ export function RoomView({ model, onFallback, load = loadScene, ...data }: RoomV
           {createPortal(<Transcript {...data} />, slots.transcript)}
           {createPortal(<Chart {...data} />, slots.chart)}
           {createPortal(<RecordPanel {...data} />, slots.record)}
+          {createPortal(<ProfileCard {...data} portraitUrl={portraitUrl} />, slots.profile)}
           {data.warnings.length > 0 && createPortal(<WarningBanner {...data} />, slots.warning)}
           {createPortal(<NoteEditor {...data} />, slots.note)}
         </>

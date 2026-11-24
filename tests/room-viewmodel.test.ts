@@ -11,7 +11,7 @@ const vm = (state: "idle" | "listening" | "ended" | "signed", withPartial = fals
 
 describe("roomViewModel", () => {
   it("idle is the lobby, with nothing raised or shown", () => {
-    expect(vm("idle")).toEqual({ shot: "lobby", bubbles: {}, warningVisible: false, noteRaised: false });
+    expect(vm("idle")).toEqual({ shot: "lobby", patient: "absent", bubbles: {}, warningVisible: false, noteRaised: false });
   });
 
   it("listening is the live shot with the warning, bubbles and last speaker", () => {
@@ -43,6 +43,23 @@ describe("roomViewModel", () => {
       expect(m).toMatchObject({ shot: "note", noteRaised: true, bubbles: {} });
       expect(m.activeSpeaker).toBeUndefined();
     }
+  });
+
+  it("the patient is absent when idle, entering on a listening visit and seated once it ends", () => {
+    expect(["idle", "listening", "ended", "signed"].map((s) => vm(s as never).patient)).toEqual(["absent", "entering", "seated", "seated"]);
+  });
+
+  it("the profile card follows the open record and is gone when idle or detached", () => {
+    expect(vm("idle").profileCard).toBeUndefined();
+    expect(vm("listening").profileCard).toEqual({
+      name: "Maria Lindqvist",
+      age: 67,
+      medications: ["warfarin 5 mg daily", "lisinopril 10 mg daily"],
+      allergies: ["penicillin (rash)"],
+    });
+    const d = demoVisitAt("listening");
+    const { record: _record, ...detached } = d.visit;
+    expect(roomViewModel({ visit: detached, warnings: d.warnings }).profileCard).toBeUndefined();
   });
 
   it("no warnings hides the warning", () => {

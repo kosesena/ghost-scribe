@@ -1,6 +1,12 @@
 // Camera shots and motion (design 12.4, 12.9; Req 11.6, 11.15). Pure: no three import.
 import type { ShotName } from "./viewModel";
 
+/** The four views the doctor can pick from the control bar (design 12.12). `live` is also the live shot. */
+export type CameraView = "live" | "doctor" | "door" | "corner";
+export const CAMERA_VIEWS: readonly CameraView[] = ["live", "doctor", "door", "corner"];
+/** Every named pose: the three model shots and the extra views. `live` is shared. */
+export type PoseName = ShotName | CameraView;
+
 export interface Vec3 {
   x: number;
   y: number;
@@ -21,11 +27,18 @@ export const MOVE_SECONDS = 0.9;
 // The live shot sits a little above eye height in front of the open side of the room, so the people,
 // desk and props fill the lower two thirds and the wall cards float on the back wall above them.
 // layout.ts places every panel from this pose; tests/room-framing.test.ts checks the fit.
-export const SHOTS: Record<ShotName, Pose> = {
+export const SHOTS: Record<PoseName, Pose> = {
   // Pulled back so the slat wall, desk, planters and bench all fit at 1280x720; the card floats closer to the camera.
   lobby: { position: { x: LOBBY_OFFSET_X + 0.2, y: 1.9, z: 5.7 }, target: { x: LOBBY_OFFSET_X + 0.2, y: 1.5, z: -1.3 } },
   live: { position: { x: 0, y: 2.4, z: 5.0 }, target: { x: 0, y: 1.4, z: -1 } },
   note: { position: { x: 0, y: 2.1, z: 4.4 }, target: { x: 0, y: 1.5, z: 0.6 } },
+  // Doctor's view: from the doctor's side of the room, behind and left of the seat, across the desk to the patient and the wall screen.
+  // Far enough back that the doctor's speech bubble stays beyond the CSS3D near distance (tests/room-framing.test.ts).
+  doctor: { position: { x: -2.6, y: 1.9, z: 1.6 }, target: { x: 0.9, y: 1.5, z: -2.3 } },
+  // From the door: inside the right wall at the doorway, looking along the room to the desk and the screen.
+  door: { position: { x: 3.1, y: 1.6, z: 1.9 }, target: { x: -0.4, y: 1.3, z: -1.0 } },
+  // Exam corner: from the front left, toward the couch and the back right corner.
+  corner: { position: { x: -3.0, y: 1.8, z: 3.4 }, target: { x: 1.7, y: 1.0, z: -1.6 } },
 };
 
 export function easeInOutCubic(t: number): number {
@@ -51,7 +64,7 @@ export interface CameraMove {
  * Start a move toward a shot. `current` is where the camera is now, so a request in the middle of a
  * move starts from the current position. With reduced motion the duration is 0: the camera cuts.
  */
-export function startMove(current: Pose, shot: ShotName, nowSec: number, reducedMotion: boolean): CameraMove {
+export function startMove(current: Pose, shot: PoseName, nowSec: number, reducedMotion: boolean): CameraMove {
   return { from: current, to: SHOTS[shot], startSec: nowSec, durationSec: reducedMotion ? 0 : MOVE_SECONDS };
 }
 
@@ -63,3 +76,6 @@ export function poseAt(move: CameraMove, nowSec: number): Pose {
 export function moveDone(move: CameraMove, nowSec: number): boolean {
   return move.durationSec <= 0 || nowSec - move.startSec >= move.durationSec;
 }
+
+/** A move that holds `pose` (used while the doctor drags: no glide left to finish). */
+export const holdAt = (pose: Pose, nowSec: number): CameraMove => ({ from: pose, to: pose, startSec: nowSec, durationSec: 0 });

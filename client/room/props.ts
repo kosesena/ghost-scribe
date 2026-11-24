@@ -2,7 +2,8 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { LOBBY_OFFSET_X } from "./shots";
-import { BACK_WALL_Z, HEAD_Y, LIVE, PEOPLE_Z, SEAT_X } from "./layout";
+import { BACK_WALL_Z, DOOR, HEAD_Y, LIVE, PEOPLE_Z, SEAT_X } from "./layout";
+import type { EntranceSample } from "./entrance";
 
 /** One scale constant: people are about 1.75 units tall; desk and chairs are sized from it. */
 export const HUMAN = 1.75;
@@ -97,7 +98,8 @@ function stethoscope(g: THREE.Group, s: number): void {
   bell.rotation.x = Math.PI / 2; // chest piece faces out
 }
 
-function person(o: Outfit): THREE.Group {
+/** Exported so portrait.ts can build its own copy of the figure (design 12.14). */
+export function person(o: Outfit): THREE.Group {
   const g = new THREE.Group();
   const s = HUMAN / 1.75;
   const skin = material("matte", COLORS.skin);
@@ -137,8 +139,6 @@ function person(o: Outfit): THREE.Group {
 export interface RoomAnchors {
   /** Centre of the wall screen face, where the CSS3D transcript and chart panel sits (layout.ts). */
   wallScreen: THREE.Vector3;
-  /** Centre of the second screen face (record panel). */
-  secondScreen: THREE.Vector3;
   doctorHead: THREE.Vector3;
   patientHead: THREE.Vector3;
   /** Desk top centre: the note sheet rises from here. */
@@ -147,6 +147,62 @@ export interface RoomAnchors {
   warning: THREE.Vector3;
   doctor: THREE.Group;
   patient: THREE.Group;
+  /** Legs for the entrance walk, swapped in for the seated legs while the patient walks. */
+  patientLegs: { seated: THREE.Object3D[]; walk: THREE.Group; pivots: [THREE.Group, THREE.Group] };
+  /**
+   * Empty pivot on the door hinge (floor plan position from DOOR in layout.ts). The scene sets its
+   * rotation.y to the door angle every frame; the door leaf hangs from it and runs along local -z.
+   */
+  door: THREE.Group;
+}
+
+/** Wall screen: a thin frame and dark glass set on the back wall, glass flush with the wall surface (design 12.13). */
+function wallScreen(): THREE.Group {
+  const g = new THREE.Group();
+  const w = LIVE.wall.world.w, h = LIVE.wall.world.h, c = LIVE.wall.center;
+  const rim = 0.045;
+  const glass = part(g, box(w, h, 0.004, 0.002), material("satin", 0x1f2a2e), c.x, c.y, BACK_WALL_Z + 0.002);
+  glass.castShadow = false;
+  const frameM = material("satin", COLORS.legWood);
+  const depth = 0.012;
+  const z = BACK_WALL_Z + depth / 2;
+  for (const side of [-1, 1]) {
+    part(g, box(rim, h + 2 * rim, depth, 0.004), frameM, c.x + side * (w / 2 + rim / 2), c.y, z).castShadow = false;
+    part(g, box(w + 2 * rim, rim, depth, 0.004), frameM, c.x, c.y + side * (h / 2 + rim / 2), z).castShadow = false;
+  }
+  return g;
+}
+
+/** Standing legs for the walk: two hip pivots with a leg and a shoe each. */
+function walkLegs(): { group: THREE.Group; pivots: [THREE.Group, THREE.Group] } {
+  const group = new THREE.Group();
+  const legs = material("matte", COLORS.denim);
+  const shoe = material("satin", 0x2a2522);
+  const pivots = [-1, 1].map((side) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.1, 0.62, 0);
+    part(pivot, new THREE.CapsuleGeometry(0.075, 0.4, 4, 12), legs, 0, -0.3, 0);
+    part(pivot, box(0.13, 0.08, 0.26, 0.03), shoe, 0, -0.58, 0.05);
+    group.add(pivot);
+    return pivot;
+  }) as [THREE.Group, THREE.Group];
+  group.visible = false;
+  return { group, pivots };
+}
+
+/** Pose the patient and the door pivot from an entrance sample (entrance.ts). */
+export function applyEntrance(a: RoomAnchors, s: EntranceSample): void {
+  const walking = s.sit < 0.5;
+  a.patient.visible = s.visible;
+  a.patientLegs.walk.visible = walking;
+  for (const m of a.patientLegs.seated) m.visible = !walking;
+  const swing = Math.sin(s.stride) * 0.55;
+  a.patientLegs.pivots[0].rotation.x = swing;
+  a.patientLegs.pivots[1].rotation.x = -swing;
+  const bob = s.stage === "walking" ? Math.abs(Math.sin(s.stride)) * 0.025 : s.stage === "sitting" ? -Math.sin(Math.PI * s.sit) * 0.03 : 0;
+  a.patient.position.set(s.x, bob, s.z);
+  a.patient.rotation.y = s.heading;
+  a.door.rotation.y = s.door;
 }
 
 const DESK_TOP = 0.775;
@@ -165,8 +221,8 @@ export function buildRoom(): { group: THREE.Group; anchors: RoomAnchors } {
   part(g, box(0.1, H, D, 0.01), wall, -W / 2 - 0.05, H / 2, zMid);
   part(g, box(0.1, H, D, 0.01), wall, W / 2 + 0.05, H / 2, zMid);
 
-  // The transcript, chart and record are frosted cards on the back wall (layout.ts, panels3d.ts),
-  // so no screen frames are drawn: the wall shows through them.
+  // One wall screen, flush on the back wall, carries the transcript, chart and record (layout.ts, panels3d.ts).
+  g.add(wallScreen());
 
   // Desk with a clipboard, a cup and a small plant. Doctor on the left, patient on the right.
   const desk = new THREE.Group();
@@ -203,19 +259,27 @@ export function buildRoom(): { group: THREE.Group; anchors: RoomAnchors } {
   const patient = person({ top: COLORS.sweater, trousers: COLORS.denim, hair: COLORS.hair });
   patient.position.set(SEAT_X, 0.0, PEOPLE_Z);
   patient.rotation.y = -Math.PI / 2 + 0.35;
+  // person() builds the legs first: two thighs, shins and shoes per side, the first six children.
+  const seatedLegs = patient.children.slice(0, 6);
+  const walk = walkLegs();
+  patient.add(walk.group);
   g.add(patient);
+  const door = new THREE.Group();
+  door.position.set(DOOR.hinge.x, 0, DOOR.hinge.z);
+  g.add(door);
 
   g.add(examCouch(), sinkCorner(), wallClock(), pendantLamp());
 
   const anchors: RoomAnchors = {
     wallScreen: v3(LIVE.wall.center),
-    secondScreen: v3(LIVE.record.center),
     doctorHead: new THREE.Vector3(-SEAT_X, HEAD_Y, PEOPLE_Z),
     patientHead: new THREE.Vector3(SEAT_X, HEAD_Y, PEOPLE_Z),
     desk: new THREE.Vector3(0, DESK_TOP + 0.05, PEOPLE_Z),
     warning: v3(LIVE.warning.center),
     doctor,
     patient,
+    patientLegs: { seated: seatedLegs, walk: walk.group, pivots: walk.pivots },
+    door,
   };
   return { group: g, anchors };
 }

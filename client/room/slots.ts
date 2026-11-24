@@ -8,6 +8,8 @@ export interface PanelSlots {
   transcript: HTMLElement;
   chart: HTMLElement;
   record: HTMLElement;
+  /** Patient profile card, after the record in DOM order (tab order: record, card, warning). */
+  profile: HTMLElement;
   warning: HTMLElement;
   note: HTMLElement;
 }
@@ -19,6 +21,7 @@ export const SLOT_SHOT: Record<SlotName, ShotName> = {
   transcript: "live",
   chart: "live",
   record: "live",
+  profile: "live",
   warning: "live",
   note: "note",
 };
@@ -63,17 +66,23 @@ export const ROOM_CSS = `
 .room-panel ul,.room-panel ol{list-style:none;padding:0}
 .room-panel li{margin:0 0 3px}
 .room-panel button{font:inherit;color:${INK};background:#fff;border:1px solid #d6d2ca;border-radius:8px;padding:4px 12px;cursor:pointer}
-.room-wall{display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:minmax(0,1fr);gap:18px;padding:12px 16px}
+.room-wall{display:grid;grid-template-columns:1.1fr .85fr 1.25fr;grid-template-rows:minmax(0,1fr);gap:14px;padding:12px 16px;background:rgba(251,249,245,.95)}
 .room-wall>div{min-width:0;overflow:auto}
 .room-wall>div:first-child{overflow:hidden;display:flex;flex-direction:column}
 .room-wall .panel-transcript{display:flex;flex-direction:column;flex:1;min-height:0}
 .room-wall .panel-transcript h2{flex:none}
 .room-wall .panel-transcript ol{flex:1;min-height:0;overflow:hidden;margin:0;padding:0 0 ${TRANSCRIPT_LINE_PX}px;line-height:${TRANSCRIPT_LINE_PX}px}
 .room-wall .panel-transcript li{margin:0;line-height:${TRANSCRIPT_LINE_PX}px}
-.room-wall>div+div{border-left:1px solid rgba(60,50,40,.12);padding-left:16px}
+.room-wall>div+div{border-left:1px solid rgba(60,50,40,.12);padding-left:14px}
 .room-wall li strong{color:${TEAL}}
-.room-second{padding:12px 16px}
-.room-second h2{color:${MUTED}}
+.room-wall>div:last-child{display:flex;flex-direction:column;gap:8px}
+.room-wall>div:last-child>:nth-child(2){order:-1}
+.gs-profile{display:flex;gap:10px;align-items:flex-start;margin:0}
+.gs-profile .gs-portrait{flex:none;width:56px;height:56px;border-radius:50%;background:#e6eeeb;border:1px solid rgba(60,50,40,.15);object-fit:cover;overflow:hidden;position:relative}
+.gs-profile .gs-silhouette::before{content:"";position:absolute;left:19px;top:9px;width:18px;height:20px;border-radius:50%;background:#9db3ad}
+.gs-profile .gs-silhouette::after{content:"";position:absolute;left:8px;top:32px;width:40px;height:34px;border-radius:50% 50% 0 0;background:#9db3ad}
+.gs-profile h2{margin:0 0 2px}
+.gs-profile p{margin:0 0 2px}
 .room-warning{padding:10px 14px 10px 16px;background:rgba(253,241,240,.92);border:1px solid #f3c9c4;border-left:5px solid ${RED};box-shadow:0 10px 30px rgba(180,35,24,.18)}
 .room-warning strong{color:${RED};text-transform:uppercase;letter-spacing:.04em}
 .room-warning p{margin:0 0 6px}
@@ -85,7 +94,7 @@ export const ROOM_CSS = `
 .room-bubble[data-partial=true]::after{content:"";display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:${MUTED}}
 .room-note{padding:20px 26px;background:#fff;font-size:${NOTE_FONT_PX}px}
 .room-note h2{color:${TEAL};font-size:${NOTE_FONT_PX}px}
-.room-lobby{padding:18px 22px;text-align:center}
+.room-lobby{padding:10px 14px;text-align:center}
 .room-lobby h2{color:${TEAL}}
 .room-lobby section h2{color:${MUTED}}
 .room-lobby button{color:#fff;background:${TEAL};border:0;border-radius:999px;padding:10px 22px}

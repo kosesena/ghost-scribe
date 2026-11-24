@@ -3,12 +3,15 @@
 import * as THREE from "three";
 import { CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { buildLobby, buildRoom, disposeProps, type RoomAnchors } from "./props";
+import { applyEntrance, buildLobby, buildRoom, disposeProps, type RoomAnchors } from "./props";
+import { createEntrance } from "./entrance";
+import { dragPose, insideBox, wheelFactor, zoomPose } from "./orbit";
+import { createPortraitMaker } from "./portrait";
 import { createPanels3D } from "./panels3d";
 import type { PanelSlots } from "./slots";
 import type { RoomViewModel, ShotName } from "./viewModel";
 import { CSS_SCALE, fovFor } from "./layout";
-import { CAMERA_FOV, SHOTS, moveDone, poseAt, startMove, type CameraMove, type Pose } from "./shots";
+import { CAMERA_FOV, SHOTS, holdAt, poseAt, startMove, type CameraMove, type CameraView, type Pose } from "./shots";
 
 export interface SceneOptions {
   shot: ShotName;
@@ -21,7 +24,11 @@ export interface SceneOptions {
 
 export interface RoomScene {
   setShot(shot: ShotName, reducedMotion: boolean): void;
-  /** Apply the view model: bubbles, warning, lobby, note sheet, speaker lean. */
+  /** Glide to a named view (cut with reduced motion). Live restores the default pose exactly. */
+  setView(view: CameraView, reducedMotion: boolean): void;
+  /** The patient's portrait as a PNG data URL, drawn from the figure; undefined if it cannot be rendered. */
+  portrait(patientId: string): string | undefined;
+  /** Apply the view model: patient entrance, bubbles, warning, lobby, note sheet, speaker lean. */
   setModel(model: RoomViewModel, reducedMotion: boolean): void;
   /** Containers on the 3D screens; React portals the panels into them. */
   readonly slots: PanelSlots;
@@ -111,6 +118,61 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   };
   applyPose(current);
 
+  // Look around (design 12.12): drag orbits, wheel and pinch zoom, no pan, no inertia. Every step is
+  // clamped (orbit.ts). A drag cancels a glide in progress. Panels stop their own pointer-down and wheel.
+  const pointers = new Map<number, { x: number; y: number }>();
+  let pinch = 0;
+  const orbitable = () => insideBox(current.position);
+  const setPose = (p: Pose) => {
+    current = p;
+    move = holdAt(p, nowSec());
+  };
+  const pinchDistance = () => {
+    const [a, b] = [...pointers.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
+  const onDown = (e: PointerEvent) => {
+    if ((e.pointerType === "mouse" && e.button !== 0) || !orbitable()) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try {
+      host.setPointerCapture(e.pointerId);
+    } catch {
+      /* capture is only a convenience */
+    }
+    setPose(current);
+    if (pointers.size === 2) pinch = pinchDistance();
+  };
+  const onDrag = (e: PointerEvent) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const next = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, next);
+    if (pointers.size === 1) setPose(dragPose(current, next.x - prev.x, next.y - prev.y));
+    else if (pointers.size === 2) {
+      const d = pinchDistance();
+      if (pinch > 0 && d > 0) setPose(zoomPose(current, pinch / d));
+      pinch = d;
+    }
+  };
+  const onUp = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    pinch = pointers.size === 2 ? pinchDistance() : 0;
+  };
+  const onWheel = (e: WheelEvent) => {
+    if (!orbitable()) return;
+    e.preventDefault();
+    setPose(zoomPose(current, wheelFactor(e.deltaY)));
+  };
+  host.style.touchAction = "none";
+  host.addEventListener("pointerdown", onDown);
+  host.addEventListener("pointermove", onDrag);
+  host.addEventListener("pointerup", onUp);
+  host.addEventListener("pointercancel", onUp);
+  host.addEventListener("wheel", onWheel, { passive: false });
+
+  const entrance = createEntrance();
+  const portraits = createPortraitMaker();
+
   const resize = () => {
     const w = Math.max(1, host.clientWidth);
     const h = Math.max(1, host.clientHeight);
@@ -138,6 +200,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       anchors[who].rotation.x = lean[who];
     }
     applyPose(poseAt(move, now));
+    applyEntrance(anchors, entrance.sample(now));
     panels.tick(now, camera);
     renderer.render(scene, camera);
     cssCamera.copy(camera);
@@ -167,8 +230,16 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       move = startMove(current, shot, nowSec(), reducedMotion);
       panels.setShot(shot, reducedMotion);
     },
+    setView(view, reducedMotion) {
+      reduced = reducedMotion;
+      move = startMove(current, view, nowSec(), reducedMotion);
+      panels.setShot("live", reducedMotion); // none of the four views is the note shot
+    },
+    portrait: (patientId) => portraits.portraitFor(patientId),
     setModel(model, reducedMotion) {
       reduced = reducedMotion;
+      entrance.sync(model.patient, nowSec(), reducedMotion);
+      applyEntrance(anchors, entrance.sample(nowSec()));
       panels.setModel(model, reducedMotion);
       leanTarget = { doctor: model.activeSpeaker === "doctor" ? 0.07 : 0, patient: model.activeSpeaker === "patient" ? 0.07 : 0 };
     },
@@ -181,6 +252,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       document.removeEventListener("visibilitychange", onVisibility);
       ro?.disconnect();
       host.removeEventListener("pointermove", onPointer);
+      host.removeEventListener("pointerdown", onDown);
+      host.removeEventListener("pointermove", onDrag);
+      host.removeEventListener("pointerup", onUp);
+      host.removeEventListener("pointercancel", onUp);
+      host.removeEventListener("wheel", onWheel);
       panels.dispose();
       disposeProps(scene);
       catcher.geometry.dispose();

@@ -1,6 +1,7 @@
 // Fixed 2D control bar (design 12.1, 12.5; Req 11.10, 11.18, 10.7, 10.8, 8.6). Plain HTML, outside the
 // 3D layers, so every control stays reachable in every shot and in the flat view.
 import type { Visit } from "../../shared/schema";
+import type { CameraView } from "./shots";
 
 export type ViewName = "room" | "flat";
 
@@ -17,9 +18,18 @@ export interface ControlBarProps extends BarActions {
   view: ViewName;
   onToggleView: () => void;
   connection: string;
+  /** Camera view buttons (room view only). Omit to hide them. */
+  onCameraView?: (view: CameraView) => void;
 }
 
-export function ControlBar({ state, view, onToggleView, connection, onBegin, onEnd, onSwap, onLobby }: ControlBarProps) {
+const VIEW_LABELS: readonly { view: CameraView; label: string }[] = [
+  { view: "live", label: "Live" },
+  { view: "doctor", label: "Doctor's view" },
+  { view: "door", label: "From the door" },
+  { view: "corner", label: "Exam corner" },
+];
+
+export function ControlBar({ state, view, onToggleView, connection, onCameraView, onBegin, onEnd, onSwap, onLobby }: ControlBarProps) {
   const live = state === "listening";
   return (
     <header className="gs-bar">
@@ -44,6 +54,15 @@ export function ControlBar({ state, view, onToggleView, connection, onBegin, onE
           {view === "room" ? "Switch to flat view" : "Switch to room view"}
         </button>
       </div>
+      {view === "room" && onCameraView && (
+        <div role="group" aria-label="Camera view" style={{ display: "flex", gap: 8 }}>
+          {VIEW_LABELS.map(({ view: v, label }) => (
+            <button key={v} type="button" onClick={() => onCameraView(v)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <span className="gs-grow" />
       <span>{connection}</span>
       <span className="gs-note">Synthetic data only. Not for clinical use.</span>

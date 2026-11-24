@@ -10,8 +10,27 @@ export interface BubbleText {
   partial: boolean;
 }
 
+/** Where the patient is: not in the room, walking in (the entrance plays), or seated. */
+export type PatientPhase = "absent" | "entering" | "seated";
+
+/** Fields of the patient profile card, from the open record (Req 11.22). */
+export interface ProfileCard {
+  name: string;
+  age: number;
+  medications: string[];
+  allergies: string[];
+}
+
 export interface RoomViewModel {
   shot: ShotName;
+  /**
+   * idle is absent; a listening visit is entering (the scene plays the walk once, on the change from
+   * absent, and a later model with the same value does not replay it); ended and signed are seated.
+   * The walk never delays the visit: this field follows the visit state at once (Req 11.20).
+   */
+  patient: PatientPhase;
+  /** From the open record while a visit is under way; absent when idle or detached. */
+  profileCard?: ProfileCard;
   bubbles: { doctor?: BubbleText; patient?: BubbleText };
   warningVisible: boolean;
   noteRaised: boolean;
@@ -25,7 +44,7 @@ export interface PartialTurn {
 }
 
 export interface RoomInput {
-  visit: Pick<Visit, "state" | "turns">;
+  visit: Pick<Visit, "state" | "turns"> & Partial<Pick<Visit, "record">>;
   warnings: readonly Warning[];
   partial?: PartialTurn;
 }
@@ -59,6 +78,20 @@ function bubbleFor(input: RoomInput, speaker: Speaker): BubbleText | undefined {
   return t ? { text: t.text, partial: false } : undefined;
 }
 
+export function patientFor(state: Visit["state"]): PatientPhase {
+  return state === "idle" ? "absent" : state === "listening" ? "entering" : "seated";
+}
+
+/** The profile card text, worded like the record panel (Req 11.22). */
+export function profileCardFor(record: NonNullable<Visit["record"]>): ProfileCard {
+  return {
+    name: record.fullName,
+    age: record.age,
+    medications: record.medications.map((m) => `${m.name} ${m.dose}`),
+    allergies: record.allergies.map((a) => `${a.substance} (${a.reaction})`),
+  };
+}
+
 export function roomViewModel(input: RoomInput): RoomViewModel {
   const { state, turns } = input.visit;
   const shot = shotFor(state);
@@ -79,6 +112,7 @@ export function roomViewModel(input: RoomInput): RoomViewModel {
   }
   const model: RoomViewModel = {
     shot,
+    patient: patientFor(state),
     bubbles,
     // The warning floats over the desk in the live shot. After the visit ends it stays only while a
     // warning is unacknowledged, so Acknowledge stays reachable by Tab (11.9); on the note shot the
@@ -86,6 +120,7 @@ export function roomViewModel(input: RoomInput): RoomViewModel {
     warningVisible: state === "listening" ? input.warnings.length > 0 : state !== "idle" && input.warnings.some((w) => !w.acknowledgedAt),
     noteRaised: state === "ended" || state === "signed",
   };
+  if (state !== "idle" && input.visit.record) model.profileCard = profileCardFor(input.visit.record);
   if (activeSpeaker) model.activeSpeaker = activeSpeaker;
   return model;
 }

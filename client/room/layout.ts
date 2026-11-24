@@ -104,18 +104,52 @@ function placeOnPlane(pose: Pose, s: ScreenPlan): PanelPlacement {
 export const SEAT_X = 1.05;
 export const HEAD_Y = 1.42;
 export const PEOPLE_Z = -0.5;
-/** Back wall plane of the exam room and the wall screen just in front of it. */
+/** Back wall plane of the exam room. The wall screen sits flush on it (design 12.13). */
 export const BACK_WALL_Z = -2.35;
-const WALL_PANEL_Z = BACK_WALL_Z + 0.09;
+/** The glass is the wall surface; the CSS3D panel floats a hair in front so it never z-fights with it. */
+export const WALL_PANEL_Z = BACK_WALL_Z + 0.02;
+
+/**
+ * Door in the right side wall near the front (design 12.11, Req 11.20). Position and swing data only:
+ * the door mesh reads this, and so does the entrance path. The leaf hangs from the hinge edge and runs
+ * along -z when closed; it swings into the room (toward -x) by `swing` radians about the vertical axis
+ * through `hinge`. The hinge is on the front edge, so the open leaf lies across the front of the room,
+ * not across the path.
+ */
+export const DOOR = {
+  /** Inner face of the right wall. */
+  wallX: 3.5,
+  /** Middle of the doorway along z. */
+  centerZ: 1.7,
+  width: 0.9,
+  height: 2.1,
+  /** Hinge position on the floor plan: the front edge of the doorway. */
+  hinge: { x: 3.5, z: 1.7 + 0.45 },
+  /** Largest opening angle of the leaf, in radians (about 80 degrees). */
+  swing: 1.4,
+} as const;
+
+/** Yaw of the seated patient (facing the doctor, a little toward the camera). */
+export const PATIENT_SEAT_YAW = -Math.PI / 2 + 0.35;
+
+/**
+ * Where the patient walks (design 12.11): outside the door, through the doorway, across the front of the
+ * room, then to the chair. Points are x, z on the floor. The last point is the seat.
+ */
+export const ENTRANCE_PATH: readonly { x: number; z: number }[] = [
+  { x: DOOR.wallX + 0.3, z: DOOR.centerZ },
+  { x: DOOR.wallX - 0.7, z: DOOR.centerZ - 0.15 },
+  { x: 1.9, z: 0.2 },
+  { x: SEAT_X, z: PEOPLE_Z },
+];
 
 // Screen plan for the live shot (reference viewport 1280x664). Every card is drawn at about 0.92
 // screen px per CSS px (16 px text shows at about 14.7 px), so a card is only as big as its text needs.
-// Two frosted cards hang on the back wall (transcript and chart, then the record), bubbles sit beside
-// the heads, and the warning floats over the desk between the people. The people, desk and props stay
-// clear below and between the cards.
+// One wall screen holds transcript, chart and record (with the profile card) flush on the back wall.
+// Bubbles sit beside the heads and the warning floats over the desk between the people. The people,
+// desk and props stay clear below and between.
 const PLAN = {
-  wall: { x: 222, y: 22, w: 590, px: { w: 640, h: 216 }, z: WALL_PANEL_Z, flat: "top" },
-  record: { x: 836, y: 22, w: 262, px: { w: 284, h: 228 }, z: WALL_PANEL_Z, flat: "top" },
+  wall: { x: 140, y: 14, w: 1000, px: { w: 1090, h: 250 }, z: WALL_PANEL_Z },
   bubbleDoctor: { x: 60, y: 258, w: 276, px: { w: 300, h: 112 }, z: -0.2 },
   bubblePatient: { x: 944, y: 258, w: 276, px: { w: 300, h: 112 }, z: -0.2 },
   warning: { x: 466, y: 248, w: 348, px: { w: 378, h: 124 }, z: -0.25 },
@@ -123,7 +157,6 @@ const PLAN = {
 
 export const LIVE = {
   wall: placeOnPlane(SHOTS.live, PLAN.wall),
-  record: placeOnPlane(SHOTS.live, PLAN.record),
   warning: placeOnPlane(SHOTS.live, PLAN.warning),
   bubbleDoctor: placeOnPlane(SHOTS.live, PLAN.bubbleDoctor),
   bubblePatient: placeOnPlane(SHOTS.live, PLAN.bubblePatient),
@@ -132,7 +165,7 @@ export type LivePanel = keyof typeof LIVE;
 
 /** Off the live shot: note sheet (rises from the desk) and the lobby panel. Sized for their own shots. */
 export const NOTE_SHEET = { px: { w: 760, h: 480 }, world: { w: 2.2, h: 1.39 }, tilt: 0, center: { x: 0, y: 1.55, z: 0.6 } };
-export const LOBBY_SIGN = { px: { w: 440, h: 270 }, world: { w: 1.6, h: 0.98 }, tilt: 0, center: { x: LOBBY_OFFSET_X + 0.2, y: 0.9, z: 0.7 } };
+export const LOBBY_SIGN = { px: { w: 300, h: 200 }, world: { w: 1.09, h: 0.73 }, tilt: 0, center: { x: LOBBY_OFFSET_X + 0.2, y: 0.9, z: 0.7 } };
 
 /**
  * CSS3D world scale. The scene is built in metres, but CSS3DRenderer works in CSS pixels: with metre

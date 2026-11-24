@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(import.meta.dirname, "..");
 const SRC = /\.(ts|tsx)$/;
 /** Files allowed to import "three". Everything else must stay free of it. */
-const THREE_ALLOWED = new Set(["client/room/scene.ts", "client/room/props.ts", "client/room/panels3d.ts"]);
+const THREE_ALLOWED = new Set(["client/room/scene.ts", "client/room/props.ts", "client/room/panels3d.ts", "client/room/portrait.ts"]);
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -64,6 +64,14 @@ describe("room import rules (Req 11.1, 11.12, 11.17)", () => {
       if (/\bnew URL\(/.test(code)) bad.push(`${rel(f)}: new URL(`);
     }
     expect(bad).toEqual([]);
+  });
+
+  it("the portrait loads no image file, URL or network resource (Req 11.22)", () => {
+    const code = stripComments(readFileSync(join(ROOT, "client/room/portrait.ts"), "utf8"));
+    expect(code).not.toMatch(/\bnew Image\b|\bImage\(|\bfetch\(|XMLHttpRequest|TextureLoader|ImageBitmap|\.src\s*=|createImageBitmap|import\(/);
+    expect(code).toMatch(/toDataURL/);
+    // The only specifier it may import is three and the figure builder in props.ts.
+    expect(specifiers(readFileSync(join(ROOT, "client/room/portrait.ts"), "utf8")).map((s) => s.spec).sort()).toEqual(["./props", "three"]);
   });
 
   it("shared/ never imports three", () => {
