@@ -335,7 +335,7 @@ crowd, and change the look-around of 9.30 and 9.31 to a full 360 degrees with wa
 `client/` imports a GLTF loader" and where 9.30 says "clamped inside the room", these tasks take precedence.
 Do 9.36 first (the file and its contract), then 9.37 and 9.38 can run in parallel. Run 9.24 after 9.46.
 
-- [ ] 9.36 Model the villa in Blender (Claude Code): villa-style clinic with a garden, garden gate, path,
+- [x] 9.36 Model the villa in Blender (Claude Code): villa-style clinic with a garden, garden gate, path,
   waiting benches, a door for the called patient, and the anchor empties named in design 12.15 (`gate`,
   `path_0..n`, `bench_0..k`, `pet_0..k`, `villa_door`, optional `cutaway_*`). Style as in 11.23. Export one
   GLB with meshopt compression and textures at most 2048 px to `public/models/villa.glb`; keep the `.blend`
