@@ -14,3 +14,12 @@ Open after v2 (fixed in v3): the note sheet text is far below 14 px and the unac
 the transcript card cuts its first line when it scrolls; the lobby is still bare.
 
 Open after v3: the lobby card is blank again (glass card with no text) and the lobby camera is too close; the transcript's first visible line can start mid-sentence.
+
+**Between v3 and v4 (Claude Code, not Kiro):** two-part arms with hands on the forearm ends, simple faces
+(eyes with a catch-light, brows, a smile) and a real stethoscope, in `person()` of `client/room/props.ts`
+(`claude-people-arms-face.png`). Cosmetic work was split off to Claude Code so Kiro's runs stay on the
+spec, the core and the tests.
+
+**v4 attempt 1 (`prompt-12`):** the agent compared v2 and v3 with `git diff`, found nothing in the lobby
+code that changed, and stopped without editing anything: it would not write a regression test for a
+cause it could not confirm, and asked for a render or a go-ahead on the likely fix.

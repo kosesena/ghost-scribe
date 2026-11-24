@@ -56,6 +56,47 @@ interface Outfit {
   coat?: boolean;
 }
 
+/** A capsule from one point to another: upper arms and forearms. */
+function limb(parent: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3, radius: number, mat: THREE.Material): THREE.Mesh {
+  const dir = to.clone().sub(from);
+  const mesh = part(parent, new THREE.CapsuleGeometry(radius, Math.max(dir.length() - 2 * radius, 0.01), 4, 10), mat, 0, 0, 0);
+  mesh.position.copy(from).add(to).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return mesh;
+}
+
+/** Simple face: eyes with a catch-light, brows in the hair colour and a soft smile. Faces +z like the body. */
+function face(g: THREE.Group, s: number, hair: number): void {
+  const ink = material("satin", 0x1f2326);
+  const shine = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const brow = material("matte", hair);
+  for (const side of [-1, 1]) {
+    part(g, new THREE.SphereGeometry(0.019 * s, 16, 12), ink, side * 0.045 * s, 1.445 * s, 0.117 * s);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.006 * s, 8, 6), shine);
+    glint.position.set((side * 0.045 + 0.006) * s, 1.452 * s, 0.134 * s);
+    g.add(glint);
+    const b = part(g, new THREE.CapsuleGeometry(0.007 * s, 0.03 * s, 4, 8), brow, side * 0.047 * s, 1.49 * s, 0.108 * s);
+    b.rotation.z = Math.PI / 2 + side * 0.18;
+  }
+  const smile = part(g, new THREE.TorusGeometry(0.026 * s, 0.006 * s, 6, 18, Math.PI * 0.8), material("matte", 0xa65f4f), 0, 1.398 * s, 0.121 * s);
+  smile.rotation.z = Math.PI + Math.PI * 0.1; // arc opens upward: a smile
+}
+
+/** Stethoscope round the doctor's neck: teal tube behind the neck, earpieces on one side, chest piece on the other. */
+function stethoscope(g: THREE.Group, s: number): void {
+  const tubeM = material("satin", COLORS.teal);
+  const metal = new THREE.MeshPhysicalMaterial({ color: COLORS.chrome, roughness: 0.2, metalness: 0.9 });
+  const p = (x: number, y: number, z: number) => new THREE.Vector3(x * s, y * s, z * s);
+  const curve = new THREE.CatmullRomCurve3([
+    p(-0.055, 1.06, 0.15), p(-0.075, 1.17, 0.12), p(-0.085, 1.25, 0.02), p(0, 1.27, -0.08),
+    p(0.085, 1.25, 0.02), p(0.075, 1.15, 0.13), p(0.07, 1.02, 0.15), p(0.065, 0.94, 0.155),
+  ]);
+  part(g, new THREE.TubeGeometry(curve, 64, 0.011 * s, 8, false), tubeM, 0, 0, 0);
+  for (const dx of [-0.018, 0.018]) part(g, new THREE.CapsuleGeometry(0.006 * s, 0.05 * s, 4, 8), metal, (-0.055 + dx) * s, 1.03 * s, 0.155 * s); // earpieces
+  const bell = part(g, new THREE.CylinderGeometry(0.032 * s, 0.032 * s, 0.016 * s, 24), metal, 0.065 * s, 0.925 * s, 0.16 * s);
+  bell.rotation.x = Math.PI / 2; // chest piece faces out
+}
+
 function person(o: Outfit): THREE.Group {
   const g = new THREE.Group();
   const s = HUMAN / 1.75;
@@ -66,14 +107,19 @@ function person(o: Outfit): THREE.Group {
   part(g, new THREE.CapsuleGeometry(0.09 * s, 0.4 * s, 4, 12), legs, -0.1 * s, 0.28 * s, 0.5 * s); // shins
   part(g, box(0.16 * s, 0.08 * s, 0.26 * s, 0.03), material("satin", 0x2a2522), -0.1 * s, 0.04 * s, 0.56 * s); // shoes
   part(g, box(0.42 * s, 0.6 * s, 0.26 * s, 0.08), top, 0, 0.95 * s, 0); // torso
-  part(g, new THREE.CapsuleGeometry(0.055 * s, 0.35 * s, 4, 10), top, -0.26 * s, 0.9 * s, 0.1 * s).rotation.x = 0.7; // arms
-  part(g, new THREE.CapsuleGeometry(0.055 * s, 0.35 * s, 4, 10), top, 0.26 * s, 0.9 * s, 0.1 * s).rotation.x = 0.7;
-  for (const x of [-0.26, 0.26]) part(g, new THREE.SphereGeometry(0.06 * s, 14, 10), skin, x * s, 0.78 * s, 0.24 * s); // hands
+  // Arms in two parts: upper arm hangs from the shoulder, forearm reaches forward; the hand sits on its end.
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x * s, y * s, z * s);
+  for (const side of [-1, 1]) {
+    const shoulder = v(side * 0.23, 1.17, 0), elbow = v(side * 0.25, 0.9, 0.06), wrist = v(side * 0.17, 0.84, 0.32);
+    part(g, new THREE.SphereGeometry(0.062 * s, 14, 10), top, shoulder.x, shoulder.y, shoulder.z);
+    limb(g, shoulder, elbow, 0.055 * s, top);
+    limb(g, elbow, wrist, 0.05 * s, top);
+    const hand = part(g, new THREE.SphereGeometry(0.052 * s, 14, 10), skin, wrist.x, wrist.y, wrist.z + 0.03 * s);
+    hand.scale.set(0.85, 0.7, 1.15);
+  }
   part(g, new THREE.CylinderGeometry(0.05 * s, 0.06 * s, 0.08 * s, 14), skin, 0, 1.27 * s, 0); // neck
   if (o.coat) {
-    // Teal stethoscope round the neck: the one accent on the doctor.
-    const tube = part(g, new THREE.TorusGeometry(0.12 * s, 0.014 * s, 8, 28), material("satin", COLORS.teal), 0, 1.16 * s, 0.05 * s);
-    tube.rotation.x = Math.PI / 2 - 0.6; // ring round the collar, front end hanging down the chest
+    stethoscope(g, s); // the one accent on the doctor
   } else {
     part(g, new THREE.TorusGeometry(0.085 * s, 0.03 * s, 8, 20), top, 0, 1.24 * s, 0).rotation.x = Math.PI / 2; // knit collar
   }
@@ -81,6 +127,7 @@ function person(o: Outfit): THREE.Group {
   head.scale.set(1, 1.12, 1);
   const cap = part(g, new THREE.SphereGeometry(0.14 * s, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), material("matte", o.hair), 0, 1.45 * s, -0.01 * s);
   cap.rotation.x = -0.35;
+  face(g, s, o.hair);
   return g;
 }
 
