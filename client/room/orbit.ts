@@ -56,7 +56,12 @@ export function clampPose(pose: Pose): Pose {
   let position = clampPosition(fromSpherical(pose.target, limited));
   // The box or desk clamp can pull the camera inside the minimum distance; push it back out once.
   const d = Math.hypot(position.x - pose.target.x, position.y - pose.target.y, position.z - pose.target.z);
-  if (d < DISTANCE.min) position = clampPosition(fromSpherical(pose.target, { ...toSpherical({ position, target: pose.target }), dist: DISTANCE.min + 1e-6 }));
+  // Push out with a real margin and re-check: the second box clamp can pull it back a few micrometres
+  // (fast-check seed 1855423172 found 1.1999972 m).
+  for (let i = 0, dd = d; i < 3 && dd < DISTANCE.min; i++) {
+    position = clampPosition(fromSpherical(pose.target, { ...toSpherical({ position, target: pose.target }), dist: DISTANCE.min + 1e-3 }));
+    dd = Math.hypot(position.x - pose.target.x, position.y - pose.target.y, position.z - pose.target.z);
+  }
   return { position, target: { ...pose.target } };
 }
 

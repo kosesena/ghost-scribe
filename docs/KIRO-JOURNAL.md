@@ -128,3 +128,14 @@ matcher: exact ID wins, name needs the exact birth date, order-independent, two 
 match), a deterministic matcher with no LLM call, fixed greeting templates, and tasks 1.5-1.7, 4.12-4.17,
 6.9, 8.6, 9.47-9.55. One assumption was stale: it believed `villa.glb` had no `exam_slot` anchor, but
 Claude Code had already shipped it, so task 9.52 is partly done.
+
+**24 Nov: 3D frozen, Phase 3 chart core (`prompt-19`).** After the villa, tour, Rule Room and subtitle work
+(Claude Code, cosmetic), Sena froze the 3D and moved to the core. The agent built tasks 3.1 to 3.7 in
+`shared/chart.ts`: `filterPatch` (drops items whose turn ids are unknown or whose evidence is not in a
+cited turn, with a reason), keyed and idempotent `mergeChart`, `removeItem`, `normaliseMedications`
+(canonical names from the drug dictionary, unknown drugs `unchecked`) and a `PatchQueue` model for 3.7;
+253 tests. It listed seven spec ambiguities instead of guessing silently, among them: a stopped medicine
+stays in the chart with `status: "dropped"` (Phase 4 warnings must skip it), a removed key is blocked for
+every later turn, and evidence matching ignores case and spacing but not punctuation. Claude Code fixed a
+flaky orbit property test in passing (a second box clamp pulled the camera micrometres inside the
+minimum distance; fast-check seed 1855423172).

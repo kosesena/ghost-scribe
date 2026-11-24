@@ -71,22 +71,22 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 ## Phase 3: Chart core
 
-- [ ] 3.1 `filterPatch(patch, turns)`: drop items with unknown turn ids or unsupported evidence; return
+- [x] 3.1 `filterPatch(patch, turns)`: drop items with unknown turn ids or unsupported evidence; return
   dropped list.
   _Requirements: 4.6, 4.7, 4.8_
-- [ ] 3.2 **[PBT]** `filterPatch` keeps only items whose evidence is a normalised substring of a cited
+- [x] 3.2 **[PBT]** `filterPatch` keeps only items whose evidence is a normalised substring of a cited
   turn, and whose turn ids exist.
   _Requirements: 4.7, 4.8_
-- [ ] 3.3 `mergeChart(chart, patch)`: keys, latest value wins, source merge, `dropped` handling, removed
+- [x] 3.3 `mergeChart(chart, patch)`: keys, latest value wins, source merge, `dropped` handling, removed
   keys respected.
   _Requirements: 5.1, 5.4, 5.5, 5.6, 4.16_
-- [ ] 3.4 **[PBT]** `mergeChart` is idempotent and never removes unmentioned items.
+- [x] 3.4 **[PBT]** `mergeChart` is idempotent and never removes unmentioned items.
   _Requirements: 5.2, 5.3_
-- [ ] 3.5 **[PBT]** One entry per key with merged unique sources; every item has at least one source.
+- [x] 3.5 **[PBT]** One entry per key with merged unique sources; every item has at least one source.
   _Requirements: 5.4, 5.7_
-- [ ] 3.6 Medication normalisation step for patches: canonical name, mark unknown drugs "unchecked".
+- [x] 3.6 Medication normalisation step for patches: canonical name, mark unknown drugs "unchecked".
   _Requirements: 4.9, 4.10, 6.13_
-- [ ] 3.7 **[PBT]** Applying patches in turn order gives the same chart regardless of response timing
+- [x] 3.7 **[PBT]** Applying patches in turn order gives the same chart regardless of response timing
   (ordered queue model).
   _Requirements: 4.11_
 
