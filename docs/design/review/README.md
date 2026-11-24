@@ -30,3 +30,9 @@ Our headless screenshot still shows the lobby card blank, although its DOM holds
 is not hidden, so the remaining question is whether this is a software-rendering artefact of headless
 Chrome or a real bug: to be checked in a normal browser. Claude Code also fixed one-legged figures (two
 legs now) and moved the stethoscope off the coat surface.
+
+**Checked in a real browser (Sena's Chrome, 24 Nov 19:06):** the lobby card shows "Reception", the demo
+visit and Begin visit. The blank card was an artefact of our headless, software-rendered screenshots,
+not a bug in the app. The agent had suspected exactly this ("probably in how Chrome draws the page") and
+refused to write a test for a cause it could not confirm. Open: the card is large and covers part of the
+bench and the desk.
