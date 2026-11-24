@@ -32,6 +32,11 @@ export function shotForTarget(slots: PanelSlots, target: EventTarget | null): Sh
   return undefined;
 }
 
+/** Transcript line height. The card scrolls in whole multiples of it, so no line is ever cut. */
+export const TRANSCRIPT_LINE_PX = 21;
+/** Note sheet text size in CSS pixels; the note shot shows it at about 0.94 screen px per CSS px. */
+export const NOTE_FONT_PX = 20;
+
 const TEAL = "#0e6b63";
 const INK = "#1f2a2e";
 const MUTED = "#5f6b6e";
@@ -57,8 +62,13 @@ export const ROOM_CSS = `
 .room-panel ul,.room-panel ol{list-style:none;padding:0}
 .room-panel li{margin:0 0 3px}
 .room-panel button{font:inherit;color:${INK};background:#fff;border:1px solid #d6d2ca;border-radius:8px;padding:4px 12px;cursor:pointer}
-.room-wall{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:12px 16px}
+.room-wall{display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:minmax(0,1fr);gap:18px;padding:12px 16px}
 .room-wall>div{min-width:0;overflow:auto}
+.room-wall>div:first-child{overflow:hidden;display:flex;flex-direction:column}
+.room-wall .panel-transcript{display:flex;flex-direction:column;flex:1;min-height:0}
+.room-wall .panel-transcript h2{flex:none}
+.room-wall .panel-transcript ol{flex:1;min-height:0;overflow:hidden;margin:0;padding:0 0 ${TRANSCRIPT_LINE_PX}px;line-height:${TRANSCRIPT_LINE_PX}px}
+.room-wall .panel-transcript li{margin:0;line-height:${TRANSCRIPT_LINE_PX}px}
 .room-wall>div+div{border-left:1px solid rgba(60,50,40,.12);padding-left:16px}
 .room-wall li strong{color:${TEAL}}
 .room-second{padding:12px 16px}
@@ -72,8 +82,8 @@ export const ROOM_CSS = `
 .room-bubble[data-who=patient]::before{content:"Patient";color:${MUTED}}
 .room-bubble[data-partial=true]{font-style:italic}
 .room-bubble[data-partial=true]::after{content:"";display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:${MUTED}}
-.room-note{padding:16px 22px;background:rgba(255,255,255,.96)}
-.room-note h2{color:${TEAL}}
+.room-note{padding:20px 26px;background:#fff;font-size:${NOTE_FONT_PX}px}
+.room-note h2{color:${TEAL};font-size:${NOTE_FONT_PX}px}
 .room-lobby{padding:18px 22px;text-align:center}
 .room-lobby h2{color:${TEAL}}
 .room-lobby section h2{color:${MUTED}}
@@ -84,3 +94,11 @@ export const ROOM_CSS = `
   .gs-bar *,.room-panel,.room-panel *,.room-bubble{transition:none!important;animation:none!important}
 }
 `;
+
+/** Scroll the transcript to its end on a whole-line boundary: the heading stays put and no line is cut. */
+export function snapTranscript(slot: HTMLElement): void {
+  const list = slot.querySelector("ol");
+  if (!list) return;
+  const max = list.scrollHeight - list.clientHeight;
+  list.scrollTop = Math.max(0, Math.ceil(max / TRANSCRIPT_LINE_PX) * TRANSCRIPT_LINE_PX);
+}

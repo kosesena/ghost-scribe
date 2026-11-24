@@ -17,7 +17,7 @@ const COLORS = {
   mint: 0x9cc8b8, porcelain: 0xfbfbf8, chrome: 0xc9ced1, sharps: 0xf2c230, sharpsLid: 0xc0392b,
 };
 
-type Role = "shell" | "satin" | "matte";
+type Role = "shell" | "satin" | "matte" | "bowl";
 const materialCache = new Map<string, THREE.MeshPhysicalMaterial>();
 /** Material by role: glossy shell, dark satin, matte fabric. Shared, so geometry stays cheap. */
 function material(role: Role, color: number): THREE.MeshPhysicalMaterial {
@@ -29,7 +29,9 @@ function material(role: Role, color: number): THREE.MeshPhysicalMaterial {
         ? new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 0.25, clearcoatRoughness: 0.4 })
         : role === "satin"
           ? new THREE.MeshPhysicalMaterial({ color, roughness: 0.45, metalness: 0.1 })
-          : new THREE.MeshPhysicalMaterial({ color, roughness: 0.85 });
+          : role === "bowl"
+            ? new THREE.MeshPhysicalMaterial({ color, roughness: 0.45, metalness: 0.1, side: THREE.DoubleSide })
+            : new THREE.MeshPhysicalMaterial({ color, roughness: 0.85 });
     materialCache.set(key, m);
   }
   return m;
@@ -232,23 +234,88 @@ function pendantLamp(): THREE.Group {
   return l;
 }
 
-/** Lobby: reception desk, two benches, a plant and a warm accent wall. Offset along x from the exam room. */
+/** Lobby palette: pale stone floor, taupe walls, walnut slats, travertine-look desk, copper-wood tops. */
+const LOBBY = {
+  floor: 0xe6e1d4, wall: 0xd8cdb9, stone: 0xb9a68d, vein: 0xdccfb9, slatA: 0x4a2a1a, slatB: 0x5e3622, slatBase: 0x1d110b,
+  topWood: 0xb85f2a, deskWood: 0x7a4a2c, trim: 0xefe2c9, black: 0x1c1a19, rug: 0xd6cdb2, fabric: 0xd9cfba,
+};
+
+/** Wall-hung round planter: black half bowl on a bracket with a few leaves. Faces +z. */
+function wallPlanter(parent: THREE.Object3D, x: number, y: number, z: number, size: number): void {
+  const black = material("satin", LOBBY.black);
+  part(parent, box(0.05 * size, 0.05 * size, 0.1 * size, 0.01), black, x, y + 0.02, z + 0.05 * size); // bracket
+  const bowl = part(parent, new THREE.SphereGeometry(0.17 * size, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), material("bowl", LOBBY.black), x, y, z + 0.17 * size);
+  bowl.castShadow = false;
+  const leaf = material("matte", COLORS.leaf);
+  for (const [lx, ly, tilt] of [[-0.07, 0.1, 0.35], [0.0, 0.14, 0], [0.07, 0.1, -0.35]] as const) {
+    const l = part(parent, new THREE.SphereGeometry(0.05 * size, 12, 10), leaf, x + lx * size, y + ly * size, z + 0.17 * size);
+    l.scale.set(0.8, 1.5, 0.8);
+    l.rotation.z = tilt;
+  }
+}
+
+/** Ceiling pendant: thin black cord and a tube shade with a warm glowing lower end. */
+function pendant(parent: THREE.Object3D, x: number, drop: number, top: number, z: number): void {
+  const black = material("satin", LOBBY.black);
+  const cordLen = top - drop - 0.2;
+  part(parent, new THREE.CylinderGeometry(0.004, 0.004, cordLen, 6), black, x, drop + 0.2 + cordLen / 2, z).castShadow = false;
+  part(parent, new THREE.CylinderGeometry(0.035, 0.035, 0.4, 16), black, x, drop + 0.2, z).castShadow = false;
+  const glow = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffd9a0, emissiveIntensity: 1.1, roughness: 0.4 });
+  part(parent, new THREE.CylinderGeometry(0.03, 0.03, 0.05, 16), glow, x, drop - 0.005, z).castShadow = false;
+}
+
+/** Lobby: marble-look reception desk with wood tops, a walnut slat wall with pendants, wall planters and a bench. */
 export function buildLobby(): THREE.Group {
   const g = new THREE.Group();
   g.position.x = LOBBY_OFFSET_X;
-  part(g, box(7, 0.1, 6, 0.01), material("satin", COLORS.floor), 0, -0.05, -1);
-  part(g, box(7, 3.1, 0.1, 0.01), material("matte", COLORS.wall), 0, 1.55, -3.05);
-  part(g, box(3.0, 3.1, 0.04, 0.01), material("satin", COLORS.wood), 0, 1.55, -2.98); // wood accent panel
-  part(g, box(2.2, 1.0, 0.7, 0.04), material("shell", COLORS.shell), 0, 0.5, -1.8); // reception desk
-  part(g, box(2.2, 0.06, 0.8, 0.02), material("shell", COLORS.teal), 0, 1.03, -1.8);
-  for (const x of [-2.4, 2.4]) {
-    part(g, box(1.4, 0.1, 0.45, 0.04), material("satin", COLORS.leather), x, 0.45, 0.4);
-    part(g, box(1.4, 0.4, 0.08, 0.04), material("satin", COLORS.leather), x, 0.7, 0.2);
-    for (const lx of [-0.6, 0.6]) part(g, box(0.05, 0.4, 0.4, 0.01), material("satin", COLORS.legWood), x + lx, 0.2, 0.4);
+  const backZ = -3.0;
+  const H = 3.5;
+  part(g, box(7, 0.1, 6, 0.01), material("shell", LOBBY.floor), 0, -0.05, -1);
+  part(g, box(7, H, 0.1, 0.01), material("matte", LOBBY.wall), 0, H / 2, backZ - 0.05);
+  part(g, box(0.1, H, 6, 0.01), material("matte", LOBBY.wall), -3.55, H / 2, -1);
+  part(g, box(0.1, H, 6, 0.01), material("matte", LOBBY.wall), 3.55, H / 2, -1);
+  part(g, box(7, 0.1, 0.03, 0.005), material("shell", COLORS.shell), 0, 0.05, backZ + 0.015); // skirting
+  part(g, new THREE.CylinderGeometry(1.3, 1.3, 0.008, 40), material("matte", LOBBY.rug), 2.6, 0.004, 0.2).scale.set(1, 1, 0.7); // rug
+
+  // Vertical wood slat wall: dark backing and 22 walnut slats, a pale cap strip on top.
+  const wallX0 = 0.1, wallW = 3.3, slatH = 3.0;
+  part(g, box(wallW, slatH, 0.03, 0.005), material("matte", LOBBY.slatBase), wallX0 + wallW / 2, slatH / 2, backZ + 0.015);
+  const slats = 22;
+  for (let i = 0; i < slats; i++) {
+    const x = wallX0 + (wallW / slats) * (i + 0.5);
+    part(g, box(0.06, slatH - 0.05, 0.06, 0.008), material("satin", i % 3 === 0 ? LOBBY.slatA : LOBBY.slatB), x, (slatH - 0.05) / 2 + 0.02, backZ + 0.06);
   }
-  part(g, new THREE.CylinderGeometry(0.2, 0.16, 0.4, 20), material("satin", COLORS.pot), 3.0, 0.2, -2.3);
-  part(g, new THREE.SphereGeometry(0.4, 20, 16), material("matte", COLORS.leaf), 3.0, 0.8, -2.3);
-  part(g, new THREE.SphereGeometry(0.28, 20, 16), material("matte", COLORS.leaf), 3.2, 1.2, -2.2);
+  part(g, box(wallW + 0.04, 0.04, 0.12, 0.008), material("shell", LOBBY.trim), wallX0 + wallW / 2, slatH + 0.02, backZ + 0.06);
+  for (const x of [0.6, 1.4, 2.2, 3.0]) pendant(g, x, 1.9 + (x === 1.4 || x === 3.0 ? 0.1 : 0), H, backZ + 0.4);
+
+  // Wall planters on the plain wall, staggered.
+  for (const [x, y, s] of [[-2.7, 1.9, 1.1], [-1.7, 1.55, 1.2], [-2.2, 1.15, 1.0], [-1.1, 1.95, 0.8]] as const) wallPlanter(g, x, y, backZ, s);
+
+  // Reception desk: tall stone unit behind with a copper-wood top, long stone counter in front with a walnut top.
+  const stone = material("shell", LOBBY.stone);
+  part(g, box(0.95, 1.12, 0.7, 0.02), stone, 0.85, 0.56, -2.45);
+  part(g, box(1.05, 0.04, 0.8, 0.01), material("satin", LOBBY.topWood), 0.85, 1.14, -2.45);
+  part(g, box(2.2, 1.0, 0.65, 0.02), stone, 2.15, 0.5, -1.85);
+  part(g, box(2.28, 0.04, 0.73, 0.01), material("satin", LOBBY.deskWood), 2.15, 1.02, -1.85);
+  part(g, box(0.6, 0.04, 0.01, 0.003), material("satin", 0xd8c8a4), 2.15, 0.6, -1.52); // name plate bar
+  const veins: Array<[number, number, number, number]> = [[1.4, 0.35, 0.7, 0.35], [1.9, 0.8, 0.5, -0.5], [2.6, 0.25, 0.8, 0.2], [3.0, 0.7, 0.45, -0.3]];
+  for (const [vx, vy, vw, rot] of veins) part(g, box(vw, 0.006, 0.006, 0.002), material("matte", LOBBY.vein), vx, vy, -1.52).rotation.z = rot;
+  for (const [vy, vw, rot] of [[0.35, 0.5, 0.4], [0.8, 0.4, -0.3]] as const) part(g, box(vw, 0.006, 0.006, 0.002), material("matte", LOBBY.vein), 0.85, vy, -2.09).rotation.z = rot;
+  part(g, new THREE.CylinderGeometry(0.2, 0.2, 0.9, 28), material("satin", LOBBY.black), -0.15, 0.45, -2.2); // round bin
+  // On the tall unit: a potted plant and a small white card holder.
+  part(g, new THREE.CylinderGeometry(0.06, 0.05, 0.14, 16), material("shell", COLORS.porcelain), 0.7, 1.23, -2.45);
+  for (const [px, py, r] of [[0.7, 1.4, 0.07], [0.66, 1.48, 0.05], [0.75, 1.46, 0.05], [0.7, 1.55, 0.04]] as const) {
+    part(g, new THREE.SphereGeometry(r, 12, 10), material("matte", COLORS.leaf), px, py, -2.45).scale.set(0.8, 1.6, 0.8);
+  }
+  part(g, box(0.05, 0.14, 0.04, 0.008), material("shell", COLORS.porcelain), 1.15, 1.23, -2.4);
+
+  // Waiting bench along the left wall: padded seat, low back and walnut legs.
+  const bench = new THREE.Group();
+  part(bench, box(1.8, 0.14, 0.5, 0.05), material("matte", LOBBY.fabric), 0, 0.44, 0);
+  part(bench, box(1.8, 0.34, 0.1, 0.04), material("matte", LOBBY.fabric), 0, 0.72, -0.22);
+  for (const lx of [-0.8, 0.8]) part(bench, box(0.05, 0.37, 0.4, 0.01), material("satin", LOBBY.deskWood), lx, 0.185, 0);
+  bench.position.set(-2.0, 0, -2.6);
+  g.add(bench);
   return g;
 }
 

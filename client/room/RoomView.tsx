@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { Chart, LobbyPanel, NoteEditor, RecordPanel, Transcript, WarningBanner, type PanelData } from "../panels/placeholders";
 import { createFpsMonitor, loadScene, watchContext, type FallbackReason } from "./capability";
 import type { RoomScene } from "./scene";
-import { shotForTarget, type PanelSlots } from "./slots";
+import { shotForTarget, snapTranscript, type PanelSlots } from "./slots";
 import type { RoomViewModel } from "./viewModel";
 
 export interface RoomViewProps extends PanelData {
@@ -73,10 +73,9 @@ export function RoomView({ model, onFallback, load = loadScene, ...data }: RoomV
     sceneRef.current?.setShot(model.shot, prefersReducedMotion());
   }, [model.shot]);
 
-  // The wall card is small, so keep the newest turn in view: scroll the transcript to its end.
+  // The wall card is small, so keep the newest turn in view: scroll the list to its end by whole lines.
   useLayoutEffect(() => {
-    const el = slots?.transcript;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (slots) snapTranscript(slots.transcript);
   }, [slots, data.visit.turns]);
 
   // Keyboard focus in a panel moves the camera to the shot that shows it (12.5).

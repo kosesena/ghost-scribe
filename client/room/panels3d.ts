@@ -23,6 +23,8 @@ export interface Panels3D {
 export const SHEET_RISE_SECONDS = 0.9;
 /** Sheet progress while the note is raised but the camera is on another shot. */
 const PARKED = 0.15;
+/** How far the floating warning moves back (metres, -z) while the note sheet is up. */
+const WARNING_BEHIND = -1.4;
 
 /** Where the raised note sheet rests, in front of the note shot camera. */
 export const SHEET_REST = new THREE.Vector3(NOTE_SHEET.center.x, NOTE_SHEET.center.y, NOTE_SHEET.center.z);
@@ -71,6 +73,7 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
   // Floating warning above the desk (billboard).
   const warning = box("room-panel room-warning", WARN);
   const warningObj = place(cssScene, warning, WARN, v3(WARN.center));
+  const warningZ = { z: WARN.center.z };
 
   // Note sheet: a thin white box in the scene and the editor panel in front of it.
   const note = box("room-panel room-note", NOTE_SHEET);
@@ -125,9 +128,11 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
     const e = k * k * (3 - 2 * k);
     sheetObj.position.lerpVectors(anchors.desk, SHEET_REST, e);
     sheetBox.position.copy(sheetObj.position).z -= 0.02;
-    const s = worldPerPx(NOTE_SHEET) * (0.4 + 0.6 * e);
+    const s = worldPerPx(NOTE_SHEET) * (0.75 + 0.25 * e);
     sheetObj.scale.setScalar(s);
-    sheetBox.scale.setScalar(0.4 + 0.6 * e);
+    sheetBox.scale.setScalar(0.75 + 0.25 * e);
+    // The warning sits well behind the raised sheet, so the sheet always hides it and never the reverse.
+    warningObj.position.z = warningZ.z + WARNING_BEHIND * (raised ? e : 0);
     const shown = raised || progress > 0;
     setHidden(note, !shown);
     sheetBox.visible = shown;
@@ -159,7 +164,7 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
       retarget();
     },
     tick(nowSec, camera) {
-      const dt = lastSec === undefined ? 0 : Math.min(0.1, nowSec - lastSec);
+      const dt = lastSec === undefined ? 0 : Math.min(0.25, nowSec - lastSec);
       lastSec = nowSec;
       for (const o of [warningObj, doctorBubble.obj, patientBubble.obj]) o.quaternion.copy(camera.quaternion);
       if (progress !== target) {

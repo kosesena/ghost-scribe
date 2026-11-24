@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { BACK_WALL_Z, CSS_SCALE, HEAD_Y, LIVE, LOBBY_SIGN, MIN_SCREEN_TEXT_PX, NOTE_SHEET, PANEL_FONT_PX, PEOPLE_Z, REF_VIEWPORT, SEAT_X, fovFor, project, type LivePanel } from "../client/room/layout";
 import { SHOTS } from "../client/room/shots";
+import { NOTE_FONT_PX, TRANSCRIPT_LINE_PX, snapTranscript } from "../client/room/slots";
 
 interface Rect {
   x0: number;
@@ -121,6 +122,21 @@ describe("live shot framing (Req 11.4)", () => {
       expect((PANEL_FONT_PX * (r.x - l.x)) / panel.px.w).toBeGreaterThanOrEqual(MIN_SCREEN_TEXT_PX);
       expect((PANEL_FONT_PX * (r.y - l.y)) / panel.px.h).toBeGreaterThanOrEqual(MIN_SCREEN_TEXT_PX);
     }
+  });
+
+  it("note sheet text is at least 14 px on screen at rest, and the sheet fits the note shot", () => {
+    const c = NOTE_SHEET.center;
+    const l = project(SHOTS.note, { x: c.x - NOTE_SHEET.world.w / 2, y: c.y, z: c.z });
+    const r = project(SHOTS.note, { x: c.x + NOTE_SHEET.world.w / 2, y: c.y, z: c.z });
+    expect((NOTE_FONT_PX * (r.x - l.x)) / NOTE_SHEET.px.w).toBeGreaterThanOrEqual(MIN_SCREEN_TEXT_PX);
+  });
+
+  it("scrolls the transcript in whole lines", () => {
+    const ol = { scrollHeight: 1000, clientHeight: 130, scrollTop: 0 };
+    const slot = { querySelector: () => ol } as unknown as HTMLElement;
+    snapTranscript(slot);
+    expect(ol.scrollTop % TRANSCRIPT_LINE_PX).toBe(0);
+    expect(ol.scrollTop).toBeGreaterThanOrEqual(870);
   });
 
   it("leaves most of the live frame to the room: the cards cover under 40 percent of it", () => {

@@ -99,3 +99,8 @@ note sheet. We gave it the screenshots and the target look (`prompt-10`). It rea
 both bugs to one cause, the CSS3D layer working in pixels while the scene works in metres, fixed it with
 a scale factor and a test, and warmed up the room with coded clinic props (`kiro-v2-*`). The whole loop is
 in `docs/design/review/README.md`.
+
+**24 Nov: v3.** Same loop (`prompt-11`). The agent explained the tiny note from our screenshot: the frame
+was caught mid-rise at 40% scale. It started the rise at 75%, pushed the warning behind the sheet, fixed
+the transcript to scroll whole lines, and built the lobby from Sena's reference photos in code. 173
+tests. Our v3 screenshots show one regression it could not see: the lobby card is blank again.
