@@ -119,14 +119,27 @@ export function person(o: Outfit): THREE.Group {
   part(g, box(0.42 * s, 0.6 * s, 0.26 * s, 0.08), top, 0, 0.95 * s, 0); // torso
   // Arms in two parts: upper arm hangs from the shoulder, forearm reaches forward; the hand sits on its end.
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x * s, y * s, z * s);
+  const seatArms: THREE.Object3D[] = [];
+  const armPivots: THREE.Group[] = [];
+  const walkArms = new THREE.Group();
+  walkArms.visible = false;
   for (const side of [-1, 1]) {
     const shoulder = v(side * 0.23, 1.17, 0), elbow = v(side * 0.25, 0.9, 0.06), wrist = v(side * 0.17, 0.84, 0.32);
     part(g, new THREE.SphereGeometry(0.062 * s, 14, 10), top, shoulder.x, shoulder.y, shoulder.z);
-    limb(g, shoulder, elbow, 0.055 * s, top);
-    limb(g, elbow, wrist, 0.05 * s, top);
+    seatArms.push(limb(g, shoulder, elbow, 0.055 * s, top), limb(g, elbow, wrist, 0.05 * s, top));
     const hand = part(g, new THREE.SphereGeometry(0.052 * s, 14, 10), skin, wrist.x, wrist.y, wrist.z + 0.03 * s);
     hand.scale.set(0.85, 0.7, 1.15);
+    seatArms.push(hand);
+    // Standing arms (Claude Code): hang from the shoulder and swing with the stride while walking.
+    const pivot = new THREE.Group();
+    pivot.position.copy(shoulder);
+    part(pivot, new THREE.CapsuleGeometry(0.052 * s, 0.42 * s, 4, 10), top, side * 0.015 * s, -0.27 * s, 0);
+    part(pivot, new THREE.SphereGeometry(0.05 * s, 12, 10), skin, side * 0.02 * s, -0.55 * s, 0.01 * s);
+    walkArms.add(pivot);
+    armPivots.push(pivot);
   }
+  g.add(walkArms);
+  g.userData.arms = { seated: seatArms, walk: walkArms, pivots: armPivots };
   part(g, new THREE.CylinderGeometry(0.05 * s, 0.06 * s, 0.08 * s, 14), skin, 0, 1.27 * s, 0); // neck
   if (o.coat) {
     stethoscope(g, s); // the one accent on the doctor
@@ -210,6 +223,7 @@ export function applyEntrance(a: RoomAnchors, s: EntranceSample): void {
   a.patientLegs.walk.visible = walking;
   for (const m of a.patientLegs.seated) m.visible = !walking;
   const swing = Math.sin(s.stride) * 0.55;
+  poseArms(a.patient, walking, walking ? swing : 0);
   a.patientLegs.pivots[0].rotation.x = swing;
   a.patientLegs.pivots[1].rotation.x = -swing;
   const bob = s.stage === "walking" ? Math.abs(Math.sin(s.stride)) * 0.025 : s.stage === "sitting" ? -Math.sin(Math.PI * s.sit) * 0.03 : 0;
@@ -529,19 +543,29 @@ export interface PersonFigure {
 }
 /** A crowd person: the person() builder with its own palette, plus standing legs for the walk. */
 export function crowdPerson(o: Outfit): PersonFigure {
-  const group = person({ ...o, faceless: true });
+  const group = person({ ...o, faceless: false }); // Sena, 24 Nov: crowd people get eyes and a smile too
   const seated = group.children.slice(0, 6);
   const walk = walkLegs(o.trousers);
   group.add(walk.group);
   return { group, seated, walk: walk.group, pivots: walk.pivots };
 }
 /** Seated on a bench or standing and walking. `stride` is the metres walked so far. */
+/** Arms hang and swing opposite the legs while standing; they rest forward while seated. */
+export function poseArms(g: THREE.Object3D, standing: boolean, swing: number): void {
+  const a = g.userData.arms as { seated: THREE.Object3D[]; walk: THREE.Group; pivots: THREE.Group[] } | undefined;
+  if (!a) return;
+  a.walk.visible = standing;
+  for (const m of a.seated) m.visible = !standing;
+  a.pivots[0]!.rotation.x = -swing * 0.8;
+  a.pivots[1]!.rotation.x = swing * 0.8;
+}
 export function poseCrowdPerson(f: PersonFigure, seated: boolean, moving: boolean, stride: number): void {
   f.walk.visible = !seated;
   for (const m of f.seated) m.visible = seated;
   const swing = moving ? Math.sin(stride * 4.5) * 0.55 : 0;
   f.pivots[0].rotation.x = swing;
   f.pivots[1].rotation.x = -swing;
+  poseArms(f.group, !seated, swing);
   f.group.position.y = moving ? Math.abs(Math.sin(stride * 4.5)) * 0.025 : 0;
 }
 

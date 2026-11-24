@@ -12,7 +12,8 @@ describe("crowd figures", () => {
     const a = crowdPerson(CROWD_PALETTES[0]!), b = crowdPerson(CROWD_PALETTES[1]!);
     const colour = (f: ReturnType<typeof crowdPerson>) => ((f.group.children[6] as THREE.Mesh).material as THREE.MeshPhysicalMaterial).color.getHex();
     expect(colour(a)).not.toBe(colour(b));
-    expect(meshes(a.group)).toBeLessThan(meshes(person({ ...CROWD_PALETTES[0]!, faceless: false })));
+    // Sena, 24 Nov: crowd people have faces now; the draw-call budget is checked in 9.46.
+    expect(meshes(a.group)).toBeGreaterThan(meshes(person({ ...CROWD_PALETTES[0]!, faceless: true })));
     expect(a.seated).toHaveLength(6);
   });
 

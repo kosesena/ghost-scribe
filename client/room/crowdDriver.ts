@@ -71,8 +71,12 @@ export function createCrowdDriver(parent: THREE.Object3D, crowd: Crowd): CrowdDr
         }
         const g = f.fig.group;
         g.position.set(m.position.x, m.position.y, m.position.z);
-        g.rotation.y = m.heading;
         const seated = m.phase === "sitting";
+        // Seated people face the way the bench faces (Claude Code fix: the scheduler turned them toward the
+        // path, so they sat backwards with their legs in the bench back). Pergola benches face the garden
+        // (+z); the pool bench, further out, faces the pool (-z).
+        g.rotation.y = seated && m.kind === "person" ? (m.position.z > 22 ? Math.PI : 0) : m.heading;
+        const baseHeading = g.rotation.y;
         if (f.kind === "person") {
           poseCrowdPerson(f.fig, seated, m.moving, m.stride);
           // Seated neighbours (within 2 m) may chat: they turn toward each other and take turns with "…".
@@ -83,7 +87,7 @@ export function createCrowdDriver(parent: THREE.Object3D, crowd: Crowd): CrowdDr
             const partner = list.find((o) => o !== m && o.kind === "person" && o.phase === "sitting" && Math.hypot(o.position.x - m.position.x, o.position.z - m.position.z) < 2 && chats(...([m.id, o.id].sort() as [string, string])));
             if (partner) {
               const toward = Math.atan2(partner.position.x - m.position.x, partner.position.z - m.position.z);
-              g.rotation.y = m.heading + 0.5 * Math.atan2(Math.sin(toward - m.heading), Math.cos(toward - m.heading));
+              g.rotation.y = baseHeading + 0.35 * Math.atan2(Math.sin(toward - baseHeading), Math.cos(toward - baseHeading));
               const turn = Math.floor(performance.now() / 2600) % 2 === 0;
               bubble.visible = (m.id < partner.id) === turn;
             }

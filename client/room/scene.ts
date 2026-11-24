@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { applyEntrance, buildLobby, buildRoom, CODED_LOBBY_ANCHORS, disposeProps, type RoomAnchors } from "./props";
+import { applyEntrance, buildLobby, buildRoom, CODED_LOBBY_ANCHORS, disposeProps, person, type RoomAnchors } from "./props";
 import { createCrowd } from "./crowd";
 import { createCrowdDriver } from "./crowdDriver";
 import { createVillaSource, disposeVilla, villaMessage, type VillaState } from "./villa";
@@ -121,6 +121,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   let overviewOn = false;
   // No receptionist (Sena, 24 Nov): Kiro, a friendly ghost, greets patients behind the reception desk.
   const greeter = buildGreeter();
+  const upstairs: THREE.Object3D[] = [];
   const villa = createVillaSource((st) => {
     villaState = st;
     if (st.status === "ready") {
@@ -131,6 +132,16 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         villaGroup = m.group;
         examFront = m.group.getObjectByName("cutaway_examfront");
         villaRoofs = ["cutaway_roof", "cutaway_upper", "cutaway_upper_roof"].map((n) => m.group.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o);
+        // Upstairs, a cardiologist with a patient in office 0, seen through the upper-floor glass (Claude Code).
+        const off = m.group.getObjectByName("room_office_0");
+        if (off) {
+          const o = off.getWorldPosition(new THREE.Vector3());
+          const doc = person({ top: 0xffffff, trousers: 0x2f363c, hair: 0x3a2f28, coat: true, hairStyle: "long" });
+          doc.position.set(o.x, o.y, o.z - 0.9); m.group.parent?.add(doc);
+          const pat = person({ top: 0x6f8f8a, trousers: 0x3e4b5e, hair: 0x9c968f });
+          pat.position.set(o.x, o.y, o.z + 0.6); pat.rotation.y = Math.PI; m.group.parent?.add(pat);
+          upstairs.push(doc, pat);
+        }
         const rec = m.group.getObjectByName("room_reception");
         if (rec) { greeter.position.copy(rec.getWorldPosition(new THREE.Vector3())); greeter.position.x += -0.35; scene.add(greeter); }
         scene.remove(codedLobby);
