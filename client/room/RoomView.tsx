@@ -7,13 +7,13 @@ import { Chart, LobbyPanel, NoteEditor, ProfileCard, RecordPanel, Transcript, Wa
 import { createFpsMonitor, loadScene, watchContext, type FallbackReason } from "./capability";
 import type { RoomScene } from "./scene";
 import { shotForTarget, snapTranscript, type PanelSlots } from "./slots";
-import type { PoseName, CameraView } from "./shots";
+import type { PoseName, CameraView, Approach } from "./shots";
 import type { RoomViewModel } from "./viewModel";
 
 export interface RoomViewProps extends PanelData {
   model: RoomViewModel;
   /** A click on a view button: the scene glides there. The id changes on every click, so Live can be asked twice. */
-  cameraRequest?: { view: CameraView; id: number };
+  cameraRequest?: { view: CameraView | Approach; id: number };
   onFallback: (reason: FallbackReason) => void;
   /** Test seam: replaces the dynamic scene import. */
   load?: typeof loadScene;

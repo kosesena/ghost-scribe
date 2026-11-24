@@ -5,7 +5,9 @@ import type { ShotName } from "./viewModel";
 export type CameraView = "live" | "doctor" | "door" | "corner";
 export const CAMERA_VIEWS: readonly CameraView[] = ["live", "doctor", "door", "corner"];
 /** Every named pose: the three model shots and the extra views. `live` is shared. */
-export type PoseName = ShotName | CameraView;
+/** Villa approach (Sena, 24 Nov): idle opens on the garden ("outside"); "enter" walks in to reception. */
+export type Approach = "outside" | "enter";
+export type PoseName = ShotName | CameraView | Approach;
 
 export interface Vec3 {
   x: number;
@@ -19,6 +21,10 @@ export interface Pose {
 
 /** The lobby group sits this far along -x from the exam room. */
 export const LOBBY_OFFSET_X = -30; // far from the room, so a 360 orbit never sees it
+/** Front edge (z) of the coded exam room; the villa's exam_slot is aligned to it (props.ts: back wall -2.35, depth 5). */
+export const VILLA_EXAM_FRONT_Z = 2.65;
+/** Villa world z for a Blender y in villa.blend (glTF: z = -y), once aligned: VILLA_Z(9) is the exam room front. */
+export const VILLA_Z = (blenderY: number) => VILLA_EXAM_FRONT_Z + 9 - blenderY;
 /** Vertical field of view in degrees. Narrow, so the room reads as a diorama. */
 export const CAMERA_FOV = 30;
 /** Length of a move between shots, in seconds. */
@@ -29,7 +35,11 @@ export const MOVE_SECONDS = 0.9;
 // layout.ts places every panel from this pose; tests/room-framing.test.ts checks the fit.
 export const SHOTS: Record<PoseName, Pose> = {
   // Pulled back so the slat wall, desk, planters and bench all fit at 1280x720; the card floats closer to the camera.
-  lobby: { position: { x: LOBBY_OFFSET_X + 0.2, y: 1.9, z: 5.7 }, target: { x: LOBBY_OFFSET_X + 0.2, y: 1.5, z: -1.3 } },
+  // Reception inside the villa: just inside the front door, looking at the desk and the slat wall.
+  lobby: { position: { x: 3.0, y: 1.9, z: VILLA_Z(0.45) }, target: { x: -2.0, y: 1.2, z: VILLA_Z(4.05) } },
+  // Outside: from beyond the garden gate, the whole villa, garden, ambulance and the vet next door.
+  outside: { position: { x: 6, y: 8, z: VILLA_Z(-22) }, target: { x: 0, y: 1.8, z: VILLA_Z(2) } },
+  enter: { position: { x: 3.0, y: 1.9, z: VILLA_Z(0.45) }, target: { x: -2.0, y: 1.2, z: VILLA_Z(4.05) } },
   live: { position: { x: 0, y: 2.4, z: 5.0 }, target: { x: 0, y: 1.4, z: -1 } },
   note: { position: { x: 0, y: 2.1, z: 4.4 }, target: { x: 0, y: 1.5, z: 0.6 } },
   // Doctor's view: from the doctor's side of the room, behind and left of the seat, across the desk to the patient and the wall screen.

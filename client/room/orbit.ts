@@ -5,7 +5,7 @@
 import type { Pose, Vec3 } from "./shots";
 
 /** Box the camera position must stay in. Front z reaches the live shot, which looks in from outside the open front. */
-export const CAMERA_BOX = { x: [-9, 9], y: [0.5, 7.5], z: [-9, 10] } as const;
+export const CAMERA_BOX = { x: [-9, 9], y: [0.5, 7.5], z: [-9, 26] } as const;
 /** Distance to the orbit target, in metres. */
 export const DISTANCE = { min: 1.2, max: 13 } as const;
 /** Elevation above the horizon, radians. */
@@ -53,7 +53,11 @@ function fromSpherical(target: Vec3, s: Spherical): Vec3 {
 export function clampPose(pose: Pose): Pose {
   const s = toSpherical(pose);
   const limited = { dist: clamp(s.dist, DISTANCE.min, DISTANCE.max), az: s.az /* full 360 (Sena, 24 Nov): walls between camera and room are cut away in scene.ts */, el: clamp(s.el, ELEVATION.min, ELEVATION.max) };
-  return { position: clampPosition(fromSpherical(pose.target, limited)), target: { ...pose.target } };
+  let position = clampPosition(fromSpherical(pose.target, limited));
+  // The box or desk clamp can pull the camera inside the minimum distance; push it back out once.
+  const d = Math.hypot(position.x - pose.target.x, position.y - pose.target.y, position.z - pose.target.z);
+  if (d < DISTANCE.min) position = clampPosition(fromSpherical(pose.target, { ...toSpherical({ position, target: pose.target }), dist: DISTANCE.min + 1e-6 }));
+  return { position, target: { ...pose.target } };
 }
 
 /** Orbit by a pointer drag of (dx, dy) pixels. */

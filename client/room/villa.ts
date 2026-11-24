@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { LOBBY_OFFSET_X } from "./shots";
+import { LOBBY_OFFSET_X, VILLA_EXAM_FRONT_Z } from "./shots";
 import type { AnchorTable } from "./crowd";
 
 export const VILLA_URL = "/models/villa.glb";
@@ -155,8 +155,15 @@ export async function loadVilla(deps: VillaDeps = {}): Promise<VillaModel> {
       disposeVilla(group);
       throw new VillaError("model incomplete");
     }
-    // Place the villa where the lobby is, then read the anchors again in world coordinates.
-    group.position.x += LOBBY_OFFSET_X;
+    // The exam room lives inside the villa (Sena, 24 Nov): align the villa's `exam_slot` (front edge centre
+    // of the empty slot) with the front edge of the coded exam room, then read the anchors again in world
+    // coordinates. Without the anchor, fall back to the old lobby offset.
+    const slot = group.getObjectByName("exam_slot");
+    if (slot) {
+      group.updateMatrixWorld(true);
+      const p = slot.getWorldPosition(slot.position.clone());
+      group.position.set(-p.x, 0, VILLA_EXAM_FRONT_Z - p.z);
+    } else group.position.x += LOBBY_OFFSET_X;
     return { group, anchors: readAnchors(group), ...stats };
   })();
   work.catch(() => undefined); // a late failure after the timeout is already reported

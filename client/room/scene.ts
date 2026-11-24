@@ -14,7 +14,7 @@ import { createPanels3D } from "./panels3d";
 import type { PanelSlots } from "./slots";
 import type { RoomViewModel, ShotName } from "./viewModel";
 import { BACK_WALL_Z, CSS_SCALE, fovFor } from "./layout";
-import { CAMERA_FOV, SHOTS, holdAt, poseAt, startMove, type CameraMove, type CameraView, type Pose } from "./shots";
+import { CAMERA_FOV, SHOTS, holdAt, poseAt, startMove, type CameraMove, type CameraView, type Pose, type Approach } from "./shots";
 
 export interface SceneOptions {
   shot: ShotName;
@@ -28,7 +28,7 @@ export interface SceneOptions {
 export interface RoomScene {
   setShot(shot: ShotName, reducedMotion: boolean): void;
   /** Glide to a named view (cut with reduced motion). Live restores the default pose exactly. */
-  setView(view: CameraView, reducedMotion: boolean): void;
+  setView(view: CameraView | Approach, reducedMotion: boolean): void;
   /** The patient's portrait as a PNG data URL, drawn from the figure; undefined if it cannot be rendered. */
   portrait(patientId: string): string | undefined;
   /** Apply the view model: patient entrance, bubbles, warning, lobby, note sheet, speaker lean. */
@@ -113,6 +113,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   };
   showStatus();
   let villaGroup: THREE.Object3D | undefined;
+  // Roof and upper floor show only from outside the villa; inside, they lift away like a doll's house.
+  let villaRoofs: THREE.Object3D[] = [];
+  let outsideView = true;
+  // No receptionist (Sena, 24 Nov): Kiro, a friendly ghost, greets patients behind the reception desk.
+  const greeter = buildGreeter();
   const villa = createVillaSource((st) => {
     villaState = st;
     if (st.status === "ready") {
@@ -121,6 +126,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         // Swap: the villa replaces the coded lobby; members snap to the matching anchors of the villa.
         scene.add(m.group);
         villaGroup = m.group;
+        villaRoofs = ["cutaway_roof", "cutaway_upper", "cutaway_upper_roof"].map((n) => m.group.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o);
+        const rec = m.group.getObjectByName("room_reception");
+        if (rec) { greeter.position.copy(rec.getWorldPosition(new THREE.Vector3())); greeter.position.x += -0.35; scene.add(greeter); }
         scene.remove(codedLobby);
         crowd.retarget(m.anchors);
         crowdDriver.sync();
@@ -292,6 +300,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     applyEntrance(anchors, entrance.sample(now));
     panels.tick(now, camera);
     cutaway();
+    for (const r of villaRoofs) r.visible = outsideView;
+    greeter.children[0]!.position.y = reduced ? 0 : Math.sin(now * 1.6) * 0.06; // a slow float
+    greeter.rotation.y = Math.atan2(camera.position.x - greeter.position.x, camera.position.z - greeter.position.z);
     if (shotName === "lobby") {
       crowd.tick(Math.min(0.25, Math.max(0, now - lastCrowd)), true);
       crowdDriver.sync();
@@ -333,11 +344,19 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       shotName = shot;
       crowdDriver.sync();
       showStatus();
-      move = startMove(current, shot, nowSec(), reducedMotion);
+      // Idle opens outside the villa; the reception shot comes after "Enter the clinic" (setView("enter")).
+      outsideView = shot === "lobby";
+      move = startMove(current, shot === "lobby" ? "outside" : shot, nowSec(), reducedMotion);
       panels.setShot(shot, reducedMotion);
     },
     setView(view, reducedMotion) {
       reduced = reducedMotion;
+      outsideView = view === "outside";
+      if (view === "enter" || view === "outside") {
+        // Walk in from the garden to reception, or step back out; the lobby stays the active shot.
+        move = startMove(current, view, nowSec(), reducedMotion);
+        return;
+      }
       shotName = "live"; // none of the four views is the lobby
       showStatus();
       move = startMove(current, view, nowSec(), reducedMotion);
@@ -380,4 +399,22 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       css.domElement.remove();
     },
   };
+}
+
+/** Kiro the greeter: a soft purple ghost with a wavy hem, two eyes and a glow, built in code (Claude Code). */
+function buildGreeter(): THREE.Group {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const pts: THREE.Vector2[] = [];
+  for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * 0.32, 1.75 + Math.cos(a) * 0.32)); }
+  pts.push(new THREE.Vector2(0.33, 1.3), new THREE.Vector2(0.34, 1.12));
+  const lathe = new THREE.LatheGeometry(pts, 40);
+  const pos = lathe.attributes.position!;
+  for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 1.13) pos.setY(i, 1.12 + Math.sin(Math.atan2(pos.getZ(i), pos.getX(i)) * 6) * 0.05); // wavy hem
+  lathe.computeVertexNormals();
+  const skin = new THREE.MeshPhysicalMaterial({ color: 0xf4f0ff, emissive: 0x8b5cf6, emissiveIntensity: 0.35, roughness: 0.35, clearcoat: 0.6, side: THREE.DoubleSide });
+  body.add(new THREE.Mesh(lathe, skin));
+  const ink = new THREE.MeshBasicMaterial({ color: 0x2a1b4d });
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), ink); e.scale.set(0.8, 1.2, 0.5); e.position.set(sx * 0.1, 1.82, 0.29); body.add(e); }
+  const glow = new THREE.PointLight(0xa78bfa, 1.2, 3, 2); glow.position.set(0, 1.6, 0.6); body.add(glow);
+  return g;
 }

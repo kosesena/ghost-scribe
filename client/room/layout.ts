@@ -165,7 +165,9 @@ export type LivePanel = keyof typeof LIVE;
 
 /** Off the live shot: note sheet (rises from the desk) and the lobby panel. Sized for their own shots. */
 export const NOTE_SHEET = { px: { w: 760, h: 480 }, world: { w: 2.2, h: 1.39 }, tilt: 0, center: { x: 0, y: 1.55, z: 0.6 } };
-export const LOBBY_SIGN = { px: { w: 300, h: 200 }, world: { w: 1.09, h: 0.73 }, tilt: 0, center: { x: LOBBY_OFFSET_X + 0.2, y: 0.9, z: 0.7 } };
+// Inside the villa hall, about 2 m in front of the lobby camera and turned toward it, so its text stays at
+// 14 px or more while the reception is in frame (Sena, 24 Nov).
+export const LOBBY_SIGN = { px: { w: 300, h: 200 }, world: { w: 0.8, h: 0.533 }, tilt: 0, yaw: 0.95, center: { x: 1.39, y: 1.67, z: 2.65 + 9 - 1.61 } };
 
 /**
  * CSS3D world scale. The scene is built in metres, but CSS3DRenderer works in CSS pixels: with metre

@@ -19,7 +19,7 @@ export interface ControlBarProps extends BarActions {
   onToggleView: () => void;
   connection: string;
   /** Camera view buttons (room view only). Omit to hide them. */
-  onCameraView?: (view: CameraView) => void;
+  onCameraView?: (view: CameraView | "enter" | "outside") => void;
 }
 
 const VIEW_LABELS: readonly { view: CameraView; label: string }[] = [
@@ -54,6 +54,12 @@ export function ControlBar({ state, view, onToggleView, connection, onCameraView
           {view === "room" ? "Switch to flat view" : "Switch to room view"}
         </button>
       </div>
+      {view === "room" && onCameraView && state === "idle" && (
+        <div role="group" aria-label="Villa" style={{ display: "flex", gap: 8 }}>
+          <button type="button" onClick={() => onCameraView("outside")}>Outside</button>
+          <button type="button" className="gs-primary" onClick={() => onCameraView("enter")}>Enter the clinic</button>
+        </div>
+      )}
       {view === "room" && onCameraView && (
         <div role="group" aria-label="Camera view" style={{ display: "flex", gap: 8 }}>
           {VIEW_LABELS.map(({ view: v, label }) => (

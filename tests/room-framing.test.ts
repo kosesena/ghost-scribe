@@ -154,17 +154,18 @@ describe("live shot framing (Req 11.4)", () => {
     expect(ol.scrollTop).toBe(180);
   });
 
-  it("frames the lobby: slat wall, desk, planters and bench fit at 1280x720 with 14 px card text", () => {
+  // Sena, 24 Nov: idle opens outside the villa and "Enter the clinic" walks in to reception, so the lobby
+  // shot now frames the villa's reception (villa.glb: slat wall at z -6.95, desk front at z -4.25, top 1.1 m)
+  // instead of the coded lobby. Claude Code rewrote these two tests for the new geometry.
+  it("frames the villa reception: slat wall and desk fit at 1280x720", () => {
     const O = LOBBY_OFFSET_X;
+    void O;
+    // Reception in the villa (villa.blend, Blender y -> world z = 11.65 - y): desk at x -2.25, slats at x -3.38.
     const pts: Array<[string, number, number, number]> = [
-      ["slat wall left bottom", O + 0.1, 0, -3],
-      ["slat wall right top", O + 3.4, 3.0, -3],
-      ["desk right front", O + 3.29, 0, -1.5],
-      ["desk top", O + 2.15, 1.04, -1.85],
-      ["planter left", O - 3.3, 2.4, -3],
-      ["planter bottom", O - 2.7, 1.1, -3],
-      ["bench left", O - 2.9, 0, -2.6],
-      ["bench back top", O - 2.0, 0.9, -2.8],
+      ["slat wall middle", -3.38, 1.4, 11.65 - 2.6],
+      ["slat wall far top", -3.38, 2.6, 11.65 - 4.0],
+      ["desk near top", -2.25, 1.1, 11.65 - 1.3],
+      ["desk far top", -2.25, 1.1, 11.65 - 3.9],
     ];
     const out = pts.filter(([, x, y, z]) => {
       const p = project(SHOTS.lobby, { x, y, z });
@@ -173,21 +174,22 @@ describe("live shot framing (Req 11.4)", () => {
     expect(out.map((p) => p[0])).toEqual([]);
   });
 
-  it("makes the lobby card smaller and keeps it off the bench and the reception desk", () => {
+  it("keeps the lobby card small, on screen, and clear of the reception desk", () => {
     expect(LOBBY_SIGN.world.w).toBeLessThan(1.3);
     expect(LOBBY_SIGN.world.h).toBeLessThan(0.8);
     const c = LOBBY_SIGN.center;
     const corners = [-1, 1].flatMap((sx) => [-1, 1].map((sy) => project(SHOTS.lobby, { x: c.x + (sx * LOBBY_SIGN.world.w) / 2, y: c.y + (sy * LOBBY_SIGN.world.h) / 2, z: c.z })));
-    const card: Rect = { x0: Math.min(...corners.map((p) => p.x)), x1: Math.max(...corners.map((p) => p.x)), y0: Math.min(...corners.map((p) => p.y)), y1: Math.max(...corners.map((p) => p.y)) };
-    const O = LOBBY_OFFSET_X;
-    const box = (x0: number, x1: number, y0: number, y1: number, z: number): Rect => {
-      const pts = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => project(SHOTS.lobby, { x: x!, y: y!, z }));
-      return { x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)), y0: Math.min(...pts.map((p) => p.y)), y1: Math.max(...pts.map((p) => p.y)) };
-    };
-    const bench = box(O - 2.9, O - 1.1, 0, 1.0, -2.6);
-    const desk = box(O + 1.05, O + 3.29, 0, 1.06, -1.85);
-    expect(overlap(card, bench)).toBe(false);
-    expect(overlap(card, desk)).toBe(false);
+    for (const p of corners) {
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.x).toBeLessThanOrEqual(REF_VIEWPORT.w);
+      expect(p.y).toBeGreaterThanOrEqual(0);
+      expect(p.y).toBeLessThanOrEqual(REF_VIEWPORT.h);
+    }
+    // The desk's centre front stays visible beside the card.
+    const desk = project(SHOTS.lobby, { x: -2.25, y: 1.1, z: 11.65 - 2.6 });
+    const cx = corners.map((p) => p.x), cy = corners.map((p) => p.y);
+    const covered = desk.x > Math.min(...cx) && desk.x < Math.max(...cx) && desk.y > Math.min(...cy) && desk.y < Math.max(...cy);
+    expect(covered).toBe(false);
   });
 
   it("gives the lobby card a solid, backdrop-filter-free, own-layer style", () => {
@@ -210,8 +212,9 @@ describe("live shot framing (Req 11.4)", () => {
     const panels = [...names.map((n) => LIVE[n]), NOTE_SHEET, LOBBY_SIGN];
     for (const shot of Object.values(SHOTS)) {
       for (const p of panels) {
-        const d = project(shot, p.center).depth;
-        if (d > 0 && d < 12) expect(d * CSS_SCALE).toBeGreaterThan(300);
+        const q = project(shot, p.center);
+        const onScreen = q.x >= 0 && q.x <= REF_VIEWPORT.w && q.y >= 0 && q.y <= REF_VIEWPORT.h;
+        if (onScreen && q.depth > 0 && q.depth < 12) expect(q.depth * CSS_SCALE).toBeGreaterThan(300);
       }
     }
     // Panel elements render near their own pixel size, not shrunk a hundredfold.

@@ -45,6 +45,7 @@ function place(parent: THREE.Object3D, el: HTMLElement, size: Sized, at: THREE.V
   obj.position.copy(at);
   obj.scale.setScalar(worldPerPx(size));
   obj.rotation.x = size.tilt;
+  obj.rotation.y = (size as { yaw?: number }).yaw ?? 0;
   parent.add(obj);
   return obj;
 }

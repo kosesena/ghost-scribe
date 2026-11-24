@@ -58,3 +58,12 @@ coded cat and dog; a crowd driver. 241 tests. The agent flagged mismatches with 
 three pet anchors where the design says four, a path that is a tree (pergola branch) rather than a line,
 and the missing `scripts/check-villa.ts` from 9.36. Those are Claude Code's to fix in the next Blender
 pass. Not yet seen in a browser.
+
+**Same building (Sena, 24 Nov 20:07, Claude Code):** the exam room now sits inside the villa. The villa
+was rebuilt with an empty slot at the back of an open hall (`exam_slot` anchor) that the coded exam room
+fills; reception moved left of the door, treatment and emergency in the left wing, the Rule Room, a side
+corridor and a second exam room in the right wing, offices and a staff room upstairs, annex, ambulance and
+the vet as before (830 KB, 36,662 triangles, 38 draw calls). Flow: idle opens outside the garden gate,
+"Enter the clinic" walks in to the hall, Begin goes to the exam room; roof and upper floor lift away
+inside. No receptionist: Kiro, a purple ghost, floats behind the reception desk. Framing tests for the
+lobby were rewritten for the villa reception. The coded lobby fallback still sits at the old offset.
