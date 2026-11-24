@@ -25,7 +25,12 @@ docs/ASSEMBLYAI.md. Rules: .kiro/steering/.
 - **Flat view**: the 2D fallback interface that shows the same panels in an ordinary page layout (11.12).
 - **Panel**: one HTML component (transcript, chart, record, warning, note, controls) that either view
   places on screen. A panel holds the text; the 3D scene holds no text.
-- **Lobby**: the reception scene shown while no visit is running (state `idle`).
+- **Lobby**: the reception scene shown while no visit is running (state `idle`). It is a villa-style clinic
+  with a garden (11.24), or the coded lobby when the villa model is not available (11.25).
+- **Villa**: the one 3D model file (`villa.glb`) that holds the clinic building and garden, modelled in
+  Blender by Claude Code and loaded as a single compressed GLB (11.24).
+- **Crowd**: the visual-only patients and animals in the garden and on the benches (11.26). The crowd is not
+  part of the visit.
 
 ---
 
@@ -344,9 +349,10 @@ same content in a flat page.
 
 11.1 The system shall present the visit as a 3D exam room drawn with three.js: a doctor and a patient seated
 at a desk, a screen built into the back wall, a door in the right side wall, and a floating warning. The
-room shall follow the style in 11.23. The room shall use only stylised
-geometry built in code. The system shall not load, download or bundle any 3D model, texture, HDRI or font
-file for the scene, and shall make no network request for scene content.
+room shall follow the style in 11.23. The exam room shall use only stylised
+geometry built in code. Except for the villa file of 11.24, the system shall not load, download or bundle any
+3D model, texture, HDRI or font file for the scene, and shall make no network request for scene content. The
+villa file is the only allowed exception, and it applies to the lobby only.
 11.2 The room view shall place the content as follows:
   (a) the transcript and the chart on the wall screen (11.21);
   (b) the open record, with the patient profile card (11.22), on the same wall screen;
@@ -360,13 +366,14 @@ assistive technology.
 11.4 While a visit is `listening`, the live shot shall show the transcript, the chart, the record, the
 speech bubbles and the warning at once, at a text size the doctor can read without zooming. The camera shall
 not have to move for any of them to be readable in the Live view (11.19).
-11.5 While no visit is running (state `idle`), the system shall show a reception lobby: a stylised desk, a
-waiting area, and the Begin control with the demo picker (8.2). The lobby shall be the first scene after
-loading.
+11.5 While no visit is running (state `idle`), the system shall show the lobby: a villa-style clinic with a
+garden, a garden gate, a path to the entrance and waiting benches (11.24), and the Begin control with the demo
+picker (8.2). The lobby shall be the first scene after loading. While the villa is loading, or if it fails,
+the coded lobby (a stylised desk, a waiting area and a plant) shall stand in for it (11.25).
 11.6 When the doctor activates Begin, the system shall start the visit (1.2) and move the camera from the
 lobby to the exam room. When the visit returns to `idle` (discard, 1.7), the system shall move the camera
-back to the lobby. The camera move and the patient's entrance (11.20) shall not delay, block or reorder any step of the
-visit.
+back to the lobby. The camera move, the called patient's walk (11.27) and the patient's entrance (11.20)
+shall not delay, block or reorder any step of the visit.
 11.7 When a visit reaches `ended`, the system shall move the camera to the note shot and raise the note
 sheet. The sheet shall hold the editable note (7.13) and the Sign control (7.14) as real HTML.
 11.8 The room view shall be derived only from the visit store and the record (as in 5.10). The scene shall
@@ -407,17 +414,23 @@ section.
 11.18 The room view shall show the persistent lines "Synthetic demo data. Not for clinical use." (10.7),
 the connection state (10.8) and the "Demo" label (8.6) in the control bar, so they stay readable in every
 shot.
-11.19 The doctor shall be able to look around the room. Dragging with the pointer shall orbit the camera,
-and the mouse wheel or a pinch shall zoom it. The camera shall stay inside the room: its position and
-distance shall be clamped so it never passes through a wall, the floor, the ceiling, the door or the desk,
-and always keeps the wall screen's side of the room in front of it. The control bar shall offer four view
-buttons: Live (the default shot of 11.4), Doctor's view (from the doctor's seat), From the door, and Exam
-corner. One click on Live from any camera position shall return to the Live view. Every view button shall
-be reachable by keyboard and have an accessible name; looking around shall not be the only way to reach
-any content. Looking around shall not change the visit state, the transcript, the chart, the warnings or
-the audio stream. This replaces the earlier rule of fixed shots with no free orbit. The note shot (11.7)
-and the focus rule (design 12.5) still move the camera by themselves; the doctor's own view choice does not
-stop a visit from starting or ending.
+11.19 The doctor shall be able to look all the way around the room, a full 360 degrees. Dragging with the
+pointer shall orbit the camera around the room without a limit on the horizontal angle, and the mouse wheel
+or a pinch shall zoom it. The camera shall never pass through the floor, the desk, the figures or the door,
+and its distance shall stay between a minimum and a maximum. A wall, or the ceiling, shall be cut away (not
+drawn, and not casting a shadow) while the camera is on its outer side, so the doctor always sees into the
+room. Walls shall be drawn again as soon as the camera is back on the inner side. The wall screen and the
+panels placed on it (11.21) shall stay readable from the inner side and shall fade out, and ignore the
+pointer, while the camera is behind the screen; their content stays in the document and the control bar
+(11.10), and Live shows it again. The same orbit, zoom and cut-away rule shall apply in the lobby: the camera
+may circle the villa and garden, and any villa wall the model marks as cut-away (11.24) shall follow the same
+rule. The control bar shall offer four view buttons: Live (the default shot of 11.4), Doctor's view (from the
+doctor's seat), From the door, and Exam corner. One click on Live from any camera position shall return to
+the Live view. Every view button shall be reachable by keyboard and have an accessible name; looking around
+shall not be the only way to reach any content. Looking around shall not change the visit state, the
+transcript, the chart, the warnings or the audio stream. This replaces the earlier rules of fixed shots and
+of a camera clamped inside the room. The note shot (11.7) and the focus rule (design 12.5) still move the
+camera by themselves; the doctor's own view choice does not stop a visit from starting or ending.
 11.20 The right side wall shall have a door near the front of the room. When the doctor activates Begin, the
 system shall start the visit at once (1.2) and shall show the patient opening the door, walking in and
 sitting down, taking 2 to 3 seconds. The visit, the audio stream and the transcript shall not wait for the
@@ -445,3 +458,34 @@ ceiling and each other with rounded corners, light wood surfaces (floor, desk, d
 walls, and soft indirect light with no hard shadows, using one warm teal accent and red only for the
 warning. The room shall not show any brand name, logo or product name, and the scene code, the interface
 text and the spec files shall not name a clinic brand or product as the style source (10.9, 11.1).
+11.24 The lobby shall be modelled in Blender by Claude Code as a villa-style clinic with a garden and exported
+as one compressed GLB, `villa.glb`, served from the app's own origin. The file shall be at most 3 MB on the
+wire, shall use mesh compression (meshopt) and compressed or downscaled textures (at most 2048 px), and the
+scene it holds shall stay within 60,000 triangles and 40 draw calls after load. The model shall contain
+named anchor nodes for the garden gate, the path points, each bench seat, each animal spot, and the door the
+called patient walks to (11.27), and may contain nodes named for cut-away walls (11.19). The loader and its
+decoder shall be bundled with the app and shall make no request to any other origin. The exam room shall stay
+coded (11.1).
+11.25 While the villa loads, the system shall show the coded lobby with one visible status line ("Loading the
+clinic...", announced politely, not as an alert). When the villa has loaded and passed its checks, the
+system shall swap it in without blocking Begin. If the file is missing, is larger than the budget in 11.24,
+fails to decode, lacks a required anchor, or has not loaded within 15 seconds, then the system shall keep the
+coded lobby, show one line saying why, and make no further attempt in this session. The villa shall never
+delay or prevent a visit, and the flat view (11.12) shall never download it.
+11.26 While the visit is `idle` and motion is allowed, the system shall show patients arriving at the garden
+gate, walking along the path and sitting on the waiting benches, with at most four waiting at once. Some
+arrivals shall bring a cat or a dog that walks with them and sits or lies by them. Waiting patients shall
+leave after a while so the crowd keeps changing. The crowd shall be stylised figures and animals built in
+code from the same builders as the room figures, so they stay in the style of 11.23.
+11.27 When the doctor activates Begin, the system shall start the visit at once (1.2). If a patient is
+waiting, the system shall show one of them standing up and walking along the path to the villa's door, and
+shall then play the patient's entrance of 11.20 at the exam room door. The walk and the entrance together
+shall not delay the visit, the audio stream or the transcript. If no patient is waiting, only the entrance of
+11.20 shall play. A pet shall stay behind, sitting where it was.
+11.28 The crowd shall be visual only. It shall not be part of the visit state, the chart, the record, the
+warnings or the note, shall not use or show any real or record patient data, and shall not be read by any
+code outside the scene. While the visit is `listening`, `ended` or `signed`, the crowd shall not walk or
+spawn. With reduced motion (11.15) the crowd shall be a fixed, still arrangement of seated figures and
+animals, and the called patient shall not walk. Crowd figures and animals shall be hidden from assistive
+technology and carry no text. The animation shall stop while the page is hidden, and shall count against the
+frame budget of 11.16.

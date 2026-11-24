@@ -111,3 +111,11 @@ the 3D patient, and a calm Nordic clinic style. The agent wrote 11.19 to 11.23, 
 tasks 9.25 to 9.35, rewrote the old "no free orbit" and "second screen" lines it now contradicted, and
 listed three assumptions to confirm instead of guessing silently. Split from here: behaviour with tests
 goes to Kiro, cosmetic props (curved shell, light, the door itself) to Claude Code.
+
+**24 Nov: villa clinic.** Sena widened the scene: a villa-style clinic with a garden, patients who arrive
+and sit on waiting benches, some with a cat or a dog. The agent rewrote the spec for it (`prompt-16`):
+the villa is the one place models are allowed (budget, loading state, fallback to the coded lobby),
+walkers and pets are visual only and never in the visit state, and 11.19 now asks for a full 360
+look-around with walls cut away. In parallel Claude Code modelled the villa and a dog in Blender
+(`design/blender/villa.blend`, `client/public/models/`, 275 KB and 53 KB) and reused Sena's rigged cat
+from WRAITH.

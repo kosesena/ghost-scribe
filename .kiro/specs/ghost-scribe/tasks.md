@@ -212,7 +212,8 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 Panels from 9.1 to 9.7 stay the only place text and controls are written. The room is a view over them
 (design section 12). The pure core in `shared/` is not edited in this phase. Reference only:
-`docs/design/room-mockup.html`; build no asset loading. Style reference for geometry, materials, lighting
+`docs/design/room-mockup.html`; build no asset loading for the exam room (the one exception is the villa
+model of 9.36 to 9.45). Style reference for geometry, materials, lighting
 and camera easing: design section 12.9 (`docs/design/reference/go2-*.html`).
 
 - [x] 9.10 Add `three` and `@types/three`. Add an import check (lint rule or test) that fails if `client/`
@@ -234,7 +235,8 @@ and camera easing: design section 12.9 (`docs/design/reference/go2-*.html`).
   render loop, pause when hidden, pixel ratio cap, `dispose()`. Mount in `RoomView`; canvas `aria-hidden`.
   _Requirements: 11.1, 11.3, 11.16_
 - [x] 9.15 `props.ts`: exam room shell, desk, chairs, doctor and patient (stylised, in code), wall screen
-  frame, second screen. Clinical palette, no texture files, no models (9.25 allows a texture drawn in code).
+  frame, second screen. Clinical palette, no texture files, no models (9.25 allows a texture drawn in code; the villa GLB of 9.36 is the only model,
+and only for the lobby).
   _Requirements: 11.1, 11.2, 10.9_
 - [x] 9.16 `panels3d.ts`: portal each panel into a container, wrap in `CSS3DObject`; transcript and chart on
   the wall screen, record on the second screen. Keep DOM order as the reading order. Check the live shot
@@ -325,6 +327,74 @@ second screen with a wall-flush screen, replace "fixed shots, no free orbit" wit
   the screen, door and views (no second screen, no fixed-only shots), and that the Nordic style is a
   look reference with no brand or product named.
   _Requirements: 11.21, 11.23_
+
+Revision (Sena's decision, villa lobby): tasks 9.36 to 9.46 replace the coded lobby of 9.20 with a villa-style
+clinic and garden loaded from one compressed GLB, keep the coded lobby as the fallback, add the visual-only
+crowd, and change the look-around of 9.30 and 9.31 to a full 360 degrees with wall cut-away (requirement
+11.19). This replaces "no models" for the villa only; the exam room stays coded. Where 9.10 says "fails if
+`client/` imports a GLTF loader" and where 9.30 says "clamped inside the room", these tasks take precedence.
+Do 9.36 first (the file and its contract), then 9.37 and 9.38 can run in parallel. Run 9.24 after 9.46.
+
+- [ ] 9.36 Model the villa in Blender (Claude Code): villa-style clinic with a garden, garden gate, path,
+  waiting benches, a door for the called patient, and the anchor empties named in design 12.15 (`gate`,
+  `path_0..n`, `bench_0..k`, `pet_0..k`, `villa_door`, optional `cutaway_*`). Style as in 11.23. Export one
+  GLB with meshopt compression and textures at most 2048 px to `public/models/villa.glb`; keep the `.blend`
+  source and export settings in `docs/design/villa/`. Budget: at most 3 MB, 60,000 triangles, 40 draw calls.
+  A script (`scripts/check-villa.ts`) reports size, triangles, draw calls and anchors, and fails over budget.
+  _Requirements: 11.24, 11.23_
+- [ ] 9.37 Relax the import check of 9.10: allow `GLTFLoader` and `MeshoptDecoder` only inside
+  `client/room/villa.ts`, and only for the one URL `/models/villa.glb`; still fail on any other loader
+  (DRACO, RGBE, FBX, OBJ), any other model, texture or HDRI URL, and any `three` import in `shared/` or the
+  flat view. Add a test that the flat view bundle holds no loader code.
+  _Requirements: 11.1, 11.12, 11.24_
+- [ ] 9.38 `villa.ts`: load with a 15 s timeout, refuse a file over 3 MB, decode, validate anchors and
+  triangle count, swap in for the coded lobby, rebuild the anchor table, set `loading | ready | failed`;
+  status line "Loading the clinic..." (`role="status"`, polite) and a one-line failure reason; no retry.
+  Add the coded lobby's anchor table to `props.ts`. Tests with a mocked loader and fake clock: success swap,
+  timeout, oversize, decode error, missing anchor, Begin works in every state, no request to another origin,
+  flat view never fetches the file.
+  _Requirements: 11.5, 11.24, 11.25, 11.1, 11.12_
+- [ ] 9.39 Crowd scheduler (`crowd.ts`, pure): seeded arrivals, walk, sit, leave; at most 4 people and 4
+  animals; pets follow their owner and settle at a pet spot; the called patient is chosen on Begin. Unit and
+  property tests: counts never exceed the caps, every member stays on the anchor path, a pet never exists
+  without an owner arriving or sitting, same seed gives the same list, no spawning outside `idle`.
+  _Requirements: 11.26, 11.27, 11.28_
+- [ ] 9.40 Crowd figures and animals in `props.ts`: reuse the person builder with per-member palettes; add cat
+  and dog builders (capsules, spheres, tail, swinging legs); scene driver places them from the scheduler and
+  the active anchor table; snap members to the new table when the villa swaps in.
+  _Requirements: 11.26, 11.23, 11.16_
+- [ ] 9.41 Called patient walk: on Begin the waiting patient stands, walks to `villa_door`, vanishes, then the
+  existing entrance of 9.29 plays at the exam room door (no change to the door or its timing); pet stays
+  seated; with nobody waiting only the entrance plays. Tests: the visit starts before the walk ends, no turn
+  is delayed, discard mid-walk resets the crowd, the visit state and the store hold no crowd data.
+  _Requirements: 11.6, 11.20, 11.27, 11.28_
+- [ ] 9.42 Reduced motion and hidden page for the crowd: fixed arrangement of two seated people and one pet,
+  no walking, no tick; animation stops while the page is hidden; crowd stays out of the accessibility tree.
+  Add to the pass of 9.34.
+  _Requirements: 11.15, 11.28_
+- [ ] 9.43 Cut-away (`cutaway.ts`): split the exam room shell into per-wall pieces plus the ceiling (coved
+  corners go with the wall they bend into), each with an outward normal; pure function from camera position
+  to the hidden set with hysteresis; apply to the room and to villa `cutaway_*` nodes; hidden pieces leave the
+  shadow pass. Check the frame budget (still one shadow-casting light). Unit and property tests: for any camera
+  position, no hidden piece lies on the room side of the camera, floor and ground never hide, no flicker
+  at the boundary.
+  _Requirements: 11.19, 11.16, 11.23_
+- [ ] 9.44 Full 360 controller: remove the azimuth limit and the "inside the room" clamp of 9.30; keep the
+  polar limit above the floor, the distance limits and the figure, desk and door keep-out; same orbit in the
+  lobby. Wall screen panels fade out and ignore the pointer while the camera is behind the back wall; keyboard
+  focus on one moves the camera to Live. Update the unit tests of 9.30: any drag or zoom input keeps the
+  camera above the floor and outside the keep-out boxes and within the distance limits, a full turn of drag
+  returns to the start angle, each named view still lies in its range, Live restores the exact default pose,
+  looking around changes no visit state.
+  _Requirements: 11.19, 11.4, 11.10, 11.15, 11.17_
+- [ ] 9.45 Update the view tests of 9.31 and 9.34 for the new behaviour: view buttons still reach every pose,
+  panels stay in the document and the accessibility tree while faded, and the flat view is unchanged.
+  _Requirements: 11.10, 11.12, 11.19_
+- [ ] 9.46 Budget and manual check: measure the frame rate in the villa lobby with a full crowd and in the
+  exam room with cut-away on a mid-range laptop (at least 24 fps); test with the file missing, renamed, and
+  cut to over 3 MB; record the results in `docs/` with the check of 9.24. Update `docs/design/` to say the
+  mockup models and HDRI are still not used, and that `villa.glb` is the only model.
+  _Requirements: 11.16, 11.24, 11.25_
 
 ## Phase 10: Demo mode
 

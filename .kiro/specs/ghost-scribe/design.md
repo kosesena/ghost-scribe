@@ -29,8 +29,9 @@ Requirement numbers (for example *Req 6.3*) refer to requirements.md.
 
 Dependencies: `react`, `react-dom`, `zod`, `vite`, `@vitejs/plugin-react`, `typescript`, `vitest`,
 `fast-check`, `tsx`, `three`; dev only: `@types/react`, `@types/react-dom`, `@types/three`, `@testing-library/react`, `jsdom`
-(component tests and accessible-name checks, Req 10.6). Nothing else without a reason. Only the `three` core and its `addons/renderers/CSS3DRenderer.js` are used:
-no GLTF/DRACO/RGBE loaders, no post-processing, no CDN (Req 11.1). Stylised geometry (boxes, cylinders,
+(component tests and accessible-name checks, Req 10.6). Nothing else without a reason. Only the `three` core, its `addons/renderers/CSS3DRenderer.js`, `GLTFLoader` and `MeshoptDecoder` are used:
+the two loader files load `villa.glb` and nothing else (Req 11.24). No DRACO/RGBE loaders, no
+post-processing, no CDN (Req 11.1). Stylised geometry (boxes, cylinders,
 spheres, capsules) is built in code with flat `MeshStandardMaterial` colours from the clinical theme.
 
 ## 3. Repository layout
@@ -71,9 +72,14 @@ client/
     viewModel.ts   pure: store state -> { shot, bubbles, warningVisible, noteRaised } (Req 11.8)
     shots.ts       pure: camera positions per shot (lobby, live, note) and easing
     scene.ts       framework-free three setup: renderers, lights, loop, resize, dispose
-    props.ts       stylised geometry builders: room shell, desk, chairs, people, screens, lobby
+    props.ts       stylised geometry builders: room shell, desk, chairs, people, screens, coded lobby, animals
+    villa.ts       loads villa.glb, checks size and anchors, swaps it in or keeps the coded lobby (Req 11.24, 11.25)
+    crowd.ts       visual-only arrivals, benches, pets and the called patient's walk; pure scheduler plus scene driver (Req 11.26 to 11.28)
+    cutaway.ts     pure: which walls and ceiling to hide for a camera position; applies it to room and villa (Req 11.19)
     panels3d.ts    wraps panel DOM nodes in CSS3DObject; billboards bubbles and the warning
     capability.ts  WebGL check, context-loss handling, frame-rate watch (Req 11.13, 11.16)
+public/models/
+  villa.glb        the one compressed model: villa clinic and garden, from Blender (Req 11.24)
 data/
   patients/*.json  4 synthetic records
   demos/*.wav|json 3 scripted visits, scripts, golden files
@@ -108,7 +114,7 @@ flowchart LR
 | `StreamClient` | Token fetch, WebSocket open, `Begin` check, frame send, `Turn` events, `UpdateConfiguration` for key terms, reconnect | 2.1 to 2.11, 3.8 |
 | React components (panels) | Render the store state only; no domain logic (pure core in `shared/`) | 5.10, 10.x |
 | `ViewHost` | Chooses room or flat view; falls back on failure; keeps the choice in `localStorage` | 11.12 to 11.14 |
-| `RoomView` and `scene.ts` | Draw the exam room and lobby; place panels in 3D; move the camera | 11.1 to 11.11 |
+| `RoomView` and `scene.ts` | Draw the exam room and lobby; place panels in 3D; move the camera | 11.1 to 11.11, 11.19, 11.24 to 11.28 |
 | `VisitStore` | Single source of truth: state, transcript, chart, record, warnings, acknowledgements | 1.x, 5.10, 6.9 |
 | `NameMatcher` | `matchPatients(text, patients)` | 3.3 to 3.6 |
 | `ExtractionQueue` | Serial queue of turns; calls server; validates; retries; merges | 4.2 to 4.14 |
@@ -339,6 +345,7 @@ tables.
 | Bad request body | 400 with field list | 9.9 |
 | WebGL missing, scene start fails, context lost for good | Switch to flat view, one line saying why; visit untouched | 11.13 |
 | Frame rate under 24 fps for 5 s | Offer the flat view; do not switch on its own | 11.16 |
+| `villa.glb` missing, too large, undecodable, missing anchors or slower than 15 s | Keep the coded lobby, one line with the reason, no retry; Begin and visit untouched | 11.25 |
 | Secrets in logs | `redact()` on every log line and error | 9.2 |
 
 Logging: one line per event with turn id and status; no transcript text and no key in logs by default.
@@ -375,7 +382,8 @@ requirement marked **[PBT]** is cited by at least one test file whose name ends 
 
 Reference only: `docs/design/room-mockup.html` (and `screen-mockup.html` for the flat layout). The mockup
 shows the intended look and the three shots. It loads downloaded models, an HDRI and a CDN; the app does
-none of that (Req 11.1). Copy its layout and palette, not its asset code.
+none of that for the exam room (Req 11.1). Copy its layout and palette, not its asset code. The only model the
+app loads is `villa.glb` for the lobby (12.15).
 
 ### 12.1 Layers
 
@@ -388,11 +396,11 @@ none of that (Req 11.1). Copy its layout and palette, not its asset code.
 
 The CSS3D layer sits above the canvas so panels receive pointer and keyboard events. Objects that must hide
 behind room geometry would need a depth trick. The design avoids it two ways: the wall screen is flush with
-the back wall (no geometry in front of it), and the look-around clamp (12.12) keeps the camera on the room
-side of the screen, so no panel is ever behind geometry. Orbit and zoom listen on the CSS3D root; panels
+the back wall (no geometry in front of it), and walls are cut away when the camera is behind them (12.12), so
+no wall is ever drawn between the camera and the room. A panel seen from behind fades out (12.12). Orbit and zoom listen on the CSS3D root; panels
 stop pointer-down propagation so text can still be selected and controls clicked.
 
-### 12.2 Scene content (all coded, no assets)
+### 12.2 Scene content (exam room coded; villa from one GLB)
 
 | Element | Built from | Notes |
 |---|---|---|
@@ -405,7 +413,9 @@ stop pointer-down propagation so text can still be selected and controls clicked
 | Speech bubbles | CSS3D elements, billboarded to the camera, anchored above each head | Show the partial turn and the last final turn of that speaker (Req 11.2c) |
 | Warning | CSS3D element above the desk, billboarded | Same content as the banner (Req 11.9) |
 | Note sheet | CSS3D element plus a thin white box; rises from the desk when `ended` | Holds `NoteEditor` (Req 11.7) |
-| Lobby | separate group offset along x: reception desk, two bench boxes, a plant from cylinders and spheres, a sign panel | Holds Begin and the demo picker panel (Req 11.5) |
+| Lobby, villa | separate group offset along x: the nodes of `villa.glb` (building, garden, gate, path, benches) | Loaded once, see 12.15 (Req 11.24) |
+| Lobby, coded | same group slot: reception desk, two bench boxes, a plant from cylinders and spheres, a sign panel, anchors from a code table | Shown while the villa loads and whenever it fails (12.15, Req 11.25). Holds Begin and the demo picker panel (Req 11.5) |
+| Crowd | stylised figures and animals from the figure builder in `props.ts` | Visual only, see 12.16 (Req 11.26 to 11.28) |
 
 The lobby and the room are two groups in one scene. The patient figure is a child of the room group, built
 once and reused for the entrance walk, the seated pose and the portrait (12.14). The camera cuts or glides between them; nothing is
@@ -479,7 +489,8 @@ view.
 Pixel ratio `min(devicePixelRatio, 2)`; one directional light with a soft shadow map for the room,
 hemisphere light for fill, no post-processing; the soft indirect look comes from emissive cove strips and
 the environment map, not from extra lights; the portrait render (12.14) is one off-screen draw per patient,
-cached by patient id, and does not run in the render loop; geometry reused and instanced where repeated; the render loop stops on
+cached by patient id, and does not run in the render loop; the villa stays within 60,000 triangles and 40 draw
+calls and the crowd within 4 figures and 4 animals (12.15, 12.16); geometry reused and instanced where repeated; the render loop stops on
 `visibilitychange` to hidden; `dispose()` frees geometries, materials and renderers on unmount. A small
 frame-time monitor in `capability.ts` offers the flat view when the rolling frame rate stays under 24 fps
 for 5 seconds.
@@ -563,6 +574,8 @@ and the door closes. Total 2 to 3 s. The sequence is visual only: it adds no sta
 view model returns `seated` when it ends. If the visit ends or returns to `idle` mid-walk, the patient
 snaps to `absent` or `seated` to match the model. With reduced motion the patient is placed seated and the
 door stays closed. When idle the patient is hidden (`absent`); the doctor sits in the room from the start.
+When a villa patient was called on Begin (12.16), their walk to the villa door runs first or in parallel and
+ends where this entrance starts; this sequence is the same one, with no change to its timing or door.
 
 ### 12.12 Looking around (Req 11.19)
 
@@ -570,13 +583,28 @@ Named views in `shots.ts`: `live` (the default framed shot of 12.4), `doctor` (f
 the patient and wall screen), `door` (from the doorway looking into the room), `corner` (the exam corner,
 seen from a rear corner of the room). Orbit and zoom use a small hand-written controller (or three's
 `OrbitControls` imported from `three/examples/jsm`, which is code, not an asset) around a target near the
-desk. Limits:
+desk (or near the villa entrance in the lobby). Limits:
 
-- the camera position is clamped to a box inside the room walls with a margin, and above the floor and
-  below the ceiling;
-- distance is clamped (a minimum so it never enters the desk or figures, a maximum inside the room);
-- polar and azimuth angles are limited so the camera stays on the room side of the back wall screen;
+- horizontal angle: none, a full 360 degrees; the camera may go outside the walls;
+- polar angle limited so the camera stays above the floor (or ground) with a margin and does not flip over
+  the top;
+- distance clamped: a minimum so it never enters the desk, figures or door, and a maximum that keeps the
+  whole room (or villa and garden) in range;
 - no pan.
+
+Cut-away (`cutaway.ts`, Req 11.19). The room shell is built as separate pieces per wall plus the ceiling (the
+coved corners belong to the wall they bend into). Each piece has an outward normal. A pure function takes the
+camera position and returns the set of pieces to hide: a piece is hidden while the camera is on its outer side
+(dot of the camera offset from the piece centre with the outward normal greater than zero, with a small hysteresis
+so a piece does not flicker on the boundary). Hidden pieces get `visible = false`, which also removes them
+from the shadow pass. The same function is applied to villa nodes whose names start with `cutaway_` and carry
+the outward direction in their name (`cutaway_north`, `cutaway_east`, ...). Floor and ground never hide.
+
+Wall screen from behind. The wall screen sits on the back wall. While the camera is on the outer side of that
+wall, its CSS3D panels get `opacity: 0` and `pointer-events: none` (a short fade, none with reduced motion).
+They stay in the DOM and the accessibility tree and keep their reading order (Req 11.10, 11.11). If one
+receives keyboard focus, the camera moves to Live (12.5). Speech bubbles and the warning are billboards and
+need no change.
 
 Dragging stops any glide in progress. A view button starts the standard ease to that pose and resets the
 orbit target. Live restores the exact shot of 12.4. With reduced motion, buttons cut and drag has no
@@ -612,6 +640,61 @@ network request is involved. Called when a record opens, from the room module, a
 `portraitUrl`; failure leaves it undefined and the card shows text only. Because the seated figure may not
 yet exist (Begin plays the walk), the portrait uses its own copy of the figure geometry, not the animated
 one.
+
+### 12.15 Villa model and fallback (Req 11.24, 11.25)
+
+`villa.glb` is modelled in Blender by Claude Code and exported once as a binary glTF with meshopt compression
+and textures resized to at most 2048 px (WebP or KTX2 inside the file, one material per surface kind). It lives in
+`public/models/` and is served from the app's own origin. Budget: at most 3 MB over the wire, 60,000 triangles,
+40 draw calls after load. The Blender source and the export settings are kept under `docs/design/villa/`.
+
+Required nodes (empties, names exact): `gate`, `path_0` to `path_n` (in walking order), `bench_0` to
+`bench_k` (seat position and facing), `pet_0` to `pet_k` (spots beside a bench or the path), `villa_door`
+(where the called patient leaves the garden). Optional: `cutaway_*` walls (12.12). A validator checks the
+anchor names and counts (at least one gate, three path points, four bench seats, four pet spots, one door).
+
+Loading in `villa.ts`, started by the scene after it has drawn its first frame, so it never delays start-up:
+
+```
+state: "loading" | "ready" | "failed"   (scene-local, not in the visit store)
+1. show the coded lobby, show the status line "Loading the clinic..." (role="status", aria-live polite)
+2. fetch villa.glb with a 15 s timeout; if Content-Length or the body is over 3 MB -> failed("too large")
+3. decode with GLTFLoader + MeshoptDecoder (bundled; no decoder URL)
+4. validate anchors and triangle count -> failed("model incomplete") if they do not pass
+5. build the villa group, swap it for the coded lobby, rebuild the anchor table from the nodes, state = ready
+any failure or timeout: keep the coded lobby, show one line with the reason, state = failed, no retry
+```
+
+The coded lobby gets its anchor table (gate, path, benches, pet spots, door) from a small constant in
+`props.ts`, so the crowd (12.16) runs the same way on either lobby; the coded lobby has a short straight path
+and two benches. Begin, the demo picker and all panels work in `loading` and `failed`. A swap while a crowd
+member is walking snaps that member to the matching spot of the new anchor table. Because the villa group
+is loaded once and kept (12.2), a second visit needs no reload. `dispose()` frees the villa geometry and
+textures. The flat view and the import check keep the flat bundle free of the loader (9.10).
+
+### 12.16 Crowd: arrivals, benches, pets, called patient (Req 11.26 to 11.28)
+
+`crowd.ts` has two parts. A pure scheduler (seeded random, so tests are repeatable) takes the anchor table and the
+elapsed time and returns a list of members: `{ id, kind: "person" | "cat" | "dog", owner?, phase, position }`.
+Phases: `arriving` (gate to a path point), `walking` (along the path), `sitting` (on a bench or a pet spot),
+`leaving` (back along the path to the gate). A scene driver turns this list into figures.
+
+- At most 4 people and 4 animals. A new arrival every 6 to 12 s while fewer than 4 wait; a person sits for 25 to
+  60 s, then leaves. About one in three arrivals brings a cat or a dog, which follows the owner a step behind,
+  then sits or lies at the nearest pet spot.
+- People use the figure builder of `props.ts` with a per-member palette (no faces, as in 12.2). Cat and dog are
+  small capsule-and-sphere builders with a tail and legs that swing for the stride. They are not in the GLB, so
+  the file stays static and small.
+- The crowd runs only while the lobby is the active shot and the visit is `idle`. On Begin the scheduler stops
+  spawning, and picks the waiting person who has sat the longest (none if nobody sits). The called patient
+  stands (about 0.5 s), walks the path to `villa_door` (about 1.5 s) and disappears into the door, then the
+  entrance of 12.11 plays at the exam room. The pet stays seated. This is about the same length as the room
+  entrance and runs while the camera glides, so it adds no wait. The store has already started the visit.
+- When the visit returns to `idle`, the crowd restarts from a small seeded starting arrangement (two seated, one pet).
+- Reduced motion: no scheduler ticks; the crowd is a fixed arrangement of two seated people and one pet, and the
+  called patient is simply removed on Begin.
+- Nothing in the crowd reads or writes the visit store, the record or any patient name. The scene stops it when
+  the page is hidden. Figures and animals live in the canvas, which is `aria-hidden` and has no text.
 
 ## 13. Traceability: property-based criteria
 
