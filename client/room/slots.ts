@@ -96,6 +96,11 @@ export const ROOM_CSS = `
 .room-wall .panel-transcript li{margin:0;line-height:${TRANSCRIPT_LINE_PX}px}
 .room-wall>div+div{border-left:1px solid rgba(60,50,40,.12);padding-left:14px}
 .room-wall li strong{color:${TEAL}}
+/* Sena, 24 Nov: the spoken words are subtitles now, so the wall shows chart and record only. The
+   transcript stays in the DOM, visually hidden, for screen readers (the subtitle is aria-hidden). */
+.room-wall{grid-template-columns:.9fr 1.2fr}
+.room-wall>div:first-child{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.room-wall>div:nth-child(2){border-left:0;padding-left:0}
 .room-wall>div:last-child{display:flex;flex-direction:column;gap:8px}
 .room-wall>div:last-child>:nth-child(2){order:-1}
 .gs-profile{display:flex;gap:10px;align-items:flex-start;margin:0}
