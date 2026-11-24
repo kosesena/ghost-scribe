@@ -10,6 +10,15 @@
   an existing clinic). Roof and upper floor are separate meshes `cutaway_roof` and `cutaway_upper` so the
   app can lift them away. Result: 836 KB, 48,968 triangles, 23 meshes, 42 anchors (adds room_* and
   rule_01..rule_20 at the drawer fronts).
+- v3 (24 Nov 2026, Sena's "what a real clinic needs"): blood draw and injection room, emergency room
+  (stretcher, monitor with ECG, crash cart, defibrillator, oxygen), service annex (accessible WC,
+  sterilization, medical waste), locked medicine cabinet, fire extinguishers, exit signs, hand sanitizers,
+  doctor nameplates, a hollow upper floor (two doctor offices, staff room, stairs) as `cutaway_upper` under
+  `cutaway_upper_roof`, an ambulance bay with ambulance and transport stretcher, a wheelchair, and the
+  Ghost Vet next door (exterior only). Path anchors are now one straight line; pet_3 added; room_*,
+  ambulance and vet_door anchors. Text was rebuilt flat at low resolution (drawer labels 19k to 772
+  triangles) and near-identical colours share a material. Result: 1,074 KB, 51,628 triangles, 40 draw
+  calls, 50 anchors; `npm run check:villa` reports and enforces the budget.
 - v1: 351 KB, 17,740 triangles, 14 meshes, 16 anchor empties. Budget (9.36): 3 MB,
   60,000 triangles, 40 draw calls.
 - Anchors (Blender Z up, exported Y up): `gate`, `path_0..6` (gate to villa door, with a branch to the
