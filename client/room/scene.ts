@@ -25,6 +25,8 @@ export interface SceneOptions {
   onPause?: () => void;
   /** Called when the visitor goes in from the scene itself: the door button, or zooming into the villa. */
   onEnter?: () => void;
+  /** Called when Kiro's tour starts (true) or ends (false), so the greeting can step aside. */
+  onTour?: (active: boolean) => void;
 }
 
 export interface RoomScene {
@@ -200,7 +202,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
           upstairs.push(doc, pat);
         }
         const rec = m.group.getObjectByName("room_reception");
-        if (rec) { greeter.position.copy(rec.getWorldPosition(new THREE.Vector3())); greeter.position.x += -0.35; scene.add(greeter); }
+        if (rec) { greeter.position.copy(rec.getWorldPosition(new THREE.Vector3())); greeter.position.x += -0.35; scene.add(greeter); greeterHome.copy(greeter.position); kiroTo.copy(greeterHome); }
+        m.group.getObjectByName("vet_door")?.getWorldPosition(vetPoint);
         scene.remove(codedLobby);
         crowd.retarget(m.anchors);
         crowdDriver.sync();
@@ -303,25 +306,96 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     walkInUntil = nowSec() + legs.reduce((t, l) => t + l[1], 0) + 0.4;
   };
   const UP = 3.9; // upper floor level
-  const stairsUp = () => {
-    glide([
+  const stairsUpLegs = (): [Pose, number][] => [
       [{ position: { x: -2.0, y: EYE, z: VILLA_Z(4.3) }, target: { x: -2.9, y: EYE + 1.2, z: VILLA_Z(7) } }, 1.0],
       [{ position: { x: -2.9, y: 2.0 + EYE, z: VILLA_Z(6.0) }, target: { x: -2.9, y: UP + EYE, z: VILLA_Z(9) } }, 1.4],
       [{ position: { x: -2.7, y: UP + EYE, z: VILLA_Z(7.6) }, target: { x: -0.5, y: UP + EYE, z: VILLA_Z(5.5) } }, 1.0],
       // Stop on the landing, facing both office doors and their name plates (Sena: "don't walk straight into a room").
       [{ position: { x: -0.3, y: UP + EYE, z: VILLA_Z(4.3) }, target: { x: -0.3, y: UP + 1.8, z: VILLA_Z(8) } }, 1.2],
-    ]);
+  ];
+  const stairsUp = () => {
+    glide(stairsUpLegs());
     floorY = UP;
   };
-  const stairsDown = () => {
-    glide([
+  const stairsDownLegs = (): [Pose, number][] => [
       [{ position: { x: -2.7, y: UP + EYE, z: VILLA_Z(7.6) }, target: { x: -2.9, y: EYE, z: VILLA_Z(4) } }, 1.2],
       [{ position: { x: -2.9, y: 1.8 + EYE, z: VILLA_Z(5.8) }, target: { x: -2.9, y: EYE - 0.5, z: VILLA_Z(3) } }, 1.4],
       [{ position: { x: -1.6, y: EYE, z: VILLA_Z(3.9) }, target: { x: 0.5, y: 1.3, z: VILLA_Z(1.0) } }, 1.1],
-    ]);
+  ];
+  const stairsDown = () => {
+    glide(stairsDownLegs());
     floorY = 0;
   };
   stairButton.addEventListener("click", () => (floorY > 1 ? stairsDown() : stairsUp()));
+
+  // Tour with Kiro (Sena, 24 Nov: "what if Kiro showed us round"): Kiro floats ahead to each stop and says
+  // one line; the camera follows. Nothing advances by itself: every stop waits for Next (or End tour).
+  type Stop = { say: string; kiro: [number, number, number]; legs: () => [Pose, number][]; outside?: boolean };
+  const P = (px: number, py: number, pz: number, tx: number, ty: number, tz: number): Pose => ({ position: { x: px, y: py, z: pz }, target: { x: tx, y: ty, z: tz } });
+  const toGround = (): [Pose, number][] => (floorY > 1 ? stairsDownLegs() : []);
+  const vetPoint = new THREE.Vector3(18, 0, VILLA_Z(-2));
+  const greeterHome = new THREE.Vector3();
+  const TOUR: Stop[] = [
+    { say: "Welcome. I'm Kiro. I check you in from your ID, so nobody queues at a desk.", kiro: [-2.4, 0, VILLA_Z(2.6)], legs: () => [...toGround(), [SHOTS.enter, 1.2]] },
+    { say: "Exam Room 1. Dr. Nord listens to you; I write the note and flag risky medicine pairs from a rule table.", kiro: [0.9, 0, VILLA_Z(9.6)], legs: () => [...toGround(), [P(1.4, EYE, VILLA_Z(5.2), 0, 1.4, VILLA_Z(12)), 1.6]] },
+    { say: "The Rule Room. Every warning comes from one of these twenty drawers, never from a guess.", kiro: [3.0, 0, VILLA_Z(1.9)], legs: () => [...toGround(), [P(1.6, EYE, VILLA_Z(3.6), 7.5, 1.2, VILLA_Z(3.0)), 1.4]] },
+    { say: "The emergency room: monitor, defibrillator and oxygen, ready in seconds.", kiro: [-2.0, 0, VILLA_Z(9.4)], legs: () => [...toGround(), [P(-0.8, EYE, VILLA_Z(7.4), -7, 1.2, VILLA_Z(8.6)), 1.4]] },
+    { say: "Upstairs: cardiology and dermatology. Same notes, same rules, every floor.", kiro: [-0.3, UP, VILLA_Z(7.0)], legs: () => (floorY > 1 ? [] : stairsUpLegs()) },
+    { say: "And next door, Ghost Vet. Pets deserve the same care, so they get the same scribe.", kiro: [9, 0, VILLA_Z(-4)], outside: true, legs: () => [...toGround(), [P(0, EYE, VILLA_Z(1.4), 0, EYE, VILLA_Z(-4)), 1.0], [P(0.3, EYE, VILLA_Z(-13), 0, EYE, VILLA_Z(-20)), 1.8], [P(9, EYE, VILLA_Z(-17.5), 24, EYE, VILLA_Z(-12)), 1.6], [vetView(), 1.6]] },
+  ];
+  // The vet stop: out through the gate, along the pavement and up to the vet's front garden next door.
+  const vetView = (): Pose => P(vetPoint.x - 7, 3.0, vetPoint.z + 13, vetPoint.x, 1.8, vetPoint.z);
+  let tourAt = -1;
+  const kiroTo = new THREE.Vector3();
+  const tourCard = document.createElement("div");
+  tourCard.className = "room-tour";
+  tourCard.setAttribute("role", "dialog");
+  tourCard.setAttribute("aria-label", "Tour with Kiro");
+  tourCard.style.display = "none";
+  tourCard.innerHTML = '<p class="room-tour-step"></p><p class="room-tour-say"></p><div class="room-tour-actions"><button type="button" class="room-tour-end">End tour</button><button type="button" class="room-tour-next">Next</button></div>';
+  host.appendChild(tourCard);
+  tourCard.addEventListener("pointerdown", (e) => e.stopPropagation());
+  tourCard.addEventListener("wheel", (e) => e.stopPropagation());
+  const tourButton = document.createElement("button");
+  tourButton.type = "button";
+  tourButton.className = "room-door-button";
+  tourButton.textContent = "Tour with Kiro";
+  tourButton.style.display = "none";
+  host.appendChild(tourButton);
+  tourButton.addEventListener("pointerdown", (e) => e.stopPropagation());
+  const showStop = (i: number) => {
+    tourAt = i;
+    const st = TOUR[i]!;
+    glide(st.legs());
+    floorY = st.kiro[1] > 1 ? UP : 0;
+    outsideView = !!st.outside;
+    kiroTo.set(st.kiro[0], st.kiro[1], st.kiro[2]);
+    if (st.outside) { const v = vetView().position; kiroTo.set(v.x, 0, v.z).lerp(vetPoint, 0.55).setY(0); }
+    tourCard.querySelector(".room-tour-step")!.textContent = `Kiro's tour · ${i + 1} of ${TOUR.length}`;
+    tourCard.querySelector(".room-tour-say")!.textContent = st.say;
+    (tourCard.querySelector(".room-tour-next") as HTMLButtonElement).textContent = i === TOUR.length - 1 ? "Back to reception" : "Next";
+    tourCard.style.display = "";
+    opts.onTour?.(true);
+  };
+  const dropTour = () => {
+    if (tourAt < 0) return;
+    tourAt = -1;
+    tourCard.style.display = "none";
+    kiroTo.copy(greeterHome);
+    opts.onTour?.(false);
+  };
+  const endTour = () => {
+    tourAt = -1;
+    tourCard.style.display = "none";
+    kiroTo.copy(greeterHome);
+    opts.onTour?.(false);
+    if (outsideView) enterClinic();
+    else glide([...toGround(), [SHOTS.enter, 1.2]]);
+    floorY = 0;
+  };
+  tourButton.addEventListener("click", () => showStop(0));
+  tourCard.querySelector(".room-tour-next")!.addEventListener("click", () => (tourAt >= TOUR.length - 1 ? endTour() : showStop(tourAt + 1)));
+  tourCard.querySelector(".room-tour-end")!.addEventListener("click", endTour);
   enterClinic = () => {
     floorY = 0;
     outsideView = false;
@@ -513,12 +587,12 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       camera.updateProjectionMatrix();
     }
     // The door opens inward once the visitor goes in and closes again when they step back outside.
-    const doorTarget = outsideView ? 0 : 1.45;
+    const doorTarget = outsideView && tourAt < 0 ? 0 : 1.45;
     doorAngle = reduced ? doorTarget : doorAngle + (doorTarget - doorAngle) * 0.06;
     for (const { hinge, side } of doorLeaves) hinge.rotation.y = -side * doorAngle;
     // Zoomed up to the door or into the building from outside: walk in through the door, not into a wall.
     if (outsideView && userPosed && !overviewOn && shotName === "lobby" && villaBox && (villaBox.containsPoint(camera.position) || camera.position.distanceTo(doorPoint) < 4.5)) enterClinic();
-    const showDoor = outsideView && !overviewOn && shotName === "lobby" && !!villaBox;
+    const showDoor = tourAt < 0 && outsideView && !overviewOn && shotName === "lobby" && !!villaBox;
     if (showDoor) {
       projected.copy(doorPoint).project(camera);
       const r = host.getBoundingClientRect();
@@ -526,7 +600,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       doorButton.style.display = on ? "" : "none";
       if (on) doorButton.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
     } else doorButton.style.display = "none";
-    const showStair = indoors() && !!villaBox && !walkIn.length && moveDone(move, now);
+    const showStair = tourAt < 0 && indoors() && !!villaBox && !walkIn.length && moveDone(move, now);
     if (showStair) {
       stairButton.textContent = floorY > 1 ? "Downstairs" : "Upstairs";
       projected.copy(stairPoint).setY(floorY > 1 ? UP + 1.2 : 2.2).project(camera);
@@ -544,6 +618,15 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     for (const r of villaRoofs) r.visible = ceiling;
     for (const u of upstairs) u.visible = ceiling;
     if (examFront) examFront.visible = shotName === "lobby" && !overviewOn;
+    if (greeterHome.lengthSq() > 0) greeter.position.lerp(kiroTo, reduced ? 1 : 0.05);
+    const showTour = tourAt < 0 && indoors() && floorY < 1 && !walkIn.length && moveDone(move, now) && greeterHome.lengthSq() > 0;
+    if (showTour) {
+      projected.copy(greeter.position).setY(greeter.position.y + 2.0).project(camera);
+      const r = host.getBoundingClientRect();
+      const on = projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.95;
+      tourButton.style.display = on ? "" : "none";
+      if (on) tourButton.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
+    } else tourButton.style.display = "none";
     greeter.children[0]!.position.y = reduced ? 0 : Math.sin(now * 1.6) * 0.06; // a slow float
     greeter.rotation.y = Math.atan2(camera.position.x - greeter.position.x, camera.position.z - greeter.position.z);
     if (shotName === "lobby") {
@@ -592,6 +675,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       overviewOn = false;
       userPosed = false;
       walkIn = [];
+      dropTour();
       move = startMove(current, shot === "lobby" ? "outside" : shot, nowSec(), reducedMotion);
       panels.setShot(shot, reducedMotion);
     },
@@ -602,6 +686,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       userPosed = false;
       walkIn = [];
       floorY = 0;
+      dropTour();
       if (view === "enter") {
         enterClinic(); // the control-bar button walks in through the door too
         return;
@@ -646,6 +731,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       statusLine.remove();
       doorButton.remove();
       stairButton.remove();
+      tourButton.remove();
+      tourCard.remove();
       disposeProps(scene);
       catcher.geometry.dispose();
       (catcher.material as THREE.Material).dispose();

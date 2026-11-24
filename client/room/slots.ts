@@ -105,6 +105,14 @@ export const ROOM_CSS = `
 .room-door-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @keyframes room-door-pulse{to{box-shadow:0 0 0 10px rgba(255,255,255,0)}}
 @media (prefers-reduced-motion: reduce){.room-door-button::before{animation:none}}
+.room-tour{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);z-index:4;width:min(560px,92%);padding:18px 22px;border-radius:20px;background:rgba(255,255,255,0.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 40px rgba(40,30,80,0.25);border:1px solid rgba(124,92,214,0.25);font-family:system-ui,sans-serif}
+.room-tour-step{margin:0 0 6px;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#7c5cd6;font-weight:600}
+.room-tour-say{margin:0 0 14px;font-size:18px;line-height:1.4;color:#1c2629}
+.room-tour-actions{display:flex;justify-content:flex-end;gap:10px}
+.room-tour-actions button{padding:9px 18px;border-radius:999px;font:600 14px system-ui,sans-serif;cursor:pointer}
+.room-tour-end{background:transparent;border:1px solid rgba(28,38,41,0.25);color:#1c2629}
+.room-tour-next{border:0;color:#fff;background:linear-gradient(135deg,#7c5cd6,#1f7a6e)}
+.room-tour-actions button:focus-visible{outline:3px solid #7c5cd6;outline-offset:2px}
 .room-lobby-overlay{position:absolute;left:5%;bottom:9%;max-width:560px;z-index:3;pointer-events:auto}
 .room-lobby{padding:6px 10px;text-align:left;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;color:#2b2140;text-shadow:0 0 18px rgba(167,139,250,.55),0 1px 0 rgba(255,255,255,.7)}
 .room-lobby .lobby-eyebrow{margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:#7c5cd6}

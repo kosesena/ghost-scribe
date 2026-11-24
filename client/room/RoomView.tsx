@@ -29,6 +29,7 @@ export function RoomView({ model, cameraRequest, onFallback, load = loadScene, .
   const [portraitUrl, setPortraitUrl] = useState<string>();
   // Kiro greets only inside (Sena, 24 Nov): the greeting shows after "Enter the clinic", not on the garden view.
   const [inside, setInside] = useState(false);
+  const [touring, setTouring] = useState(false); // Kiro's tour card replaces the greeting while it runs
   useEffect(() => {
     if (model.shot === "lobby") setInside(false); // back to the lobby starts outside again
   }, [model.shot]);
@@ -59,6 +60,7 @@ export function RoomView({ model, cameraRequest, onFallback, load = loadScene, .
           onFrame: (t) => fps.frame(t),
           onPause: () => fps.reset(),
           onEnter: () => setInside(true),
+          onTour: (active) => setTouring(active),
         });
         sceneRef.current = scene;
         scene.setModel(modelRef.current, reduced);
@@ -119,7 +121,7 @@ export function RoomView({ model, cameraRequest, onFallback, load = loadScene, .
     <div className="room-view" data-view="room" onFocusCapture={onFocus}>
       <div ref={hostRef} style={{ position: "absolute", inset: 0, overflow: "hidden" }} />
       {/* Kiro's greeting floats over the scene in 2D (Claude Code, Sena 24 Nov): no card, no white box. */}
-      {model.shot === "lobby" && inside && (
+      {model.shot === "lobby" && inside && !touring && (
         <div className="room-lobby room-lobby-overlay">
           <LobbyPanel {...data} />
         </div>
