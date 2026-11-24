@@ -223,12 +223,37 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 16 / 9, 0.1, 100);
   let current: Pose = SHOTS[opts.shot];
   let move: CameraMove = startMove(current, opts.shot, 0, true);
+  // No walking through walls (Sena, 24 Nov): when the visitor looks around inside the villa, a ray from the
+  // look-at point to the camera stops at the first visible wall or prop and the camera waits just in front
+  // of it, like a game's spring arm. Set shots are left as designed; only dragged or zoomed poses collide.
+  const ray = new THREE.Raycaster();
+  const rayFrom = new THREE.Vector3(), rayDir = new THREE.Vector3();
+  let userPosed = false;
+  const shown = (o: THREE.Object3D | null): boolean => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const blockers: THREE.Object3D[] = [];
+  const collide = (target: THREE.Vector3) => {
+    if (!userPosed || outsideView || overviewOn || !villaGroup) return;
+    if (!blockers.length) {
+      villaGroup.traverse((o) => { if ((o as THREE.Mesh).isMesh) blockers.push(o); });
+      for (const { mesh } of sides) blockers.push(mesh);
+    }
+    rayFrom.copy(target);
+    rayDir.subVectors(camera.position, target);
+    const dist = rayDir.length();
+    if (dist < 1e-3) return;
+    ray.set(rayFrom, rayDir.divideScalar(dist));
+    ray.far = dist;
+    const hit = ray.intersectObjects(blockers, false).find((h) => shown(h.object));
+    if (hit) camera.position.copy(rayFrom).addScaledVector(rayDir, Math.max(0.15, hit.distance - 0.3));
+  };
   const applyPose = (p: Pose) => {
     current = p;
     camera.position.copy(toVec(p.position));
     camera.position.x += sway.x * 0.04;
     camera.position.y -= sway.y * 0.02;
-    camera.lookAt(toVec(p.target));
+    const t = toVec(p.target);
+    collide(t);
+    camera.lookAt(t);
   };
   applyPose(current);
 
@@ -238,6 +263,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   let pinch = 0;
   const orbitable = () => insideBox(current.position);
   const setPose = (p: Pose) => {
+    userPosed = true;
     current = p;
     move = holdAt(p, nowSec());
   };
@@ -366,6 +392,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       // Idle opens outside the villa; the reception shot comes after "Enter the clinic" (setView("enter")).
       outsideView = shot === "lobby";
       overviewOn = false;
+      userPosed = false;
       move = startMove(current, shot === "lobby" ? "outside" : shot, nowSec(), reducedMotion);
       panels.setShot(shot, reducedMotion);
     },
@@ -373,6 +400,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       reduced = reducedMotion;
       outsideView = view === "outside";
       overviewOn = view === "overview";
+      userPosed = false;
       if (view === "enter" || view === "outside" || view === "overview") {
         // Walk in from the garden to reception, or step back out; the lobby stays the active shot.
         move = startMove(current, view, nowSec(), reducedMotion);

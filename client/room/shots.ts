@@ -36,12 +36,12 @@ export const MOVE_SECONDS = 0.9;
 export const SHOTS: Record<PoseName, Pose> = {
   // Pulled back so the slat wall, desk, planters and bench all fit at 1280x720; the card floats closer to the camera.
   // Reception inside the villa: just inside the front door, looking at the desk and the slat wall.
-  lobby: { position: { x: 3.0, y: 1.9, z: VILLA_Z(0.45) }, target: { x: -2.0, y: 1.2, z: VILLA_Z(4.05) } },
+  lobby: { position: { x: 3.0, y: 1.9, z: VILLA_Z(0.3) }, target: { x: -1.1, y: 1.2, z: VILLA_Z(3.3) } },
   // Outside: from beyond the garden gate, the whole villa, garden, ambulance and the vet next door.
   outside: { position: { x: 6, y: 8, z: VILLA_Z(-22) }, target: { x: 0, y: 1.8, z: VILLA_Z(2) } },
   // Overview (Sena: "I need to see everything"): high above the site, roofs lifted, every room in view.
   overview: { position: { x: 6, y: 34, z: VILLA_Z(-16) }, target: { x: 0, y: 0, z: VILLA_Z(5) } },
-  enter: { position: { x: 3.0, y: 1.9, z: VILLA_Z(0.45) }, target: { x: -2.0, y: 1.2, z: VILLA_Z(4.05) } },
+  enter: { position: { x: 3.0, y: 1.9, z: VILLA_Z(0.3) }, target: { x: -1.1, y: 1.2, z: VILLA_Z(3.3) } },
   live: { position: { x: 0, y: 2.4, z: 5.0 }, target: { x: 0, y: 1.4, z: -1 } },
   note: { position: { x: 0, y: 2.1, z: 4.4 }, target: { x: 0, y: 1.5, z: 0.6 } },
   // Doctor's view: from the doctor's side of the room, behind and left of the seat, across the desk to the patient and the wall screen.

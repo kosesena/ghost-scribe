@@ -19,6 +19,11 @@
   ambulance and vet_door anchors. Text was rebuilt flat at low resolution (drawer labels 19k to 772
   triangles) and near-identical colours share a material. Result: 1,074 KB, 51,628 triangles, 40 draw
   calls, 50 anchors; `npm run check:villa` reports and enforces the budget.
+- v4 (24 Nov 2026, Sena: "trees should look more real"): olive crowns rebuilt from 18 noise-displaced leaf
+  clumps each, cypresses as tall tapering columns of clumps, planter bushes as six clumps; leaf colour is
+  a vertex colour (light on top, darker underneath, small per-clump tint) so it still costs one draw call.
+  Trunks are bent and tapered with five branches into the crown. Result: 1,418 KB, 50,478 triangles,
+  40 draw calls, 49 anchors.
 - v1: 351 KB, 17,740 triangles, 14 meshes, 16 anchor empties. Budget (9.36): 3 MB,
   60,000 triangles, 40 draw calls.
 - Anchors (Blender Z up, exported Y up): `gate`, `path_0..6` (gate to villa door, with a branch to the
