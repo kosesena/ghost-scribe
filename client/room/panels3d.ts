@@ -1,0 +1,180 @@
+// Panels on the 3D screens (design 12.1, 12.3, 12.4; Req 11.2, 11.3, 11.7, 11.9, 11.15).
+// Each panel is a container div on a CSS3DObject; React portals the component into it (RoomView).
+// DOM order follows the order the objects are added: lobby, transcript, chart, record, warning, note, bubbles.
+import * as THREE from "three";
+import { CSS3DObject } from "three/examples/jsm/renderers/CSS3DRenderer.js";
+import type { RoomAnchors } from "./props";
+import { LIVE, LOBBY_SIGN, NOTE_SHEET, worldPerPx, type PanelPlacement } from "./layout";
+import type { PanelSlots } from "./slots";
+import type { RoomViewModel, ShotName } from "./viewModel";
+
+export interface Panels3D {
+  readonly slots: PanelSlots;
+  /** Apply the view model: bubbles, warning, lobby and note visibility. */
+  setModel(model: RoomViewModel, reducedMotion: boolean): void;
+  /** The shot the camera is moving to; the note sheet is only fully raised on the note shot. */
+  setShot(shot: ShotName, reducedMotion: boolean): void;
+  /** Per frame: billboard the bubbles and warning to the camera and advance the note sheet. */
+  tick(nowSec: number, camera: THREE.Camera): void;
+  dispose(): void;
+}
+
+/** Seconds for the note sheet to rise from the desk. */
+export const SHEET_RISE_SECONDS = 0.9;
+/** Sheet progress while the note is raised but the camera is on another shot. */
+const PARKED = 0.15;
+
+/** Where the raised note sheet rests, in front of the note shot camera. */
+export const SHEET_REST = new THREE.Vector3(NOTE_SHEET.center.x, NOTE_SHEET.center.y, NOTE_SHEET.center.z);
+
+type Sized = Pick<PanelPlacement, "px" | "world" | "tilt">;
+const v3 = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.y, p.z);
+
+function box(className: string, size: Sized): HTMLDivElement {
+  const el = document.createElement("div");
+  el.className = className;
+  el.style.width = `${size.px.w}px`;
+  el.style.height = `${size.px.h}px`;
+  return el;
+}
+
+function place(parent: THREE.Object3D, el: HTMLElement, size: Sized, at: THREE.Vector3): CSS3DObject {
+  const obj = new CSS3DObject(el);
+  obj.position.copy(at);
+  obj.scale.setScalar(worldPerPx(size));
+  obj.rotation.x = size.tilt;
+  parent.add(obj);
+  return obj;
+}
+
+const setHidden = (el: HTMLElement, hidden: boolean) => el.classList.toggle("room-hidden", hidden);
+
+export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: RoomAnchors): Panels3D {
+  const { wall: WALL, record: REC, warning: WARN } = LIVE;
+  const lobbyAt = v3(LOBBY_SIGN.center);
+
+  // Lobby panel: demo picker and Begin.
+  const lobbyEl = box("room-panel room-lobby", LOBBY_SIGN);
+  place(cssScene, lobbyEl, LOBBY_SIGN, lobbyAt);
+
+  // Wall screen: transcript on the left, chart on the right.
+  const wallEl = box("room-panel room-wall", WALL);
+  const transcript = document.createElement("div");
+  const chart = document.createElement("div");
+  wallEl.append(transcript, chart);
+  place(cssScene, wallEl, WALL, v3(WALL.center));
+
+  // Second screen: read-only record.
+  const record = box("room-panel room-second", REC);
+  place(cssScene, record, REC, v3(REC.center));
+
+  // Floating warning above the desk (billboard).
+  const warning = box("room-panel room-warning", WARN);
+  const warningObj = place(cssScene, warning, WARN, v3(WARN.center));
+
+  // Note sheet: a thin white box in the scene and the editor panel in front of it.
+  const note = box("room-panel room-note", NOTE_SHEET);
+  const sheetObj = place(cssScene, note, NOTE_SHEET, anchors.desk);
+  const sheetGeo = new THREE.BoxGeometry(NOTE_SHEET.world.w + 0.1, NOTE_SHEET.world.h + 0.1, 0.02);
+  const sheetMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const sheetBox = new THREE.Mesh(sheetGeo, sheetMat);
+  sheetBox.position.copy(anchors.desk);
+  gl.add(sheetBox);
+
+  // Speech bubbles (aria-hidden: the transcript holds the same text).
+  const bubble = (who: "doctor" | "patient") => {
+    const spot = who === "doctor" ? LIVE.bubbleDoctor : LIVE.bubblePatient;
+    const el = box("room-bubble", spot);
+    el.dataset.who = who;
+    el.setAttribute("aria-hidden", "true");
+    const obj = place(cssScene, el, spot, v3(spot.center));
+    return { el, obj };
+  };
+  const doctorBubble = bubble("doctor");
+  const patientBubble = bubble("patient");
+
+  for (const el of [lobbyEl, wallEl, record, warning, note, doctorBubble.el, patientBubble.el]) {
+    el.dataset.motion = "on";
+  }
+
+  const slots: PanelSlots = { lobby: lobbyEl, transcript, chart, record, warning, note };
+
+  let reduced = false;
+  let raised = false; // the visit is ended or signed
+  let onNoteShot = false;
+  let target = 0; // 0 down on the desk, PARKED lying small on the desk, 1 raised in front of the note shot
+  let progress = 0;
+  let lastSec: number | undefined;
+  setHidden(note, true);
+  sheetBox.visible = false;
+  setHidden(warning, true);
+  setHidden(doctorBubble.el, true);
+  setHidden(patientBubble.el, true);
+
+  const retarget = () => {
+    // While another shot has the camera (keyboard focus on a live panel), the sheet stays on the desk,
+    // small but present, so Tab can still reach it and bring the camera back.
+    target = raised ? (onNoteShot ? 1 : PARKED) : 0;
+    if (reduced) progress = target; // no rise: the sheet appears and disappears at once
+    applySheet();
+  };
+
+  const applySheet = () => {
+    // Rise from the desk to the resting pose in front of the note shot.
+    const k = progress;
+    const e = k * k * (3 - 2 * k);
+    sheetObj.position.lerpVectors(anchors.desk, SHEET_REST, e);
+    sheetBox.position.copy(sheetObj.position).z -= 0.02;
+    const s = worldPerPx(NOTE_SHEET) * (0.4 + 0.6 * e);
+    sheetObj.scale.setScalar(s);
+    sheetBox.scale.setScalar(0.4 + 0.6 * e);
+    const shown = raised || progress > 0;
+    setHidden(note, !shown);
+    sheetBox.visible = shown;
+  };
+
+  return {
+    slots,
+    setModel(model, reducedMotion) {
+      reduced = reducedMotion;
+      for (const el of [lobbyEl, wallEl, record, warning, note, doctorBubble.el, patientBubble.el]) {
+        el.dataset.motion = reducedMotion ? "off" : "on";
+      }
+      setHidden(lobbyEl, model.shot !== "lobby");
+      setHidden(warning, !model.warningVisible);
+      for (const [who, b] of [["doctor", doctorBubble], ["patient", patientBubble]] as const) {
+        const t = model.bubbles[who];
+        setHidden(b.el, !t);
+        if (t) {
+          b.el.textContent = t.text;
+          b.el.dataset.partial = String(t.partial);
+        }
+      }
+      raised = model.noteRaised;
+      retarget();
+    },
+    setShot(shot, reducedMotion) {
+      reduced = reducedMotion;
+      onNoteShot = shot === "note";
+      retarget();
+    },
+    tick(nowSec, camera) {
+      const dt = lastSec === undefined ? 0 : Math.min(0.1, nowSec - lastSec);
+      lastSec = nowSec;
+      for (const o of [warningObj, doctorBubble.obj, patientBubble.obj]) o.quaternion.copy(camera.quaternion);
+      if (progress !== target) {
+        const step = dt / SHEET_RISE_SECONDS;
+        progress = target > progress ? Math.min(target, progress + step) : Math.max(target, progress - step);
+        applySheet();
+      }
+    },
+    dispose() {
+      for (const o of [warningObj, sheetObj, doctorBubble.obj, patientBubble.obj]) o.removeFromParent();
+      cssScene.clear();
+      gl.remove(sheetBox);
+      sheetGeo.dispose();
+      sheetMat.dispose();
+      for (const el of [lobbyEl, wallEl, record, warning, note, doctorBubble.el, patientBubble.el]) el.remove();
+    },
+  };
+}

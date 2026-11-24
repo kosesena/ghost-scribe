@@ -1,11 +1,14 @@
 // Scene base (design 12.1, 12.4, 12.7, 12.9; Req 11.1, 11.3, 11.16). Loaded only by dynamic import().
-// WebGL canvas (aria-hidden) under a CSS3D layer. Panels join the CSS3D layer in task 9.16.
+// WebGL canvas (aria-hidden) under a CSS3D layer that holds the panels (panels3d.ts).
 import * as THREE from "three";
 import { CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { buildLobby, buildRoom, disposeProps, type RoomAnchors } from "./props";
+import { createPanels3D } from "./panels3d";
+import type { PanelSlots } from "./slots";
+import type { RoomViewModel, ShotName } from "./viewModel";
+import { fovFor } from "./layout";
 import { CAMERA_FOV, SHOTS, moveDone, poseAt, startMove, type CameraMove, type Pose } from "./shots";
-import type { ShotName } from "./viewModel";
 
 export interface SceneOptions {
   shot: ShotName;
@@ -18,7 +21,10 @@ export interface SceneOptions {
 
 export interface RoomScene {
   setShot(shot: ShotName, reducedMotion: boolean): void;
-  /** The element that holds the CSS3D layer; panels (task 9.16) are added to the CSS3D scene. */
+  /** Apply the view model: bubbles, warning, lobby, note sheet, speaker lean. */
+  setModel(model: RoomViewModel, reducedMotion: boolean): void;
+  /** Containers on the 3D screens; React portals the panels into them. */
+  readonly slots: PanelSlots;
   readonly css3d: { scene: THREE.Scene; element: HTMLElement };
   readonly anchors: RoomAnchors;
   readonly canvas: HTMLCanvasElement;
@@ -73,6 +79,21 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const { group: room, anchors } = buildRoom();
   scene.add(room, buildLobby());
   const cssScene = new THREE.Scene();
+  const panels = createPanels3D(cssScene, scene, anchors);
+  panels.setShot(opts.shot, opts.reducedMotion);
+  let reduced = opts.reducedMotion;
+  const lean = { doctor: 0, patient: 0 };
+  let leanTarget = { doctor: 0, patient: 0 };
+  anchors.doctor.rotation.order = "YXZ";
+  anchors.patient.rotation.order = "YXZ";
+  // Pointer sway: about 4 cm of camera drift (roughly 10 px on the live panels), off for reduced motion.
+  const sway = { x: 0, y: 0, tx: 0, ty: 0 };
+  const onPointer = (e: PointerEvent) => {
+    const r = host.getBoundingClientRect();
+    sway.tx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
+    sway.ty = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
+  };
+  host.addEventListener("pointermove", onPointer);
 
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 16 / 9, 0.1, 100);
   let current: Pose = SHOTS[opts.shot];
@@ -80,6 +101,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const applyPose = (p: Pose) => {
     current = p;
     camera.position.copy(toVec(p.position));
+    camera.position.x += sway.x * 0.04;
+    camera.position.y -= sway.y * 0.02;
     camera.lookAt(toVec(p.target));
   };
   applyPose(current);
@@ -90,6 +113,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     renderer.setSize(w, h, false);
     css.setSize(w, h);
     camera.aspect = w / h;
+    camera.fov = fovFor(w / h);
     camera.updateProjectionMatrix();
   };
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : undefined;
@@ -101,7 +125,16 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const nowSec = () => performance.now() / 1000;
   const frame = () => {
     raf = requestAnimationFrame(frame);
-    applyPose(poseAt(move, nowSec()));
+    const now = nowSec();
+    const k = reduced ? 1 : 0.1;
+    sway.x = reduced ? 0 : sway.x + (sway.tx - sway.x) * k;
+    sway.y = reduced ? 0 : sway.y + (sway.ty - sway.y) * k;
+    for (const who of ["doctor", "patient"] as const) {
+      lean[who] = reduced ? 0 : lean[who] + (leanTarget[who] - lean[who]) * 0.1;
+      anchors[who].rotation.x = lean[who];
+    }
+    applyPose(poseAt(move, now));
+    panels.tick(now, camera);
     renderer.render(scene, camera);
     css.render(cssScene, camera);
     opts.onFrame?.(performance.now());
@@ -123,8 +156,16 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
 
   return {
     setShot(shot, reducedMotion) {
+      reduced = reducedMotion;
       move = startMove(current, shot, nowSec(), reducedMotion);
+      panels.setShot(shot, reducedMotion);
     },
+    setModel(model, reducedMotion) {
+      reduced = reducedMotion;
+      panels.setModel(model, reducedMotion);
+      leanTarget = { doctor: model.activeSpeaker === "doctor" ? 0.07 : 0, patient: model.activeSpeaker === "patient" ? 0.07 : 0 };
+    },
+    slots: panels.slots,
     css3d: { scene: cssScene, element: css.domElement },
     anchors,
     canvas,
@@ -132,6 +173,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       pause();
       document.removeEventListener("visibilitychange", onVisibility);
       ro?.disconnect();
+      host.removeEventListener("pointermove", onPointer);
+      panels.dispose();
       disposeProps(scene);
       catcher.geometry.dispose();
       (catcher.material as THREE.Material).dispose();

@@ -236,31 +236,31 @@ and camera easing: design section 12.9 (`docs/design/reference/go2-*.html`).
 - [x] 9.15 `props.ts`: exam room shell, desk, chairs, doctor and patient (stylised, in code), wall screen
   frame, second screen. Clinical palette, no textures, no models.
   _Requirements: 11.1, 11.2, 10.9_
-- [ ] 9.16 `panels3d.ts`: portal each panel into a container, wrap in `CSS3DObject`; transcript and chart on
+- [x] 9.16 `panels3d.ts`: portal each panel into a container, wrap in `CSS3DObject`; transcript and chart on
   the wall screen, record on the second screen. Keep DOM order as the reading order. Check the live shot
   fits all panels at 1280x720 with text of at least 14 px on screen.
   _Requirements: 11.2, 11.3, 11.4, 11.10, 11.11_
-- [ ] 9.17 Speech bubbles: billboarded CSS3D elements above each head showing the partial and last final
+- [x] 9.17 Speech bubbles: billboarded CSS3D elements above each head showing the partial and last final
   turn; `aria-hidden`; active-speaker lean (off for reduced motion).
   _Requirements: 11.2, 11.11, 11.15_
-- [ ] 9.18 Floating warning above the desk: billboarded, same content as `WarningBanner`, `role="alert"`
+- [x] 9.18 Floating warning above the desk: billboarded, same content as `WarningBanner`, `role="alert"`
   announced once per new warning, acknowledge control reachable by keyboard and pointer.
   _Requirements: 11.9, 11.11, 6.10, 6.11, 10.5_
-- [ ] 9.19 Note sheet: rises from the desk on `ended`, holds `NoteEditor` and Sign; camera moves to the note
+- [x] 9.19 Note sheet: rises from the desk on `ended`, holds `NoteEditor` and Sign; camera moves to the note
   shot. Camera moves to the shot of any panel that receives keyboard focus.
   _Requirements: 11.7, 11.10_
-- [ ] 9.20 Reception lobby: stylised desk, benches, plant, sign; Begin and the demo picker live in the fixed
+- [x] 9.20 Reception lobby: stylised desk, benches, plant, sign; Begin and the demo picker live in the fixed
   control bar and the lobby panel; camera cut or glide between lobby and room on Begin and on return to
   `idle`. Test that the visit starts before the camera move ends.
   _Requirements: 11.5, 11.6, 8.2_
-- [ ] 9.21 Fixed control bar: Begin, End visit, swap speakers, view switch, connection state, "Demo" label,
+- [x] 9.21 Fixed control bar: Begin, End visit, swap speakers, view switch, connection state, "Demo" label,
   synthetic-data line; visible in every shot and in the flat view.
   _Requirements: 11.10, 11.18, 10.7, 10.8, 8.6_
-- [ ] 9.22 Fallback wiring: on missing WebGL, scene error or lost context, switch to the flat view with a
+- [x] 9.22 Fallback wiring: on missing WebGL, scene error or lost context, switch to the flat view with a
   one-line reason; offer (do not force) the flat view on low frame rate. Test that switching views mid-visit
   keeps visit state, transcript, chart, warnings and the extraction queue, and drops no turn.
   _Requirements: 11.13, 11.14, 11.16, 11.17_
-- [ ] 9.23 Reduced motion pass: camera cuts, no pointer sway, no animation on bubbles, warning, sheet and
+- [x] 9.23 Reduced motion pass: camera cuts, no pointer sway, no animation on bubbles, warning, sheet and
   chart items.
   _Requirements: 11.15, 5.10_
 - [ ] 9.24 Manual 3D check in a real browser (live shot readable, shots, fallback forced off, context loss,

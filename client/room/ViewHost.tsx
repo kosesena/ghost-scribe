@@ -2,13 +2,15 @@
 // Store, pipeline and stream live above this component, so a switch never remounts them.
 import { useCallback, useMemo, useState } from "react";
 import type { PanelData } from "../panels/placeholders";
-import { REASON_TEXT, type FallbackReason } from "./capability";
+import { ControlBar, type BarActions, type ViewName } from "./ControlBar";
+import { REASON_TEXT, loadScene, type FallbackReason } from "./capability";
 import { FlatView } from "./FlatView";
 import { RoomView } from "./RoomView";
+import { ROOM_CSS } from "./slots";
 import { roomViewModel, type PartialTurn } from "./viewModel";
 
 export const VIEW_KEY = "ghost-scribe.view";
-export type ViewName = "room" | "flat";
+export type { ViewName };
 
 export function readView(storage: Pick<Storage, "getItem"> | undefined = safeStorage()): ViewName {
   try {
@@ -26,13 +28,19 @@ function safeStorage(): Storage | undefined {
   }
 }
 
-export interface ViewHostProps extends PanelData {
+export interface ViewHostProps extends PanelData, Omit<BarActions, "onBegin"> {
   partial?: PartialTurn;
+  connection?: string;
+  /** Test seam: replaces the dynamic scene import. */
+  load?: typeof loadScene;
 }
 
-export function ViewHost({ visit, warnings, partial }: ViewHostProps) {
+export function ViewHost({ partial, connection = "Connection: demo, no live audio", load, onBegin, onEnd, onSwap, onLobby, ...data }: ViewHostProps) {
+  const { visit, warnings } = data;
   const [chosen, setChosen] = useState<ViewName>(() => readView());
   const [notice, setNotice] = useState<string>();
+  // Low frame rate only offers the flat view (Req 11.16); the other reasons switch to it.
+  const [offerFlat, setOfferFlat] = useState(false);
   // A fallback shows the flat view without overwriting the doctor's stored choice.
   const [fellBack, setFellBack] = useState(false);
   const view: ViewName = fellBack ? "flat" : chosen;
@@ -40,13 +48,15 @@ export function ViewHost({ visit, warnings, partial }: ViewHostProps) {
   const model = useMemo(() => roomViewModel({ visit, warnings, ...(partial ? { partial } : {}) }), [visit, warnings, partial]);
 
   const onFallback = useCallback((reason: FallbackReason) => {
-    setFellBack(true);
     setNotice(REASON_TEXT[reason]);
+    if (reason === "low-fps") setOfferFlat(true);
+    else setFellBack(true);
   }, []);
 
   const choose = (next: ViewName) => {
     setChosen(next);
     setFellBack(false);
+    setOfferFlat(false);
     setNotice(undefined);
     try {
       safeStorage()?.setItem(VIEW_KEY, next);
@@ -56,17 +66,41 @@ export function ViewHost({ visit, warnings, partial }: ViewHostProps) {
   };
 
   return (
-    <div>
-      <div role="group" aria-label="View">
-        <button type="button" onClick={() => choose(view === "room" ? "flat" : "room")}>
-          {view === "room" ? "Switch to flat view" : "Switch to room view"}
-        </button>
-        {notice && <span role="status"> {notice}</span>}
-      </div>
+    <div className="gs-page">
+      <style>{ROOM_CSS}</style>
+      <ControlBar
+        state={visit.state}
+        view={view}
+        onToggleView={() => choose(view === "room" ? "flat" : "room")}
+        connection={connection}
+        {...{ onBegin, onEnd, onSwap, onLobby }}
+      />
+      {notice && (
+        <div className="gs-notice">
+          <span role="status">{notice}</span>
+          {offerFlat && view === "room" && (
+            <>
+              {" "}
+              <button type="button" onClick={() => choose("flat")}>
+                Use flat view
+              </button>{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setOfferFlat(false);
+                  setNotice(undefined);
+                }}
+              >
+                Keep 3D view
+              </button>
+            </>
+          )}
+        </div>
+      )}
       {view === "flat" ? (
-        <FlatView visit={visit} warnings={warnings} />
+        <FlatView {...data} onBegin={onBegin} />
       ) : (
-        <RoomView visit={visit} warnings={warnings} model={model} onFallback={onFallback} />
+        <RoomView {...data} onBegin={onBegin} model={model} onFallback={onFallback} {...(load ? { load } : {})} />
       )}
     </div>
   );

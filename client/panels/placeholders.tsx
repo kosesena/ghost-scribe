@@ -7,6 +7,10 @@ import type { Visit, Warning } from "../../shared/schema";
 export interface PanelData {
   visit: Visit;
   warnings: readonly Warning[];
+  /** Optional actions. The real panels get these from the store (9.1 to 9.7). */
+  onAcknowledge?: (warningId: string) => void;
+  onSign?: () => void;
+  onBegin?: () => void;
 }
 
 export function Transcript({ visit }: PanelData) {
@@ -60,24 +64,43 @@ export function RecordPanel({ visit }: PanelData) {
   );
 }
 
-export function WarningBanner({ warnings }: PanelData) {
+export function WarningBanner({ warnings, onAcknowledge }: PanelData) {
   return (
-    <section role="alert" aria-label="Medication warnings" className="panel panel-warning">
-      {warnings.map((w) => (
-        <p key={w.id}>
-          <strong>{w.severity === "high" ? "High" : "Moderate"}:</strong> {w.drugs.join(" + ")}. {w.risk}.
-        </p>
-      ))}
+    <section aria-label="Warnings" className="panel panel-warning">
+      {/* The alert holds only the warning text, so acknowledging does not announce it again. */}
+      <div role="alert" aria-label="Medication warnings">
+        {warnings.map((w) => (
+          <p key={w.id}>
+            <strong>{w.severity === "high" ? "High" : "Moderate"}:</strong> {w.drugs.join(" + ")}. {w.risk}.
+          </p>
+        ))}
+      </div>
+      {warnings.map((w) =>
+        w.acknowledgedAt ? (
+          <p key={w.id}>Acknowledged: {w.drugs.join(" + ")}.</p>
+        ) : (
+          onAcknowledge && (
+            <button key={w.id} type="button" onClick={() => onAcknowledge(w.id)}>
+              Acknowledge {w.drugs.join(" + ")}
+            </button>
+          )
+        ),
+      )}
     </section>
   );
 }
 
-export function NoteEditor({ visit }: PanelData) {
+export function NoteEditor({ visit, onSign }: PanelData) {
   if (visit.state !== "ended" && visit.state !== "signed") return null;
   return (
     <section aria-label="Note" className="panel panel-note">
       <h2>Note</h2>
       <p>Note editor placeholder. The generated note appears here ({visit.state}).</p>
+      {onSign && (
+        <button type="button" disabled={visit.state === "signed"} onClick={onSign}>
+          {visit.state === "signed" ? "Signed" : "Sign note"}
+        </button>
+      )}
     </section>
   );
 }
@@ -89,6 +112,22 @@ export function DemoPicker({ visit }: PanelData) {
       <h2>Demo visits</h2>
       <p>Visit 1: Maria Lindqvist (placeholder, not selectable yet).</p>
     </section>
+  );
+}
+
+/** Lobby panel on the reception screen: demo picker and Begin (design 12.2). */
+export function LobbyPanel(props: PanelData) {
+  if (props.visit.state !== "idle") return null;
+  return (
+    <>
+      <h2>Reception</h2>
+      <DemoPicker {...props} />
+      {props.onBegin && (
+        <button type="button" onClick={props.onBegin}>
+          Begin visit
+        </button>
+      )}
+    </>
   );
 }
 

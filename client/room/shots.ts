@@ -18,11 +18,12 @@ export const CAMERA_FOV = 30;
 /** Length of a move between shots, in seconds. */
 export const MOVE_SECONDS = 0.9;
 
-// Starting framing. The live shot is re-checked against the panels in task 9.16.
+// The live shot is high and looks down, so the far wall screen sits above the people on screen.
+// layout.ts places every panel from this pose; tests/room-framing.test.ts checks the fit.
 export const SHOTS: Record<ShotName, Pose> = {
-  lobby: { position: { x: LOBBY_OFFSET_X, y: 1.9, z: 8.5 }, target: { x: LOBBY_OFFSET_X, y: 1.1, z: -0.5 } },
-  live: { position: { x: 0, y: 1.9, z: 9 }, target: { x: 0, y: 1.35, z: -0.8 } },
-  note: { position: { x: 0.2, y: 1.9, z: 6.6 }, target: { x: 0.1, y: 1.0, z: -0.2 } },
+  lobby: { position: { x: LOBBY_OFFSET_X, y: 1.9, z: 3.4 }, target: { x: LOBBY_OFFSET_X, y: 1.6, z: -1.3 } },
+  live: { position: { x: 0, y: 4.0, z: 4.2 }, target: { x: 0, y: 1.6, z: -1 } },
+  note: { position: { x: 0, y: 2.1, z: 4.4 }, target: { x: 0, y: 1.5, z: 0.6 } },
 };
 
 export function easeInOutCubic(t: number): number {

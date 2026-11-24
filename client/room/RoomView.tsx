@@ -1,45 +1,56 @@
 // Room view (design 12). Mounts the 3D scene after a WebGL check; never imports three statically.
-// PLACEHOLDER PART: until task 9.16 the panels are not on the 3D screens. They are shown in a
-// temporary side column so nothing is hidden. 9.16 moves them into the scene and removes the column.
-import { useEffect, useRef } from "react";
-import { PanelSet, type PanelData } from "../panels/placeholders";
+// The panels are the same React components as in the flat view. They render through portals into
+// containers that live on the 3D screens, so the store above ViewHost is untouched by a view switch.
+import { useEffect, useRef, useState, type FocusEvent } from "react";
+import { createPortal } from "react-dom";
+import { Chart, LobbyPanel, NoteEditor, RecordPanel, Transcript, WarningBanner, type PanelData } from "../panels/placeholders";
 import { createFpsMonitor, loadScene, watchContext, type FallbackReason } from "./capability";
 import type { RoomScene } from "./scene";
+import { shotForTarget, type PanelSlots } from "./slots";
 import type { RoomViewModel } from "./viewModel";
 
 export interface RoomViewProps extends PanelData {
   model: RoomViewModel;
   onFallback: (reason: FallbackReason) => void;
+  /** Test seam: replaces the dynamic scene import. */
+  load?: typeof loadScene;
 }
 
 export const prefersReducedMotion = (): boolean =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function RoomView({ model, onFallback, visit, warnings }: RoomViewProps) {
+export function RoomView({ model, onFallback, load = loadScene, ...data }: RoomViewProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<RoomScene | null>(null);
-  const shotRef = useRef(model.shot);
-  shotRef.current = model.shot;
+  const [slots, setSlots] = useState<PanelSlots | null>(null);
+  const modelRef = useRef(model);
+  modelRef.current = model;
+  /** The shot the camera is on or moving to: the model's shot, or the one keyboard focus asked for. */
+  const cameraShot = useRef(model.shot);
   const fallbackRef = useRef(onFallback);
   fallbackRef.current = onFallback;
+  const loadRef = useRef(load);
 
   useEffect(() => {
     let cancelled = false;
     let stopContext: (() => void) | undefined;
     void (async () => {
-      const loaded = await loadScene();
+      const loaded = await loadRef.current();
       if (cancelled) return;
       if (!loaded.ok) return fallbackRef.current(loaded.reason);
       try {
         const fps = createFpsMonitor(() => fallbackRef.current("low-fps"));
+        const reduced = prefersReducedMotion();
         const scene = loaded.scene.start(hostRef.current!, {
-          shot: shotRef.current,
-          reducedMotion: prefersReducedMotion(),
+          shot: modelRef.current.shot,
+          reducedMotion: reduced,
           onFrame: (t) => fps.frame(t),
           onPause: () => fps.reset(),
         });
         sceneRef.current = scene;
+        scene.setModel(modelRef.current, reduced);
         stopContext = watchContext(scene.canvas, () => fallbackRef.current("context-lost"));
+        setSlots(scene.slots);
       } catch {
         fallbackRef.current("scene-error");
       }
@@ -53,16 +64,38 @@ export function RoomView({ model, onFallback, visit, warnings }: RoomViewProps) 
   }, []);
 
   useEffect(() => {
+    const reduced = prefersReducedMotion();
+    sceneRef.current?.setModel(model, reduced);
+  }, [model]);
+
+  useEffect(() => {
+    cameraShot.current = model.shot;
     sceneRef.current?.setShot(model.shot, prefersReducedMotion());
   }, [model.shot]);
 
+  // Keyboard focus in a panel moves the camera to the shot that shows it (12.5).
+  const onFocus = (e: FocusEvent) => {
+    if (!slots) return;
+    const shot = shotForTarget(slots, e.target);
+    if (shot && shot !== cameraShot.current) {
+      cameraShot.current = shot;
+      sceneRef.current?.setShot(shot, prefersReducedMotion());
+    }
+  };
+
   return (
-    <div className="room-view" data-view="room" style={{ position: "relative", display: "flex", height: "calc(100vh - 120px)", minHeight: 400 }}>
-      <div ref={hostRef} style={{ position: "relative", flex: 1, overflow: "hidden" }} />
-      <aside aria-label="Panels (temporary placement)" style={{ width: 340, overflow: "auto", padding: 8 }}>
-        <p>Placeholder: panels move onto the 3D screens in task 9.16.</p>
-        <PanelSet visit={visit} warnings={warnings} />
-      </aside>
+    <div className="room-view" data-view="room" onFocusCapture={onFocus}>
+      <div ref={hostRef} style={{ position: "absolute", inset: 0, overflow: "hidden" }} />
+      {slots && (
+        <>
+          {createPortal(<LobbyPanel {...data} />, slots.lobby)}
+          {createPortal(<Transcript {...data} />, slots.transcript)}
+          {createPortal(<Chart {...data} />, slots.chart)}
+          {createPortal(<RecordPanel {...data} />, slots.record)}
+          {data.warnings.length > 0 && createPortal(<WarningBanner {...data} />, slots.warning)}
+          {createPortal(<NoteEditor {...data} />, slots.note)}
+        </>
+      )}
     </div>
   );
 }

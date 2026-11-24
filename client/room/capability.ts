@@ -6,7 +6,7 @@ export const REASON_TEXT: Record<FallbackReason, string> = {
   "no-webgl": "3D view unavailable: this browser has no WebGL. Showing the flat view.",
   "scene-error": "3D view failed to start. Showing the flat view.",
   "context-lost": "3D view lost its graphics context. Showing the flat view.",
-  "low-fps": "3D view is running slowly. Showing the flat view.",
+  "low-fps": "3D view is running slowly. The flat view may be smoother.",
 };
 
 export const CONTEXT_RESTORE_MS = 3000;
