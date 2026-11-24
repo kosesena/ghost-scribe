@@ -298,6 +298,10 @@ describe("room view wiring (9.16 to 9.22)", () => {
   it("lobby: Begin starts the visit at once, before the camera move to the live shot ends", async () => {
     const f = fakeScene();
     render(<Harness load={f.load} start="idle" />);
+    // Kiro's greeting shows only inside (Sena, 24 Nov): the garden view has none until "Enter the clinic".
+    await screen.findByRole("button", { name: "Enter the clinic" });
+    expect(screen.queryByRole("button", { name: "Begin visit" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Enter the clinic" }));
     const lobbyBegin = await screen.findByRole("button", { name: "Begin visit" });
     expect(lobbyBegin.closest(".room-lobby")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Demo visits" })).toBeTruthy();
@@ -393,6 +397,7 @@ describe("reduced motion (9.23)", () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), media: q, addEventListener() {}, removeEventListener() {} }));
     const f = fakeScene();
     render(<Harness load={f.load} start="idle" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Enter the clinic" }));
     await screen.findByRole("button", { name: "Begin visit" });
     fireEvent.click(screen.getByRole("button", { name: "Begin" }));
     expect(f.log.shots.every((s) => s.reduced)).toBe(true);

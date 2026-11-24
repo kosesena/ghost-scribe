@@ -115,7 +115,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   let villaGroup: THREE.Object3D | undefined;
   // Roof and upper floor show only from outside the villa; inside, they lift away like a doll's house.
   let villaRoofs: THREE.Object3D[] = [];
-  let outsideView = true;
+  let outsideView = opts.shot === "lobby";
   // The exam room's front wall and door show in the villa; during a visit it lifts away like the roof.
   let examFront: THREE.Object3D | undefined;
   let overviewOn = false;
@@ -221,8 +221,10 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   host.addEventListener("pointermove", onPointer);
 
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 16 / 9, 0.1, 100);
-  let current: Pose = SHOTS[opts.shot];
-  let move: CameraMove = startMove(current, opts.shot, 0, true);
+  // Idle opens outside the villa (Sena, 24 Nov): the reception shot comes after "Enter the clinic".
+  const firstShot = opts.shot === "lobby" ? "outside" : opts.shot;
+  let current: Pose = SHOTS[firstShot];
+  let move: CameraMove = startMove(current, firstShot, 0, true);
   // No walking through walls (Sena, 24 Nov): when the visitor looks around inside the villa, a ray from the
   // look-at point to the camera stops at the first visible wall or prop and the camera waits just in front
   // of it, like a game's spring arm. Set shots are left as designed; only dragged or zoomed poses collide.
