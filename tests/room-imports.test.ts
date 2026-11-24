@@ -1,4 +1,5 @@
-// Proves: 9.10 (no loaders or content URLs in client/, three kept out of shared/ and the flat view)
+// Proves: 9.10 and 9.37 (no loaders or content URLs in client/ except the villa loader and its one URL,
+// three kept out of shared/ and the flat view)
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -6,7 +7,14 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(import.meta.dirname, "..");
 const SRC = /\.(ts|tsx)$/;
 /** Files allowed to import "three". Everything else must stay free of it. */
-const THREE_ALLOWED = new Set(["client/room/scene.ts", "client/room/props.ts", "client/room/panels3d.ts", "client/room/portrait.ts"]);
+const THREE_ALLOWED = new Set([
+  "client/room/scene.ts", "client/room/props.ts", "client/room/panels3d.ts", "client/room/portrait.ts",
+  "client/room/villa.ts", "client/room/crowdDriver.ts",
+]);
+/** The one file that may load a model, what it may import for that, and the one URL it may name (9.37). */
+const VILLA_FILE = "client/room/villa.ts";
+const VILLA_SPECS = new Set(["three", "three/examples/jsm/loaders/GLTFLoader.js", "three/examples/jsm/libs/meshopt_decoder.module.js", "./shots", "./crowd"]);
+const VILLA_URL = "/models/villa.glb";
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -42,13 +50,32 @@ describe("room import rules (Req 11.1, 11.12, 11.17)", () => {
   it("client/ imports no loader and uses no loader class", () => {
     const bad: string[] = [];
     for (const f of clientFiles) {
+      if (rel(f) === VILLA_FILE) continue; // checked on its own below
       const src = readFileSync(f, "utf8");
       for (const { spec } of specifiers(src)) {
-        if (/loaders?\/|GLTF|DRACO|RGBE|EXR|KTX2|FBX|OBJLoader|Loader(\.js)?$/i.test(spec)) bad.push(`${rel(f)}: ${spec}`);
+        if (/loaders?\/|GLTF|DRACO|RGBE|EXR|KTX2|FBX|OBJLoader|Loader(\.js)?$|meshopt/i.test(spec)) bad.push(`${rel(f)}: ${spec}`);
       }
-      if (/\b\w*Loader\b/.test(stripComments(src))) bad.push(`${rel(f)}: *Loader identifier`);
+      if (/\b\w*(Loader|MeshoptDecoder)\b/.test(stripComments(src))) bad.push(`${rel(f)}: *Loader identifier`);
     }
     expect(bad).toEqual([]);
+  });
+
+  it("villa.ts may use GLTFLoader and MeshoptDecoder and nothing else that loads (9.37)", () => {
+    const src = readFileSync(join(ROOT, VILLA_FILE), "utf8");
+    const specs = specifiers(src).map((s) => s.spec);
+    expect(specs).toContain("three/examples/jsm/loaders/GLTFLoader.js");
+    expect(specs).toContain("three/examples/jsm/libs/meshopt_decoder.module.js");
+    expect(specs.filter((s) => !VILLA_SPECS.has(s))).toEqual([]);
+    const code = stripComments(src);
+    const loaderClasses = new Set([...code.matchAll(/\b(\w*Loader)\b/g)].map((m) => m[1]));
+    expect([...loaderClasses]).toEqual(["GLTFLoader"]);
+    expect(code).not.toMatch(/DRACO|RGBE|EXR|KTX2|FBX|OBJ|TextureLoader|setDRACOLoader|setKTX2Loader|new URL\(|import\(/);
+  });
+
+  it("villa.ts names exactly one URL, /models/villa.glb, on this origin", () => {
+    const code = stripComments(readFileSync(join(ROOT, VILLA_FILE), "utf8"));
+    const strings = [...code.matchAll(/(["'`])([^"'`\n]*)\1/g)].map((m) => m[2]!);
+    expect(strings.filter((s) => /^(https?:)?\/\//.test(s) || /\.(glb|gltf|hdr|exr|ktx2|basis|draco|fbx|obj|png|jpe?g|webp|svg)(\?|$)/i.test(s))).toEqual([VILLA_URL]);
   });
 
   it("client/ has no URL for scene content", () => {
@@ -57,6 +84,7 @@ describe("room import rules (Req 11.1, 11.12, 11.17)", () => {
       const code = stripComments(readFileSync(f, "utf8"));
       for (const m of code.matchAll(/(["'`])([^"'`\n]*)\1/g)) {
         const s = m[2]!;
+        if (rel(f) === VILLA_FILE && s === VILLA_URL) continue; // the one allowed model URL
         if (/^(https?:)?\/\//.test(s) || /\.(glb|gltf|hdr|exr|ktx2|basis|draco|fbx|obj|png|jpe?g|webp|svg)(\?|$)/i.test(s)) {
           bad.push(`${rel(f)}: ${s}`);
         }
@@ -111,5 +139,9 @@ describe("room import rules (Req 11.1, 11.12, 11.17)", () => {
     }
     expect(reachedThree).toEqual([]);
     expect([...seen].map(rel)).toContain("client/room/FlatView.tsx");
+    // The flat bundle holds no loader code and no villa file name (9.37).
+    const loaderCode = [...seen].filter((f) => /GLTFLoader|MeshoptDecoder|villa\.glb|models\/villa/.test(stripComments(readFileSync(f, "utf8"))));
+    expect(loaderCode.map(rel)).toEqual([]);
+    expect([...seen].map(rel)).not.toContain(VILLA_FILE);
   });
 });

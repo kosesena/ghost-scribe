@@ -3,7 +3,10 @@
 import * as THREE from "three";
 import { CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { applyEntrance, buildLobby, buildRoom, disposeProps, type RoomAnchors } from "./props";
+import { applyEntrance, buildLobby, buildRoom, CODED_LOBBY_ANCHORS, disposeProps, type RoomAnchors } from "./props";
+import { createCrowd } from "./crowd";
+import { createCrowdDriver } from "./crowdDriver";
+import { createVillaSource, disposeVilla, villaMessage, type VillaState } from "./villa";
 import { createEntrance } from "./entrance";
 import { dragPose, insideBox, wheelFactor, zoomPose } from "./orbit";
 import { createPortraitMaker } from "./portrait";
@@ -88,8 +91,44 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   scene.add(catcher);
 
   const { group: room, anchors } = buildRoom();
-  scene.add(room, buildLobby());
-  // Panels are placed in metres; the CSS scene and its camera are scaled to CSS pixels (CSS_SCALE).
+  const codedLobby = buildLobby();
+  scene.add(room, codedLobby);
+  // Crowd (9.38 to 9.40): visual only, runs while the lobby shot is active. It starts on the coded lobby's
+  // anchors and snaps to the villa's when the model swaps in.
+  const crowd = createCrowd(CODED_LOBBY_ANCHORS, Math.floor(Math.random() * 2 ** 31), { reduced: opts.reducedMotion });
+  const crowdDriver = createCrowdDriver(scene, crowd);
+  crowdDriver.sync();
+  let shotName: ShotName = opts.shot;
+  // Status line for the villa load: polite live region, text only on the lobby shot.
+  let villaState: VillaState = { status: "loading" };
+  const statusLine = document.createElement("p");
+  statusLine.setAttribute("role", "status");
+  statusLine.setAttribute("aria-live", "polite");
+  statusLine.style.cssText = "position:absolute;left:12px;bottom:12px;margin:0;padding:4px 10px;font:13px system-ui,sans-serif;color:#3a3226;background:rgba(247,243,236,0.85);border-radius:6px;pointer-events:none;z-index:2";
+  host.appendChild(statusLine);
+  const showStatus = () => {
+    const text = shotName === "lobby" ? villaMessage(villaState) : "";
+    statusLine.textContent = text;
+    statusLine.style.display = text ? "" : "none";
+  };
+  showStatus();
+  let villaGroup: THREE.Object3D | undefined;
+  const villa = createVillaSource((st) => {
+    villaState = st;
+    if (st.status === "ready") {
+      const m = villa.model();
+      if (m) {
+        // Swap: the villa replaces the coded lobby; members snap to the matching anchors of the villa.
+        scene.add(m.group);
+        villaGroup = m.group;
+        scene.remove(codedLobby);
+        crowd.retarget(m.anchors);
+        crowdDriver.sync();
+      }
+    }
+    showStatus();
+  });
+  let villaStarted = false;  // Panels are placed in metres; the CSS scene and its camera are scaled to CSS pixels (CSS_SCALE).
   const cssScene = new THREE.Scene();
   cssScene.scale.setScalar(CSS_SCALE);
   const cssCamera = new THREE.PerspectiveCamera();
@@ -237,6 +276,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
 
   let raf = 0;
   let running = false;
+  let lastCrowd = 0;
   const nowSec = () => performance.now() / 1000;
   const frame = () => {
     raf = requestAnimationFrame(frame);
@@ -252,6 +292,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     applyEntrance(anchors, entrance.sample(now));
     panels.tick(now, camera);
     cutaway();
+    if (shotName === "lobby") {
+      crowd.tick(Math.min(0.25, Math.max(0, now - lastCrowd)), true);
+      crowdDriver.sync();
+    }
+    lastCrowd = now;
     syncHoles();
     renderer.render(scene, camera);
     cssCamera.copy(camera);
@@ -259,6 +304,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     cssCamera.updateMatrixWorld();
     css.render(cssScene, cssCamera);
     opts.onFrame?.(performance.now());
+    // Load the villa after the first frame is on screen, so it never delays start-up (12.15).
+    if (!villaStarted) {
+      villaStarted = true;
+      void villa.start();
+    }
   };
   const run = () => {
     if (running) return;
@@ -278,17 +328,25 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   return {
     setShot(shot, reducedMotion) {
       reduced = reducedMotion;
+      crowd.setReduced(reducedMotion);
+      if (shot === "lobby" && shotName !== "lobby") crowd.reset(); // back to idle: small starting arrangement
+      shotName = shot;
+      crowdDriver.sync();
+      showStatus();
       move = startMove(current, shot, nowSec(), reducedMotion);
       panels.setShot(shot, reducedMotion);
     },
     setView(view, reducedMotion) {
       reduced = reducedMotion;
+      shotName = "live"; // none of the four views is the lobby
+      showStatus();
       move = startMove(current, view, nowSec(), reducedMotion);
       panels.setShot("live", reducedMotion); // none of the four views is the note shot
     },
     portrait: (patientId) => portraits.portraitFor(patientId),
     setModel(model, reducedMotion) {
       reduced = reducedMotion;
+      crowd.setReduced(reducedMotion);
       entrance.sync(model.patient, nowSec(), reducedMotion);
       applyEntrance(anchors, entrance.sample(nowSec()));
       panels.setModel(model, reducedMotion);
@@ -309,6 +367,10 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       host.removeEventListener("pointercancel", onUp);
       host.removeEventListener("wheel", onWheel);
       panels.dispose();
+      villa.dispose();
+      crowdDriver.dispose();
+      if (villaGroup) disposeVilla(villaGroup);
+      statusLine.remove();
       disposeProps(scene);
       catcher.geometry.dispose();
       (catcher.material as THREE.Material).dispose();

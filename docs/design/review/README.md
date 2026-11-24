@@ -51,3 +51,10 @@ over the open-topped room, the orbit goes a full 360 degrees with a doll's-house
 hangs on it hide while the camera is behind it), and the lobby moved far away so the orbit never sees it.
 Three orbit tests were updated to the new decision, each with a comment. The spec text (11.19 "kept
 inside the room") still needs the agent to update it.
+
+**Villa build A (Kiro, `prompt-17`, tasks 9.37-9.40):** loader with size, timeout, anchor, triangle and
+draw-call checks and a fallback to the coded lobby; a pure seeded crowd scheduler with property tests;
+coded cat and dog; a crowd driver. 241 tests. The agent flagged mismatches with what Claude Code shipped:
+three pet anchors where the design says four, a path that is a tree (pergola branch) rather than a line,
+and the missing `scripts/check-villa.ts` from 9.36. Those are Claude Code's to fix in the next Blender
+pass. Not yet seen in a browser.

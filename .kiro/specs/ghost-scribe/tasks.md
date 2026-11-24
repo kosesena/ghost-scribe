@@ -342,24 +342,24 @@ Do 9.36 first (the file and its contract), then 9.37 and 9.38 can run in paralle
   source and export settings in `docs/design/villa/`. Budget: at most 3 MB, 60,000 triangles, 40 draw calls.
   A script (`scripts/check-villa.ts`) reports size, triangles, draw calls and anchors, and fails over budget.
   _Requirements: 11.24, 11.23_
-- [ ] 9.37 Relax the import check of 9.10: allow `GLTFLoader` and `MeshoptDecoder` only inside
+- [x] 9.37 Relax the import check of 9.10: allow `GLTFLoader` and `MeshoptDecoder` only inside
   `client/room/villa.ts`, and only for the one URL `/models/villa.glb`; still fail on any other loader
   (DRACO, RGBE, FBX, OBJ), any other model, texture or HDRI URL, and any `three` import in `shared/` or the
   flat view. Add a test that the flat view bundle holds no loader code.
   _Requirements: 11.1, 11.12, 11.24_
-- [ ] 9.38 `villa.ts`: load with a 15 s timeout, refuse a file over 3 MB, decode, validate anchors and
+- [x] 9.38 `villa.ts`: load with a 15 s timeout, refuse a file over 3 MB, decode, validate anchors and
   triangle count, swap in for the coded lobby, rebuild the anchor table, set `loading | ready | failed`;
   status line "Loading the clinic..." (`role="status"`, polite) and a one-line failure reason; no retry.
   Add the coded lobby's anchor table to `props.ts`. Tests with a mocked loader and fake clock: success swap,
   timeout, oversize, decode error, missing anchor, Begin works in every state, no request to another origin,
   flat view never fetches the file.
   _Requirements: 11.5, 11.24, 11.25, 11.1, 11.12_
-- [ ] 9.39 Crowd scheduler (`crowd.ts`, pure): seeded arrivals, walk, sit, leave; at most 4 people and 4
+- [x] 9.39 Crowd scheduler (`crowd.ts`, pure): seeded arrivals, walk, sit, leave; at most 4 people and 4
   animals; pets follow their owner and settle at a pet spot; the called patient is chosen on Begin. Unit and
   property tests: counts never exceed the caps, every member stays on the anchor path, a pet never exists
   without an owner arriving or sitting, same seed gives the same list, no spawning outside `idle`.
   _Requirements: 11.26, 11.27, 11.28_
-- [ ] 9.40 Crowd figures and animals in `props.ts`: reuse the person builder with per-member palettes; add cat
+- [x] 9.40 Crowd figures and animals in `props.ts`: reuse the person builder with per-member palettes; add cat
   and dog builders (capsules, spheres, tail, swinging legs); scene driver places them from the scheduler and
   the active anchor table; snap members to the new table when the villa swaps in.
   _Requirements: 11.26, 11.23, 11.16_

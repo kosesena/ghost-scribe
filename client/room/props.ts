@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { LOBBY_OFFSET_X } from "./shots";
+import type { AnchorTable, CrowdKind } from "./crowd";
 import { BACK_WALL_Z, DOOR, HEAD_Y, LIVE, PEOPLE_Z, SEAT_X } from "./layout";
 import type { EntranceSample } from "./entrance";
 
@@ -55,6 +56,8 @@ interface Outfit {
   hair: number;
   /** White coat: glossy shell material and an open collar. Otherwise a matte knit top. */
   coat?: boolean;
+  /** Crowd figures have no face (design 12.2, 12.16). */
+  faceless?: boolean;
 }
 
 /** A capsule from one point to another: upper arms and forearms. */
@@ -132,7 +135,7 @@ export function person(o: Outfit): THREE.Group {
   head.scale.set(1, 1.12, 1);
   const cap = part(g, new THREE.SphereGeometry(0.14 * s, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), material("matte", o.hair), 0, 1.45 * s, -0.01 * s);
   cap.rotation.x = -0.35;
-  face(g, s, o.hair);
+  if (!o.faceless) face(g, s, o.hair);
   return g;
 }
 
@@ -174,9 +177,9 @@ function wallScreen(): THREE.Group {
 }
 
 /** Standing legs for the walk: two hip pivots with a leg and a shoe each. */
-function walkLegs(): { group: THREE.Group; pivots: [THREE.Group, THREE.Group] } {
+function walkLegs(color: number = COLORS.denim): { group: THREE.Group; pivots: [THREE.Group, THREE.Group] } {
   const group = new THREE.Group();
-  const legs = material("matte", COLORS.denim);
+  const legs = material("matte", color);
   const shoe = material("satin", 0x2a2522);
   const pivots = [-1, 1].map((side) => {
     const pivot = new THREE.Group();
@@ -459,6 +462,11 @@ export function buildLobby(): THREE.Group {
   for (const lx of [-0.8, 0.8]) part(bench, box(0.05, 0.37, 0.4, 0.01), material("satin", LOBBY.deskWood), lx, 0.185, 0);
   bench.position.set(-2.0, 0, -2.6);
   g.add(bench);
+  // Second bench on the left wall, facing into the room (crowd seat, 9.40).
+  const bench2 = bench.clone();
+  bench2.position.set(-3.0, 0, -0.9);
+  bench2.rotation.y = Math.PI / 2;
+  g.add(bench2);
   return g;
 }
 
@@ -472,4 +480,163 @@ export function disposeProps(root: THREE.Object3D): void {
   });
   for (const m of materialCache.values()) m.dispose();
   materialCache.clear();
+}
+
+// ---- Coded lobby anchors, crowd figures and animals (9.38, 9.40; design 12.15, 12.16) -------------------------------
+
+const lobbyPoint = (x: number, z: number) => ({ x: LOBBY_OFFSET_X + x, y: 0, z });
+/**
+ * Anchor table of the coded lobby (world coordinates): a short straight path from the front edge to the
+ * reception desk and the two benches built in buildLobby(). The crowd runs on it while the villa loads or fails.
+ */
+export const CODED_LOBBY_ANCHORS: AnchorTable = {
+  gate: lobbyPoint(0, 2.2),
+  path: [lobbyPoint(0, 1.2), lobbyPoint(0, -0.1), lobbyPoint(0, -1.4)],
+  benches: [
+    { position: lobbyPoint(-2.0, -2.6), facing: 0 },
+    { position: lobbyPoint(-3.0, -0.9), facing: Math.PI / 2 },
+  ],
+  pets: [lobbyPoint(-1.9, -1.3), lobbyPoint(-0.7, -1.0)],
+  door: lobbyPoint(0, -2.1),
+};
+
+/** Palettes for crowd people: ordinary clothes in the clinic's muted range, one per arrival. */
+export const CROWD_PALETTES: readonly Outfit[] = [
+  { top: 0x6f8f8a, trousers: 0x3e4b5e, hair: 0x4a3a2e, faceless: true },
+  { top: 0xc08b5c, trousers: 0x2f363c, hair: 0x9c968f, faceless: true },
+  { top: 0xa65f4f, trousers: 0x4a4f57, hair: 0x2b2420, faceless: true },
+  { top: 0x8aa0b8, trousers: 0x5b5144, hair: 0xb48a5a, faceless: true },
+  { top: 0xd9cfba, trousers: 0x3e4b5e, hair: 0x6b5a4c, faceless: true },
+  { top: 0x7c8c62, trousers: 0x2f363c, hair: 0x3a2f28, faceless: true },
+];
+
+export interface PersonFigure {
+  group: THREE.Group;
+  /** The seated legs that person() builds first (two thighs, shins and shoes per side). */
+  seated: THREE.Object3D[];
+  walk: THREE.Group;
+  pivots: [THREE.Group, THREE.Group];
+}
+/** A crowd person: the person() builder with its own palette, plus standing legs for the walk. */
+export function crowdPerson(o: Outfit): PersonFigure {
+  const group = person({ ...o, faceless: true });
+  const seated = group.children.slice(0, 6);
+  const walk = walkLegs(o.trousers);
+  group.add(walk.group);
+  return { group, seated, walk: walk.group, pivots: walk.pivots };
+}
+/** Seated on a bench or standing and walking. `stride` is the metres walked so far. */
+export function poseCrowdPerson(f: PersonFigure, seated: boolean, moving: boolean, stride: number): void {
+  f.walk.visible = !seated;
+  for (const m of f.seated) m.visible = seated;
+  const swing = moving ? Math.sin(stride * 4.5) * 0.55 : 0;
+  f.pivots[0].rotation.x = swing;
+  f.pivots[1].rotation.x = -swing;
+  f.group.position.y = moving ? Math.abs(Math.sin(stride * 4.5)) * 0.025 : 0;
+}
+
+export interface AnimalFigure {
+  kind: Exclude<CrowdKind, "person">;
+  group: THREE.Group;
+  /** Body pivot at the middle of the trunk; tilts up when the animal sits. */
+  torso: THREE.Group;
+  head: THREE.Group;
+  tail: THREE.Group;
+  /** Front left, front right, hind left, hind right. Each pivots at the top of the leg. */
+  legs: [THREE.Group, THREE.Group, THREE.Group, THREE.Group];
+}
+
+const ANIMAL = {
+  dog: { coat: 0xc9a06b, ear: 0x8a643f, collar: 0xb4503c, scale: 1 },
+  cat: { coat: 0xb8b2a8, ear: 0x8d8780, collar: 0x0e6b63, scale: 0.55 },
+};
+const LEG = 0.42;
+const SIT_TILT = -0.85;
+
+/**
+ * Cat or dog from capsules and spheres, in the rounded style of person(): trunk, head with snout and ears,
+ * four legs on pivots, a tail on a pivot and a collar. Faces +z, origin on the ground under the trunk.
+ * The dog follows the reference model in docs/design/villa (sitting, collar); the cat is the same build, smaller,
+ * with pointed ears and a thin raised tail.
+ */
+export function animal(kind: "cat" | "dog"): AnimalFigure {
+  const c = ANIMAL[kind];
+  const coat = material("matte", c.coat);
+  const ear = material("matte", c.ear);
+  const dark = material("satin", 0x1f2326);
+  const group = new THREE.Group();
+  const torso = new THREE.Group();
+  group.add(torso);
+  part(torso, new THREE.CapsuleGeometry(0.12, 0.5, 4, 12), coat, 0, 0, 0).rotation.x = Math.PI / 2; // trunk
+  part(torso, new THREE.SphereGeometry(0.115, 14, 10), coat, 0, -0.01, -0.2); // haunch
+  part(torso, new THREE.SphereGeometry(0.11, 14, 10), coat, 0, 0.01, 0.2); // chest
+
+  const legs = [[-1, 0.2], [1, 0.2], [-1, -0.2], [1, -0.2]].map(([side, z]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(side! * 0.075, -0.07, z!);
+    part(pivot, new THREE.CapsuleGeometry(0.04, LEG - 0.07 - 0.08, 4, 8), coat, 0, -(LEG - 0.07) / 2, 0);
+    part(pivot, new THREE.SphereGeometry(0.048, 10, 8), coat, 0, -(LEG - 0.07) + 0.03, 0.015).scale.set(1, 0.7, 1.4); // paw
+    torso.add(pivot);
+    return pivot;
+  }) as AnimalFigure["legs"];
+
+  const head = new THREE.Group();
+  head.position.set(0, 0.13, 0.36);
+  torso.add(head);
+  part(head, new THREE.SphereGeometry(0.1, 16, 12), coat, 0, 0, 0);
+  const snout = part(head, new THREE.SphereGeometry(0.058, 12, 10), coat, 0, -0.03, kind === "dog" ? 0.1 : 0.07);
+  snout.scale.set(0.9, 0.8, kind === "dog" ? 1.4 : 1);
+  part(head, new THREE.SphereGeometry(0.017, 8, 6), dark, 0, -0.012, kind === "dog" ? 0.17 : 0.12); // nose
+  for (const side of [-1, 1]) {
+    if (kind === "dog") {
+      const e = part(head, new THREE.SphereGeometry(0.05, 10, 8), ear, side * 0.085, 0.03, -0.01); // floppy ear
+      e.scale.set(0.45, 1.1, 0.8);
+      e.rotation.z = side * 0.35;
+    } else {
+      const e = part(head, new THREE.ConeGeometry(0.04, 0.09, 8), ear, side * 0.06, 0.1, -0.01); // pointed ear
+      e.rotation.z = -side * 0.2;
+    }
+  }
+  part(torso, new THREE.TorusGeometry(0.1, 0.016, 8, 20), material("matte", c.collar), 0, 0.075, 0.28);
+
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.04, -0.3);
+  torso.add(tail);
+  const tailLen = kind === "dog" ? 0.26 : 0.34;
+  part(tail, new THREE.CapsuleGeometry(kind === "dog" ? 0.028 : 0.018, tailLen, 4, 8), coat, 0, 0, -tailLen / 2).rotation.x = Math.PI / 2;
+
+  group.scale.setScalar(c.scale);
+  const fig: AnimalFigure = { kind, group, torso, head, tail, legs };
+  poseAnimal(fig, false, false, 0);
+  return fig;
+}
+
+/** Sit (hind legs folded, chest up) or stand; while moving the legs swing in diagonal pairs. */
+export function poseAnimal(f: AnimalFigure, sitting: boolean, moving: boolean, stride: number): void {
+  const [fl, fr, hl, hr] = f.legs;
+  if (sitting) {
+    f.torso.position.y = 0.35;
+    f.torso.rotation.x = SIT_TILT;
+    f.head.rotation.x = -SIT_TILT * 0.8;
+    for (const l of [fl, fr]) {
+      l.rotation.x = -SIT_TILT;
+      l.scale.y = 1.2;
+    }
+    for (const l of [hl, hr]) {
+      l.rotation.x = -1.5 - SIT_TILT;
+      l.scale.y = 1;
+    }
+    f.tail.rotation.x = -0.15 - SIT_TILT;
+    return;
+  }
+  const swing = moving ? Math.sin(stride * 7) * 0.6 : 0;
+  f.torso.position.y = LEG + (moving ? Math.abs(Math.sin(stride * 7)) * 0.015 : 0);
+  f.torso.rotation.x = 0;
+  f.head.rotation.x = 0;
+  for (const l of f.legs) l.scale.y = 1;
+  fl.rotation.x = swing;
+  hr.rotation.x = swing;
+  fr.rotation.x = -swing;
+  hl.rotation.x = -swing;
+  f.tail.rotation.x = (f.kind === "dog" ? 0.7 : 0.9) + (moving ? Math.sin(stride * 7) * 0.12 : 0);
 }
