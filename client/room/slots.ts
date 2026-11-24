@@ -121,6 +121,8 @@ export const ROOM_CSS = `
 .room-door-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @keyframes room-door-pulse{to{box-shadow:0 0 0 10px rgba(255,255,255,0)}}
 @media (prefers-reduced-motion: reduce){.room-door-button::before{animation:none}}
+.room-rule-button{position:absolute;right:18px;bottom:18px;z-index:4;padding:10px 18px 10px 32px;border:1px solid rgba(255,179,71,.7);border-radius:999px;background:rgba(255,255,255,.9);color:#1c2629;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(60,40,10,.18)}
+.room-rule-button::before{content:"";position:absolute;left:13px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:3px;background:#ffb347;box-shadow:0 0 10px #ffb347}
 .room-tour{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);z-index:4;width:min(560px,92%);padding:18px 22px;border-radius:20px;background:rgba(255,255,255,0.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 40px rgba(40,30,80,0.25);border:1px solid rgba(124,92,214,0.25);font-family:system-ui,sans-serif}
 .room-tour-step{margin:0 0 6px;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#7c5cd6;font-weight:600}
 .room-tour-say{margin:0 0 14px;font-size:18px;line-height:1.4;color:#1c2629}

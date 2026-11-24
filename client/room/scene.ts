@@ -387,6 +387,28 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const syncDrawers = () => {
     for (const [id, m] of drawerGlow) m.visible = warnedRules.has(id) || tourRule === id;
   };
+  // From a warning to its rule: a small button flies to the lit drawer and back to the visit.
+  const ruleButton = document.createElement("button");
+  ruleButton.type = "button";
+  ruleButton.className = "room-rule-button";
+  ruleButton.style.display = "none";
+  host.appendChild(ruleButton);
+  ruleButton.addEventListener("pointerdown", (e) => e.stopPropagation());
+  let atRule = false;
+  ruleButton.addEventListener("click", () => {
+    if (atRule) {
+      atRule = false;
+      path = null;
+      move = startMove(current, shotName, nowSec(), reduced);
+      return;
+    }
+    const first = [...warnedRules].sort()[0];
+    const plate = first ? drawerGlow.get(first) : undefined;
+    if (!plate) return;
+    atRule = true;
+    const d = plate.position;
+    glide([[P(2.0, 1.7, d.z + 0.3, d.x, d.y, d.z), 1], [P(d.x - 5.4, 1.7, d.z - 0.6, d.x, d.y + 0.2, d.z - 0.9), 1]]);
+  });
   const kiroTo = new THREE.Vector3();
   const kiroVel = new THREE.Vector3();
   const tourCard = document.createElement("div");
@@ -652,6 +674,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       doorButton.style.display = on ? "" : "none";
       if (on) doorButton.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
     } else doorButton.style.display = "none";
+    const firstRule = [...warnedRules].sort()[0];
+    const showRule = !!firstRule && drawerGlow.has(firstRule) && (shotName === "live" || shotName === "note");
+    ruleButton.style.display = showRule ? "" : "none";
+    if (!showRule) atRule = false;
+    else ruleButton.textContent = atRule ? "Back to the visit" : `See rule ${firstRule} in the Rule Room`;
     const showStair = tourAt < 0 && indoors() && !!villaBox && !path && moveDone(move, now);
     if (showStair) {
       stairButton.textContent = floorY > 1 ? "Downstairs" : "Upstairs";
@@ -748,6 +775,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       path = null;
       floorY = 0;
       dropTour();
+      atRule = false;
       if (view === "enter") {
         enterClinic(); // the control-bar button walks in through the door too
         return;
@@ -795,6 +823,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       doorButton.remove();
       stairButton.remove();
       tourButton.remove();
+      ruleButton.remove();
       tourCard.remove();
       disposeProps(scene);
       catcher.geometry.dispose();

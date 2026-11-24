@@ -390,7 +390,9 @@ function wallClock(): THREE.Group {
   };
   hand(0.1, -0.9);
   hand(0.14, 2.6);
-  c.position.set(-2.75, 2.45, BACK_WALL_Z + 0.03);
+  // On the left side wall, not the back wall: there it covered the transcript panel (Sena, 24 Nov).
+  c.position.set(-3.47, 2.35, BACK_WALL_Z + 1.6);
+  c.rotation.y = Math.PI / 2;
   return c;
 }
 
