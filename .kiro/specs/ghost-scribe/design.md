@@ -11,6 +11,9 @@ Requirement numbers (for example *Req 6.3*) refer to requirements.md.
   verbatim-evidence check before it reaches the chart. Warnings come only from the rule table (Req 6.2).
 - **One pipeline, two audio sources.** Microphone and demo file feed the same `AudioSource` interface
   (Req 8.5).
+- **The interface is a view.** The visit is shown as a 3D exam room (three.js) or as a flat page. Both
+  render the same React panels from the same store, so the room is a presentation choice and never touches
+  the pure core (Req 11.8, 11.17).
 - **Server minimal.** Four jobs: mint tokens, proxy LLM calls, read records, write signed notes (Req 9.1).
 
 ## 2. Stack
@@ -20,12 +23,15 @@ Requirement numbers (for example *Req 6.3*) refer to requirements.md.
 | Language | TypeScript, Node 20+ | One language for shared pure code |
 | Server | Node `http` with a tiny router, no framework | Four routes only |
 | Client | React 18 + Vite (TypeScript), state in one `useReducer` store with context | A polished live UI (animated chart, warning banners) is quicker to build well in React |
+| 3D room | `three` (WebGL for the room and people, `CSS3DRenderer` for all text) | Real HTML text in the scene stays sharp, selectable and accessible (Req 11.1, 11.3) |
 | Schemas | `zod` | One source for types and runtime validation (Req 3.2, 4.4, 9.9) |
 | Tests | `vitest`, `fast-check` | fast-check is required by steering |
 
 Dependencies: `react`, `react-dom`, `zod`, `vite`, `@vitejs/plugin-react`, `typescript`, `vitest`,
-`fast-check`, `tsx`; dev only: `@types/react`, `@types/react-dom`, `@testing-library/react`, `jsdom`
-(component tests and accessible-name checks, Req 10.6). Nothing else without a reason.
+`fast-check`, `tsx`, `three`; dev only: `@types/react`, `@types/react-dom`, `@types/three`, `@testing-library/react`, `jsdom`
+(component tests and accessible-name checks, Req 10.6). Nothing else without a reason. Only the `three` core and its `addons/renderers/CSS3DRenderer.js` are used:
+no GLTF/DRACO/RGBE loaders, no post-processing, no CDN (Req 11.1). Stylised geometry (boxes, cylinders,
+spheres, capsules) is built in code with flat `MeshStandardMaterial` colours from the clinical theme.
 
 ## 3. Repository layout
 
@@ -56,6 +62,18 @@ client/
   stream.ts        AssemblyAI WebSocket client (framework-free)
   pipeline.ts      turn -> extraction queue -> chart store (framework-free)
   components/      Transcript, Chart, RecordPanel, WarningBanner, NoteEditor, Controls, StatusBar
+                   (panels: the only place text and controls are written; used by both views)
+  room/
+    ViewHost.tsx   picks room or flat view, holds the switch and the remembered choice (Req 11.14)
+    FlatView.tsx   panels in a plain page layout; imports no three code (Req 11.12)
+    RoomView.tsx   mounts the scene, portals panels into CSS3D elements (Req 11.3)
+    controlBar.tsx fixed 2D bar: Begin, End, swap, view switch, status lines (Req 11.10, 11.18)
+    viewModel.ts   pure: store state -> { shot, bubbles, warningVisible, noteRaised } (Req 11.8)
+    shots.ts       pure: camera positions per shot (lobby, live, note) and easing
+    scene.ts       framework-free three setup: renderers, lights, loop, resize, dispose
+    props.ts       stylised geometry builders: room shell, desk, chairs, people, screens, lobby
+    panels3d.ts    wraps panel DOM nodes in CSS3DObject; billboards bubbles and the warning
+    capability.ts  WebGL check, context-loss handling, frame-rate watch (Req 11.13, 11.16)
 data/
   patients/*.json  4 synthetic records
   demos/*.wav|json 3 scripted visits, scripts, golden files
@@ -88,7 +106,9 @@ flowchart LR
 |---|---|---|
 | `AudioSource` | `start()`, `stop()`, emits PCM frames. `MicSource` uses `getUserMedia` and an AudioWorklet; `FileSource` reads a WAV and emits frames at real-time pace | 2.4, 2.12, 8.2, 8.3, 8.5 |
 | `StreamClient` | Token fetch, WebSocket open, `Begin` check, frame send, `Turn` events, `UpdateConfiguration` for key terms, reconnect | 2.1 to 2.11, 3.8 |
-| React components | Render the store state only; no domain logic (pure core in `shared/`) | 5.10, 10.x |
+| React components (panels) | Render the store state only; no domain logic (pure core in `shared/`) | 5.10, 10.x |
+| `ViewHost` | Chooses room or flat view; falls back on failure; keeps the choice in `localStorage` | 11.12 to 11.14 |
+| `RoomView` and `scene.ts` | Draw the exam room and lobby; place panels in 3D; move the camera | 11.1 to 11.11 |
 | `VisitStore` | Single source of truth: state, transcript, chart, record, warnings, acknowledgements | 1.x, 5.10, 6.9 |
 | `NameMatcher` | `matchPatients(text, patients)` | 3.3 to 3.6 |
 | `ExtractionQueue` | Serial queue of turns; calls server; validates; retries; merges | 4.2 to 4.14 |
@@ -317,6 +337,8 @@ tables.
 | Note generation fails | Retry, then fallback note | 7.12 |
 | Save of signed note fails | Stay `ended`, show error, never show "signed" | 7.18 |
 | Bad request body | 400 with field list | 9.9 |
+| WebGL missing, scene start fails, context lost for good | Switch to flat view, one line saying why; visit untouched | 11.13 |
+| Frame rate under 24 fps for 5 s | Offer the flat view; do not switch on its own | 11.16 |
 | Secrets in logs | `redact()` on every log line and error | 9.2 |
 
 Logging: one line per event with turn id and status; no transcript text and no key in logs by default.
@@ -341,12 +363,168 @@ Logging: one line per event with turn id and status; no transcript text and no k
 | Unit | zod schemas, prompts (snapshot), token route with mocked fetch, store atomic write | vitest |
 | Golden | Fixed transcript + stub LLM -> expected chart, warnings, note facts, per demo | vitest |
 | Integration | Fake WebSocket server replays `Begin`, `Turn`, `Termination`; client end-to-end | vitest |
+| Component | `ViewHost` switches views without touching the store; flat view has no three import; controls have roles and names in both views; bubbles are `aria-hidden`; warning is an alert region | vitest + Testing Library |
+| Unit | `viewModel` and `shots` (state -> shot, bubbles, note raised), reduced-motion cut | vitest |
+| Manual (3D) | WebGL cannot run in jsdom: check the room in a real browser (live shot readable, camera cuts, fallback by forcing `capability` off, context loss, 24 fps offer, reduced motion), screen-reader pass in both views | checklist |
 | Manual | Live mic visit; check `configuration.model`; a demo run-through | checklist |
 
 Every test file begins with a comment listing the requirements it proves. A small script checks that every
 requirement marked **[PBT]** is cited by at least one test file whose name ends in `.property.test.ts`.
 
-## 12. Traceability: property-based criteria
+## 12. Exam room interface
+
+Reference only: `docs/design/room-mockup.html` (and `screen-mockup.html` for the flat layout). The mockup
+shows the intended look and the three shots. It loads downloaded models, an HDRI and a CDN; the app does
+none of that (Req 11.1). Copy its layout and palette, not its asset code.
+
+### 12.1 Layers
+
+```
+<body>
+  <ControlBar/>                 fixed 2D, z-index top, real buttons (Req 11.10)
+  <div id="css3d"/>             CSS3DRenderer root: panels as HTML in 3D space (above the canvas)
+  <canvas id="gl"/>             WebGL: room, people, desk, props. aria-hidden, no text (Req 11.3)
+```
+
+The CSS3D layer sits above the canvas so panels receive pointer and keyboard events. Objects that must hide
+behind room geometry (none in the live shot) would need a depth trick; the design avoids it by keeping every
+panel in front of the geometry from the shot positions.
+
+### 12.2 Scene content (all coded, no assets)
+
+| Element | Built from | Notes |
+|---|---|---|
+| Exam room shell | floor plane, three wall planes, ceiling light panel | Clinical palette (Req 10.9) |
+| Desk | box top and four legs | Doctor on one side, patient on the other, both facing the camera at an angle |
+| Doctor, patient | sphere head, capsule body, box arms; doctor in a white coat, patient in a teal top | Stylised, no faces; a small lean toward the speaker for the active speaker (skipped for reduced motion) |
+| Chairs | boxes | Static |
+| Wall screen | thin box frame behind a CSS3D panel (transcript, chart) | Wide panel, left and right columns as in the mockup |
+| Second screen | monitor on a desk arm, CSS3D panel (record) | Read-only (Req 3.9) |
+| Speech bubbles | CSS3D elements, billboarded to the camera, anchored above each head | Show the partial turn and the last final turn of that speaker (Req 11.2c) |
+| Warning | CSS3D element above the desk, billboarded | Same content as the banner (Req 11.9) |
+| Note sheet | CSS3D element plus a thin white box; rises from the desk when `ended` | Holds `NoteEditor` (Req 11.7) |
+| Lobby | separate group offset along x: reception desk, two bench boxes, a plant from cylinders and spheres, a sign panel | Holds Begin and the demo picker panel (Req 11.5) |
+
+The lobby and the room are two groups in one scene. The camera cuts or glides between them; nothing is
+unloaded, so a second visit starts instantly.
+
+### 12.3 Panels and the store
+
+Each panel (`Transcript`, `Chart`, `RecordPanel`, `WarningBanner`, `NoteEditor`, `DemoPicker`) is a normal
+React component. `RoomView` creates one container `div` per panel, wraps it in a `CSS3DObject`, and renders
+the component into it with a React portal. `FlatView` renders the same components into a CSS grid. Because
+the components and the store are shared, switching views only changes where the containers live; the store,
+the pipeline, the stream and the extraction queue are mounted above `ViewHost` and are untouched
+(Req 11.14, 11.17).
+
+`viewModel.ts` is a pure function of the visit state (not in `shared/`, so the core stays unchanged):
+
+```ts
+interface RoomViewModel {
+  shot: "lobby" | "live" | "note";            // idle -> lobby; listening -> live; ended or signed -> note
+  bubbles: { doctor?: BubbleText; patient?: BubbleText };   // partial turn wins over last final
+  warningVisible: boolean;                    // any warning in the current derived list
+  noteRaised: boolean;                        // state is ended or signed
+  activeSpeaker?: "doctor" | "patient";
+}
+```
+
+The scene reads this model and nothing else (Req 11.8). A `signed` visit stays on the note shot until the
+doctor starts a new visit or returns to the lobby.
+
+### 12.4 Camera and motion
+
+`shots.ts` gives a position and a look-at point per shot. A move is a fixed-length ease (about 0.9 s) between
+two shots, driven by the render loop; a new shot request mid-move starts from the current position. Moves
+are visual only: `Begin` starts the visit at once (Req 11.6). With `prefers-reduced-motion` the camera cuts,
+the pointer sway is off, and bubbles, warning and sheet appear and disappear without animation (Req 11.15).
+The live shot is framed so that the wall screen, the second screen, both bubbles and the warning are inside
+the view at 1280x720 and larger, with panel text at least 14 px on screen (Req 11.4).
+
+### 12.5 Accessibility in 3D
+
+- Panels are real DOM, so text can be selected, read by a screen reader and zoomed with the browser.
+- The DOM order of the panels is control bar, transcript, chart, record, warning, note, independent of their
+  position in space; `tabindex` is not used to reorder (Req 11.10, 11.11).
+- CSS3D transforms can move a focused element off screen. When a panel gets keyboard focus, the camera moves
+  to the shot that shows it (a no-op for the live shot) and the panel keeps a visible focus ring.
+- Speech bubbles carry `aria-hidden="true"` because the transcript holds the same text. The warning panel is
+  a `role="alert"` region and is announced once per new warning (Req 11.11).
+- The canvas is `aria-hidden="true"` and has no focusable content.
+- The control bar is plain 2D HTML, so Begin, End, swap, sign and the view switch stay reachable at any
+  camera position.
+
+### 12.6 Fallback and capability
+
+`capability.ts` tests for WebGL (`canvas.getContext("webgl2")`) before the scene module is imported. The
+scene module is loaded with a dynamic `import()` so the flat view never downloads three (Req 11.12).
+Switch to flat when: WebGL is missing, `scene.start()` throws, or `webglcontextlost` has no
+`webglcontextrestored` within 3 s (Req 11.13). A one-line notice names the reason. The doctor can switch
+back and forth by hand; the choice is stored under `ghost-scribe.view` (Req 11.14). Default is the room
+view.
+
+### 12.7 Performance (Req 11.16)
+
+Pixel ratio `min(devicePixelRatio, 2)`; one directional light with a shadow map for the room, hemisphere
+light for fill, no post-processing; geometry reused and instanced where repeated; the render loop stops on
+`visibilitychange` to hidden; `dispose()` frees geometries, materials and renderers on unmount. A small
+frame-time monitor in `capability.ts` offers the flat view when the rolling frame rate stays under 24 fps
+for 5 seconds.
+
+### 12.8 What does not change
+
+`shared/` (schemas, drugs, rules, check, chart, names, turns, visit, note, redact), the server, the stream
+client, the pipeline, and the golden tests. The room adds files under `client/room/` and changes how
+`App.tsx` mounts the existing components.
+
+### 12.9 Style reference: Sena's Go2 lesson
+
+Second reference, alongside the mockup: `docs/design/reference/go2-lesson.html` and `go2-anatomy.html` (a
+Unitree Go2 lesson). Same author, same three.js approach as the room: everything built in code, people at
+real scale, a full-screen scene with a side panel, stepped by buttons. Open them for the look; do not
+lift their code wholesale.
+
+Reuse:
+
+- **Geometry.** `RoundedBoxGeometry`, capsules, spheres and cylinders, small bevel radii. Build every prop
+  through one `part()` helper that sets cast and receive shadow and picks a material by role. People: capsule
+  limbs, box torso, stretched sphere head, hair cap, no face; the lesson builds a figure about 0.4 units
+  tall and scales it by 4.5 to adult height, so keep one `HUMAN` scale constant and size desk and chairs
+  from it.
+- **Materials.** `MeshPhysicalMaterial` with a few roles: glossy shell (roughness about 0.3, light
+  clearcoat) for walls, desk and coat; satin dark for screens and frames; matte for fabric. Pale, almost
+  white surfaces with one teal accent and red only for the warning (palette in the lesson `:root`).
+- **Lighting.** Hemisphere light, one warm directional light with a soft shadow (PCF, radius about 6,
+  small `normalBias`), a `ShadowMaterial` catcher on the floor, ACES tone mapping at exposure about 1.05,
+  sRGB output. `RoomEnvironment` through `PMREMGenerator` for reflections: it is generated in code, so it
+  fits Req 11.1.
+- **Camera.** Perspective, FOV about 30 so the room reads as a diorama, not a wide-angle interior. Moves are
+  an exponential ease toward a target position and look-at point (`1 - exp(-k dt)` style), and the lesson
+  skips the ease when reduced motion is set. This matches 12.4; use it for the shot glide.
+- **Panel layout (control bar and note shot).** Step buttons as numbered round dots on a thin progress line,
+  previous and next as round buttons, mono small-caps captions, `:focus-visible` ring in teal, a
+  `prefers-reduced-motion` rule that turns off transitions. Use these for the 2D control bar and the shot
+  switcher (lobby, live, note).
+
+Do not copy:
+
+- **Autoplay.** The anatomy file starts playing on a timer. The room never advances by itself: shots change
+  on Begin, End, Sign, return to lobby, or focus (12.5). No timer, no auto-step toggle.
+- **Free orbit, pan and zoom.** The lesson lets the user move the camera. The room uses fixed shots so
+  every CSS3D panel stays readable (Req 11.4). If orbit is added, limit it to a few degrees of sway.
+- **Orthographic camera** (anatomy file): it breaks the CSS3D panel perspective.
+- **CSS2D labels.** Text in the room lives in React panels on the CSS3D layer, not in canvas-attached labels.
+- **Ghosting parts by opacity** (focus, x-ray), edge-line overlays, hazard zones, signal rings, step
+  `hz` and `net` logic: teaching effects with no counterpart here. Transparent materials also cost sort
+  and shadow work (Req 11.16).
+- **The three extra lights** (fill and rim in addition to the sun). Keep hemisphere plus one directional
+  (12.7).
+- **Google Fonts and the CDN import map.** Use the app's bundled fonts and the `three` package (Req 11.1).
+- **Language toggle, "FIG" captions, side panel of 580 px.** The room has no side panel; its text sits on
+  the wall and second screens.
+
+## 13. Traceability: property-based criteria
 
 2.8, 2.9, 3.6, 4.7, 4.8, 4.11, 5.2, 5.3, 5.4, 5.7, 6.3, 6.4, 6.5, 6.6, 6.7, 6.9, 6.12, 6.16, 7.2, 7.3, 7.6,
-7.10, 9.2, 1.7.
+7.10, 9.2, 1.7. Section 11 (exam room interface) has no property-based criteria: it is covered by component,
+unit and manual tests (section 11 of this document), because it is a view over the tested core.

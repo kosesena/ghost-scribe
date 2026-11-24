@@ -21,6 +21,11 @@ docs/ASSEMBLYAI.md. Rules: .kiro/steering/.
 - **Record**: the stored synthetic patient file (section 3).
 - **Rule table**: the in-code list of interaction rules and allergy classes (section 6).
 - **Demo mode**: playing a scripted visit audio file through the same pipeline as the microphone.
+- **Room view**: the default interface, a 3D exam room built with three.js (section 11).
+- **Flat view**: the 2D fallback interface that shows the same panels in an ordinary page layout (11.12).
+- **Panel**: one HTML component (transcript, chart, record, warning, note, controls) that either view
+  places on screen. A panel holds the text; the 3D scene holds no text.
+- **Lobby**: the reception scene shown while no visit is running (state `idle`).
 
 ---
 
@@ -315,13 +320,86 @@ or a drug suggestion as its own.
 supplied, or fixed text from the rule table. A test over the golden visits shall fail if any chart item
 lacks a source (links to 4.8, 5.7).
 10.3 The interface shall show all user-facing text in English.
-10.4 The main screen shall show, at once: the live transcript, the live chart, the open record, and the
-warning banner.
+10.4 The main visit view, in the room view and in the flat view, shall show at once: the live transcript,
+the live chart, the open record, and the warning banner. In the room view this holds for the live shot
+without the doctor moving the camera (11.4).
 10.5 The warning banner shall use colour and an icon and a text label for severity, so that it does not rely
 on colour alone.
-10.6 The interface shall be keyboard-reachable and shall give each control an accessible name.
+10.6 The interface, in both views, shall be keyboard-reachable and shall give each control an accessible
+name. Section 11 adds the rules for the room view.
 10.7 The interface shall show a persistent line, "Synthetic demo data. Not for clinical use."
 10.8 The system shall show the connection state (connecting, listening, reconnecting, error) at all times
 while a visit runs.
-10.9 The interface shall use one calm clinical theme. This version has no Halloween costume theme.
+10.9 The interface shall use one calm clinical theme in both views, including the room (colours, materials
+and panels). This version has no Halloween costume theme.
 10.10 The README shall state that the interaction table is for demonstration and not for clinical use.
+
+---
+
+## 11. Exam room interface
+
+**User story:** As a doctor, I sit in a calm exam room with my patient, and everything the app knows is
+placed where I would look for it. As a user of a screen reader, a small screen or an old machine, I get the
+same content in a flat page.
+
+11.1 The system shall present the visit as a 3D exam room drawn with three.js: a doctor and a patient seated
+at a desk, a wall screen, a second screen, and a floating warning. The room shall use only stylised
+geometry built in code. The system shall not load, download or bundle any 3D model, texture, HDRI or font
+file for the scene, and shall make no network request for scene content.
+11.2 The room view shall place the content as follows:
+  (a) the transcript and the chart on the wall screen;
+  (b) the open record on the second screen;
+  (c) the live line (the current partial turn, 2.5) and the latest final turn of each speaker in speech
+  bubbles above the doctor and the patient;
+  (d) the warnings floating above the desk;
+  (e) the SOAP note as a sheet that rises from the desk when the visit is `ended`.
+11.3 The system shall draw all text as real HTML elements placed in the scene with `CSS3DRenderer`. The
+WebGL canvas shall contain no text, shall not be needed to read any content, and shall be hidden from
+assistive technology.
+11.4 While a visit is `listening`, the live shot shall show the transcript, the chart, the record, the
+speech bubbles and the warning at once, at a text size the doctor can read without zooming. The camera shall
+not have to move for any of them to be readable.
+11.5 While no visit is running (state `idle`), the system shall show a reception lobby: a stylised desk, a
+waiting area, and the Begin control with the demo picker (8.2). The lobby shall be the first scene after
+loading.
+11.6 When the doctor activates Begin, the system shall start the visit (1.2) and move the camera from the
+lobby to the exam room. When the visit returns to `idle` (discard, 1.7), the system shall move the camera
+back to the lobby. The camera move shall not delay, block or reorder any step of the visit.
+11.7 When a visit reaches `ended`, the system shall move the camera to the note shot and raise the note
+sheet. The sheet shall hold the editable note (7.13) and the Sign control (7.14) as real HTML.
+11.8 The room view shall be derived only from the visit store and the record (as in 5.10). The scene shall
+hold no domain state, and no chart, warning or note logic shall live in scene code.
+11.9 When a warning appears, the floating warning shall show the same content as the banner (6.8, 6.10,
+10.5): severity icon, colour and text label, both drugs, and the risk text. It shall face the camera, stay
+in view, and not be hidden behind another object. The acknowledge control (6.11) shall be reachable by
+keyboard and by pointer.
+11.10 The room view shall give every control an accessible name and a visible focus mark. The Begin, End
+visit, swap speakers, view switch and sign controls shall sit in a fixed 2D control bar over the scene, not
+inside the 3D space. Tab order shall follow the reading order: control bar, transcript, chart, record,
+warning, note.
+11.11 The room view shall keep the content order in the document the same as the reading order in 11.10.
+The speech bubbles shall repeat text that the transcript already holds and shall therefore be hidden from
+assistive technology. A new warning shall be announced once through an alert region (10.5).
+11.12 The system shall provide a flat view: the same panels in an ordinary page layout (transcript, chart,
+record, warning banner, note), with no WebGL and no three.js code running. Every function of the room view
+shall be available in the flat view.
+11.13 If WebGL is unavailable, if the scene fails to start, or if the graphics context is lost and does not
+come back, then the system shall switch to the flat view and show one line saying why.
+11.14 The doctor shall be able to switch between the room view and the flat view with one control at any
+time, including during a visit. Switching shall not change the visit state, the transcript, the chart, the
+warnings, the audio stream or the extraction queue, and shall not drop a turn. The system shall remember
+the choice on this device.
+11.15 While the operating system asks for reduced motion (`prefers-reduced-motion`), the system shall cut
+between shots instead of moving the camera, shall not sway the camera with the pointer, and shall show new
+chart items, bubbles, the warning and the note sheet without animation (as in 5.10 and 9.4 for the chart).
+11.16 The room view shall keep to a frame budget on a mid-range laptop with integrated graphics: the scene
+shall stop drawing while the page is hidden, shall limit the pixel ratio to 2, and shall draw no more
+geometry than a simple room needs (no shadow maps from more than one light, no post-processing pass). If
+the measured frame rate stays below 24 frames per second for 5 seconds, then the system shall offer the flat
+view.
+11.17 The room view shall not change what the system records or warns about. Chart, checks and note code
+shall not know which view is shown (as in 8.5). The pure core in `shared/` shall stay unchanged by this
+section.
+11.18 The room view shall show the persistent lines "Synthetic demo data. Not for clinical use." (10.7),
+the connection state (10.8) and the "Demo" label (8.6) in the control bar, so they stay readable in every
+shot.

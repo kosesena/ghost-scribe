@@ -78,3 +78,15 @@ was added from her reference photos and her own SAPi project (marble desk, walnu
 planters). Known bug: the SAPi Draco models load (logged) but do not show yet. All of this was written by
 Claude Code, not by Kiro, so it does not count as Kiro usage; phase 9 should have Kiro rebuild it from
 the mockup.
+
+**24 Nov: the 3D room goes into the spec, so Kiro builds it.** Sena's call: the room view should be Kiro's
+work, with simple stylised geometry instead of downloaded models. Prompt `.kiro/prompt-6-3d-ui.txt`: the
+agent added requirement section 11 (18 criteria: code-built scene, no network assets, all text real HTML
+via CSS3DRenderer, a flat 2D fallback that takes over on missing WebGL or low frame rate, view switch
+mid-visit, reduced motion), design section 12 (a pure `viewModel` and `shots` mapping) and phase 9b (15
+tasks, flat view first so the fallback stands alone). It flagged one trade-off itself: putting
+`viewModel` in `client/room/` keeps the core unchanged but gives it example tests only. Then
+`.kiro/prompt-7-style-ref.txt` pointed it at Sena's earlier three.js Go2 lesson
+(`docs/design/reference/`); it wrote design 12.9 with what to reuse (one `part()` helper, faceless
+people at real scale, three material roles, `RoomEnvironment`, eased camera, step dots) and what not to
+copy (autoplay, free orbit, CDN import map), and asked before adding more lights.

@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Go2 Anatomi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f3f1;--card:#fafaf9;--ink:#161616;--mute:#7a7872;--line:#dcdbd6;--red:#d93025;--teal:#12a37f}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;color-scheme:light}
+.frame{max-width:1100px;margin:0 auto;padding:16px}
+.fig{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.meta{position:absolute;top:14px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--mute);z-index:3}
+.lang{font:inherit;letter-spacing:inherit;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--ink);cursor:pointer;margin-left:10px}
+#stage{position:relative;height:min(62vh,560px);min-height:340px;cursor:grab}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block}
+.panel{padding:4px 28px 16px}
+.head{display:flex;align-items:center;gap:16px}
+.nav{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:17px;flex:none;color:var(--ink)}
+.nav.next{background:var(--ink);color:#fff;border-color:var(--ink)}
+.txt{flex:1;min-width:0}
+.num{font:500 20px 'JetBrains Mono',monospace;margin-right:8px}
+.num small{font-size:11px;color:var(--mute);margin-left:4px}
+.title{font-weight:600;font-size:16px}
+.body{font-size:14px;line-height:1.6;color:#4a4945;margin:6px 0 0;min-height:68px}
+.steps{display:flex;justify-content:space-between;position:relative;margin:18px 0 10px}
+.steps:before{content:'';position:absolute;left:30px;right:30px;top:19px;height:1px;background:var(--line)}
+.prog{position:absolute;left:30px;top:18px;height:3px;background:var(--ink);transition:width .5s;width:0}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;cursor:pointer;font:500 11px Inter,sans-serif;color:var(--mute);padding:0;width:60px}
+.st i{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;font:500 11px 'JetBrains Mono',monospace;font-style:normal;color:var(--mute);transition:.3s}
+.st.done i{border-color:var(--ink);color:var(--ink)}
+.st.on i{background:var(--ink);color:#fff;border-color:var(--ink)}
+.st.on{color:var(--ink)}
+.st.warn.on i{background:var(--red);border-color:var(--red)}
+.ctrl{display:flex;justify-content:center}
+.pause{font:500 12px Inter,sans-serif;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;color:var(--ink)}
+.foot{display:flex;justify-content:space-between;gap:12px;font:500 10px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--mute);padding:4px 18px 14px}
+.lbl{font:500 11px 'JetBrains Mono',monospace;background:#fff;border:1px solid var(--ink);padding:3px 7px;border-radius:4px;white-space:nowrap;color:var(--ink);opacity:0;transition:opacity .4s;pointer-events:none}
+.lbl.show{opacity:1}
+.lbl.red{border-color:var(--red);color:var(--red)}
+.lbl.teal{border-color:var(--teal);color:var(--teal)}
+@media (max-width:640px){
+ .frame{padding:8px}.panel{padding:4px 14px 14px}.head{gap:10px}
+ .st span{display:none}.st{width:auto}.st i{width:28px;height:28px;font-size:10px}
+ .steps:before{left:14px;right:14px;top:14px}.prog{left:14px;top:13px}
+ .body{min-height:112px;font-size:13px}#stage{height:46vh}
+ .lbl{font-size:9px;padding:2px 5px}
+ .foot .hint{display:none}
+}
+</style>
+</head>
+<body>
+<div class="frame">
+ <div class="fig">
+  <div class="meta"><span>FIG 2</span><span><span data-i="kicker"></span><button class="lang" id="lang">EN</button></span></div>
+  <div id="stage"></div>
+  <div class="panel">
+   <div class="head">
+    <button class="nav" id="prev" aria-label="Önceki">‹</button>
+    <div class="txt">
+     <div><span class="num" id="num">01<small>/ 08</small></span><span class="title" id="title"></span></div>
+     <p class="body" id="desc"></p>
+    </div>
+    <button class="nav next" id="next" aria-label="Sonraki">›</button>
+   </div>
+   <div class="steps" id="steps"><div class="prog" id="prog"></div></div>
+   <div class="ctrl"><button class="pause" id="pause"></button></div>
+  </div>
+  <div class="foot"><span class="hint" data-i="hint"></span><span data-i="src"></span></div>
+ </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// ---------- metin ----------
+const UI = {
+  tr:{kicker:'UNITREE GO2 EDU · ANATOMİ',hint:'← → ADIMLAR · BOŞLUK OYNAT/DURDUR · SÜRÜKLE DÖNDÜR',src:'KAYNAK: ÜRETİCİ KILAVUZU, NVD',pause:'❙❙ Durdur',play:'▶ Oynat'},
+  en:{kicker:'UNITREE GO2 EDU · ANATOMY',hint:'← → STEPS · SPACE PLAY/PAUSE · DRAG TO ORBIT',src:'SOURCE: VENDOR MANUAL, NVD',pause:'❙❙ Pause',play:'▶ Play'}
+};
+const STEPS = [
+  {lbl:{tr:'Gövde',en:'Body'},t:{tr:'Dört bacaklı bir gövde',en:'A four-legged body'},
+   d:{tr:'Go2 yaklaşık 15 kg. Alüminyum ve plastik gövdenin içinde batarya, bilgisayarlar ve ağ donanımı duruyor; bacaklar gövdenin dört köşesine bağlı.',
+      en:'Go2 weighs about 15 kg. Inside the aluminium and plastic shell sit the battery, the computers and the network gear; a leg hangs off each corner.'},
+   focus:null, zoom:1.1},
+  {lbl:{tr:'Motorlar',en:'Motors'},t:{tr:'12 eklem, 12 motor',en:'12 joints, 12 motors'},
+   d:{tr:'Her bacakta üç motor var: biri bacağı yana açıyor, biri uyluğu, biri dizi döndürüyor. En güçlü eklem yaklaşık 45 N·m tork üretiyor.',
+      en:'Each leg has three motors: one swings it sideways, one drives the thigh, one the knee. The strongest joint delivers about 45 N·m of torque.'},
+   focus:['motors'], zoom:1.45},
+  {lbl:{tr:'Batarya',en:'Battery'},t:{tr:'Enerji: 15.000 mAh',en:'Power: 15,000 mAh'},
+   d:{tr:'Batarya 28–33,6 V aralığında çalışıyor ve anlık olarak yaklaşık 3000 W güç verebiliyor. Hızlı şarj cihazı 33,6 V 9 A.',
+      en:'The pack runs between 28 and 33.6 V and can deliver around 3000 W at peak. The fast charger is 33.6 V at 9 A.'},
+   focus:['battery'], zoom:1.3},
+  {lbl:{tr:'Algı',en:'Sensing'},t:{tr:'Görmek: LiDAR ve kamera',en:'Seeing: LiDAR and camera'},
+   d:{tr:'Öndeki 4D LiDAR L1 çevreyi tarayıp engelleri ve haritayı çıkarıyor; geniş açılı HD kamera görüntüyü uygulamaya canlı aktarıyor. EDU sürümünde ayak uçlarında kuvvet sensörleri de var.',
+      en:'The 4D LiDAR L1 up front scans for obstacles and builds a map; a wide-angle HD camera streams live to the app. On the EDU model the feet carry force sensors too.'},
+   focus:['sensors'], zoom:1.15},
+  {lbl:{tr:'Beyin',en:'Brain'},t:{tr:'İki katmanlı beyin',en:'A two-layer brain'},
+   d:{tr:'Alt katmanda MCU motorları doğrudan sürüyor; üstte 8 çekirdekli dahili bilgisayar karar veriyor. EDU’ya yapay zekâ için NVIDIA Jetson Orin eklenebiliyor. Hepsi 192.168.123.x iç ağında konuşuyor.',
+      en:'Down low, an MCU drives the motors directly; above it an 8-core onboard computer makes decisions. The EDU can add an NVIDIA Jetson Orin for AI. They all talk on the 192.168.123.x internal network.'},
+   focus:['brain'], zoom:1.3},
+  {lbl:{tr:'Bağlantı',en:'Links'},t:{tr:'Wi-Fi, Bluetooth, kumanda',en:'Wi-Fi, Bluetooth, remote'},
+   d:{tr:'Dahili router robotu uygulamaya ve ağa bağlıyor; Bluetooth ilk kurulumda Wi-Fi ayarlarını taşıyor. EDU’nun el kumandası 30 m’den uzağa ulaşıyor ve acil durdurma bu kumandada.',
+      en:'An onboard router links the robot to the app and the network; Bluetooth carries the Wi-Fi settings during setup. The EDU remote reaches beyond 30 m and holds the emergency stop.'},
+   focus:['comms'], zoom:1.0},
+  {lbl:{tr:'Yürüyüş',en:'Gait'},t:{tr:'Tırıs: çapraz bacaklar birlikte',en:'Trot: diagonal legs together'},
+   d:{tr:'Sol ön ile sağ arka bacak aynı anda, diğer çift ters fazda adım atıyor. Gövde her an iki ayak üzerinde dengede kalırken öbür ikisi ileri savruluyor.',
+      en:'Front-left and rear-right step together while the other pair moves in opposite phase. The body balances on two feet while the other two swing forward.'},
+   focus:null, zoom:1.15},
+  {lbl:{tr:'Saldırı',en:'Attack'},warn:true,t:{tr:'Saldırı yüzeyi: UniPwn',en:'Attack surface: UniPwn'},
+   d:{tr:'Eylül 2025’te araştırmacılar Bluetooth üzerinden Wi-Fi ayarına komut gömerek root yetkisi aldı (CVE-2025-35027, CVSS 7.3). Ele geçirilen robot menzildeki diğer Unitree robotlarına bulaşabiliyor. Önlem: Bluetooth kapalı, robot ayrı ağda.',
+      en:'In September 2025 researchers injected commands into the Wi-Fi setup over Bluetooth and got root (CVE-2025-35027, CVSS 7.3). A hijacked robot can infect other Unitree robots in range. Mitigation: Bluetooth off, robot on its own network.'},
+   focus:null, zoom:0.85}
+];
+let lang = 'tr';
+
+// ---------- sahne ----------
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const labelR = new CSS2DRenderer();
+Object.assign(labelR.domElement.style, {position:'absolute', inset:'0', pointerEvents:'none'});
+stage.appendChild(labelR.domElement);
+
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -20, 40);
+cam.position.set(2.6, 2.1, 3.0);
+const controls = new OrbitControls(cam, renderer.domElement);
+controls.enableDamping = true; controls.enablePan = false; controls.enableZoom = false;
+controls.minPolarAngle = 0.35; controls.maxPolarAngle = 1.4;
+controls.target.set(0, 0.36, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d7d0, 1.7));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(1.5, 4, 2.2); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-1.6, right:1.6, top:1.6, bottom:-1.6});
+sun.shadow.radius = 5; sun.shadow.bias = -0.0004;
+scene.add(sun);
+
+const WHITE = 0xf6f6f4, DARK = 0x2c2c2e, ORANGE = 0xff5a1f, PCB = 0x1f7a4d, RED = new THREE.Color(0xd93025), TEAL = 0x12a37f;
+const parts = [];
+function part(geo, group, color, reg = true, thr = 25) {
+  const mat = new THREE.MeshStandardMaterial({color, roughness:0.55, metalness:0.05, transparent:true});
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo, thr),
+    new THREE.LineBasicMaterial({color:0x2a2a2a, transparent:true, opacity:0.55}));
+  mesh.add(edge);
+  if (reg) parts.push({mesh, edge, group, base:new THREE.Color(color), light: color === WHITE, op:1});
+  return mesh;
+}
+const rbox = (w,h,d,r=0.02) => new RoundedBoxGeometry(w,h,d,2,r);
+const cyl = (r,h,axis) => { const g = new THREE.CylinderGeometry(r,r,h,24); if (axis==='x') g.rotateZ(Math.PI/2); if (axis==='z') g.rotateX(Math.PI/2); return g; };
+
+// platform (espresso örneğindeki tabla)
+const base = new THREE.Mesh(rbox(1.9,0.04,1.25,0.02), new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.8}));
+base.position.y = -0.02; base.receiveShadow = true; scene.add(base);
+base.add(new THREE.LineSegments(new THREE.EdgesGeometry(base.geometry, 25), new THREE.LineBasicMaterial({color:0xbcbab4})));
+{ const pts = [];
+  for (let i = 0; i <= 60; i++) { const x = -0.85 + i*(1.7/60), L = i%10===0 ? 0.05 : 0.025;
+    pts.push(new THREE.Vector3(x, 0.001, 0.6), new THREE.Vector3(x, 0.001, 0.6-L)); }
+  const ticks = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0xa9a7a0}));
+  scene.add(ticks); }
+
+// ---------- robot ----------
+const HIP_Y = 0.345, THIGH = 0.21, CALF = 0.21;
+function buildRobot(reg) {
+  const R = new THREE.Group(); const L = []; const A = {};
+  const body = part(rbox(0.6,0.13,0.25,0.035), 'body', WHITE, reg); body.position.set(0,0.40,0); R.add(body);
+  const cover = part(rbox(0.36,0.025,0.19,0.01), 'body', 0xe4e3df, reg); cover.position.set(-0.05,0.475,0); R.add(cover);
+  const head = part(rbox(0.07,0.10,0.2,0.03), 'sensors', DARK, reg); head.position.set(0.32,0.405,0); R.add(head);
+  const lens = part(cyl(0.022,0.02,'x'), 'sensors', 0x0d0d0e, reg); lens.position.set(0.36,0.42,0); R.add(lens);
+  const lidarBase = part(cyl(0.042,0.035), 'sensors', DARK, reg); lidarBase.position.set(0.33,0.33,0); R.add(lidarBase);
+  const lidarTop = part(new THREE.CylinderGeometry(0.03,0.042,0.03,24), 'sensors', 0x4a4a4e, reg); lidarTop.position.set(0.33,0.30,0); R.add(lidarTop);
+  A.lidar = lidarTop; A.head = head; A.body = body;
+  // ic donanim (govde saydamlasinca gorunur)
+  const bat = part(rbox(0.30,0.065,0.13,0.012), 'battery', 0x3a3a3c, reg); bat.position.set(-0.06,0.385,0); R.add(bat);
+  const stripe = part(new THREE.BoxGeometry(0.302,0.012,0.132), 'battery', ORANGE, reg); stripe.position.y = 0.012; bat.add(stripe);
+  A.bat = bat;
+  A.boards = [0, 1, 2].map(i => { const b = part(new THREE.BoxGeometry(0.13,0.008,0.15), 'brain', i===2 ? 0x76b900 : PCB, reg);
+    b.position.set(0.17, 0.375 + i*0.028, 0); R.add(b);
+    const chip = part(new THREE.BoxGeometry(0.04,0.008,0.04), 'brain', 0x111111, reg); chip.position.y = 0.008; b.add(chip); b.userData.chip = chip;
+    b.userData.y0 = b.position.y; return b; });
+  const router = part(rbox(0.07,0.025,0.06,0.006), 'comms', DARK, reg); router.position.set(-0.2,0.495,0); R.add(router);
+  [-1, 1].forEach(s => { const an = part(cyl(0.004,0.07), 'comms', DARK, reg); an.position.set(-0.22,0.535,s*0.022); R.add(an); });
+  A.router = router;
+  // bacaklar
+  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([fx, s], i) => {
+    const hip = new THREE.Group(); hip.position.set(fx*0.21, HIP_Y, s*0.075); R.add(hip);
+    const m1 = part(cyl(0.042,0.07,'x'), 'motors', DARK, reg); hip.add(m1);
+    const th = new THREE.Group(); th.position.z = s*0.062; hip.add(th);
+    const m2 = part(cyl(0.045,0.045,'z'), 'motors', DARK, reg); th.add(m2);
+    const thigh = part(rbox(0.05,THIGH+0.03,0.032,0.014), 'legs', WHITE, reg); thigh.position.y = -THIGH/2; th.add(thigh);
+    const kn = new THREE.Group(); kn.position.y = -THIGH; th.add(kn);
+    const m3 = part(cyl(0.024,0.04,'z'), 'motors', DARK, reg); kn.add(m3);
+    const calf = part(rbox(0.024,CALF,0.022,0.008), 'legs', 0x3d3d40, reg); calf.position.y = -CALF/2; kn.add(calf);
+    const foot = part(new THREE.SphereGeometry(0.022,16,12), 'legs', 0x1a1a1a, reg); foot.position.y = -CALF; kn.add(foot);
+    const fs = part(new THREE.TorusGeometry(0.02,0.005,8,24), 'sensors', ORANGE, reg); fs.rotation.x = Math.PI/2; fs.position.y = -CALF+0.012; kn.add(fs);
+    L.push({hip, th, kn, m1, m2, m3, foot, phase: (i===0 || i===3) ? 0 : Math.PI});
+  });
+  R.userData = {L, A};
+  return R;
+}
+const robot = buildRobot(true); scene.add(robot);
+const {L: legs, A} = robot.userData;
+const REST = {abd:0, th:-0.7, kn:1.4};
+legs.forEach(l => { l.th.rotation.z = REST.th; l.kn.rotation.z = REST.kn; });
+
+// saldiri sahnesi: iki kucuk robot + telefon
+const clones = [[-0.62,-0.38],[0.62,-0.38]].map(([x,z]) => {
+  const c = buildRobot(false); c.scale.setScalar(0.5); c.position.set(x,0,z); c.rotation.y = x < 0 ? 0.6 : -0.6;
+  c.userData.L.forEach(l => { l.th.rotation.z = REST.th; l.kn.rotation.z = REST.kn; });
+  c.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.userData.base = o.material.color.clone(); } });
+  c.visible = false; scene.add(c); return c; });
+const phone = part(rbox(0.06,0.012,0.11,0.008), 'attack', 0x1a1a1a, false);
+phone.position.set(-0.55,0.006,0.42); phone.rotation.y = 0.4; phone.visible = false; scene.add(phone);
+
+// halkalar (sinyal)
+function ring(color) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.96,1,64), new THREE.MeshBasicMaterial({color, transparent:true, opacity:0, side:THREE.DoubleSide, depthWrite:false}));
+  m.rotation.x = -Math.PI/2; scene.add(m); return m; }
+const tealRings = [0,1,2].map(() => ring(TEAL));
+const redRings = [0,1,2].map(() => ring(0xd93025));
+const remote = part(rbox(0.13,0.025,0.07,0.012), 'comms', DARK); remote.position.set(0.55,0.013,0.38); remote.rotation.y = -0.5; scene.add(remote);
+[-1,1].forEach(s => { const k = part(cyl(0.01,0.02), 'comms', 0x555555); k.position.set(s*0.035,0.02,0); remote.add(k); });
+
+// lidar isinlari
+const fan = new THREE.Group(); fan.position.set(0.33,0.30,0); scene.add(fan);
+{ const pts = []; for (let i = 0; i < 16; i++) { const a = -0.9 + i*0.12; pts.push(new THREE.Vector3(0,0,0), new THREE.Vector3(Math.cos(a)*0.75,-0.3,Math.sin(a)*0.75)); }
+  fan.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:ORANGE, transparent:true, opacity:0}))); }
+
+// ---------- etiketler ----------
+const labels = [];
+function label(obj, pos, text, steps, cls = '') {
+  const el = document.createElement('div'); el.className = 'lbl ' + cls;
+  const o = new CSS2DObject(el); o.position.copy(pos); obj.add(o);
+  labels.push({el, text, steps}); return o;
+}
+const v = (x,y,z) => new THREE.Vector3(x,y,z);
+label(A.body, v(-0.1,0.16,0), {tr:'≈15 kg',en:'≈15 kg'}, [0]);
+label(A.head, v(0.08,0.1,0), {tr:'ön',en:'front'}, [0]);
+const fl = legs[0];
+label(fl.m1, v(0.05,0.07,0.06), {tr:'kalça · yana açma',en:'hip · abduction'}, [1]);
+label(fl.m2, v(0,0.02,0.12), {tr:'uyluk',en:'thigh'}, [1]);
+label(fl.m3, v(0.03,0,0.1), {tr:'diz',en:'knee'}, [1]);
+label(legs[3].m2, v(0,0.02,-0.1), {tr:'≈45 N·m',en:'≈45 N·m'}, [1]);
+label(A.bat, v(0,0.08,0), {tr:'15.000 mAh · 28–33,6 V',en:'15,000 mAh · 28–33.6 V'}, [2]);
+label(A.lidar, v(0.08,-0.04,0.1), {tr:'4D LiDAR L1',en:'4D LiDAR L1'}, [3]);
+label(A.head, v(0.08,0.06,-0.1), {tr:'HD kamera',en:'HD camera'}, [3]);
+label(legs[1].foot, v(0.04,-0.01,-0.08), {tr:'ayak kuvvet sensörü',en:'foot force sensor'}, [3]);
+const bl = [{tr:'MCU · .161',en:'MCU · .161'},{tr:'dahili PC · .18',en:'onboard PC · .18'},{tr:'Jetson Orin (ops.)',en:'Jetson Orin (opt.)'}];
+A.boards.forEach((b,i) => label(b, v(0.1,0.01,0.1), bl[i], [4]));
+label(A.router, v(0,0.09,0), {tr:'router · Wi-Fi + BLE',en:'router · Wi-Fi + BLE'}, [5], 'teal');
+label(remote, v(0,0.06,0), {tr:'kumanda · >30 m · acil stop',en:'remote · >30 m · e-stop'}, [5], 'teal');
+label(phone, v(0,0.06,0), {tr:'saldırgan · BLE menzili',en:'attacker · BLE range'}, [7], 'red');
+label(A.body, v(0,0.17,0), {tr:'CVE-2025-35027 · root',en:'CVE-2025-35027 · root'}, [7], 'red');
+label(clones[1], v(0,0.75,0), {tr:'bulaştı',en:'infected'}, [7], 'red');
+
+// ---------- arayuz ----------
+const $ = id => document.getElementById(id);
+const stepsEl = $('steps');
+const btns = STEPS.map((s, i) => {
+  const b = document.createElement('button'); b.className = 'st' + (s.warn ? ' warn' : '');
+  b.innerHTML = `<i>${String(i+1).padStart(2,'0')}</i><span></span>`;
+  b.onclick = () => go(i, true); stepsEl.appendChild(b); return b; });
+let cur = 0, stepT = 0, playing = true, sinceAuto = 0;
+const AUTO = 9;
+function render() {
+  const s = STEPS[cur];
+  $('num').innerHTML = `${String(cur+1).padStart(2,'0')}<small>/ ${String(STEPS.length).padStart(2,'0')}</small>`;
+  $('title').textContent = s.t[lang]; $('desc').textContent = s.d[lang];
+  btns.forEach((b, i) => { b.classList.toggle('on', i===cur); b.classList.toggle('done', i<cur); b.querySelector('span').textContent = STEPS[i].lbl[lang]; });
+  const w = stepsEl.clientWidth - 60; $('prog').style.width = (w * cur / (STEPS.length-1)) + 'px';
+  labels.forEach(l => { l.el.textContent = l.text[lang]; l.el.classList.toggle('show', l.steps.includes(cur)); });
+  document.querySelectorAll('[data-i]').forEach(e => e.textContent = UI[lang][e.dataset.i]);
+  $('pause').textContent = playing ? UI[lang].pause : UI[lang].play;
+  $('lang').textContent = lang === 'tr' ? 'EN' : 'TR';
+  document.documentElement.lang = lang;
+}
+function go(i, manual) { cur = (i + STEPS.length) % STEPS.length; stepT = 0; sinceAuto = 0; render(); }
+$('prev').onclick = () => go(cur-1, true);
+$('next').onclick = () => go(cur+1, true);
+$('pause').onclick = () => { playing = !playing; sinceAuto = 0; render(); };
+$('lang').onclick = () => { lang = lang === 'tr' ? 'en' : 'tr'; render(); };
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') go(cur+1, true);
+  else if (e.key === 'ArrowLeft') go(cur-1, true);
+  else if (e.code === 'Space') { e.preventDefault(); $('pause').click(); }
+});
+controls.addEventListener('start', () => { sinceAuto = 0; });
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight, a = w / h, vs = 0.62;
+  cam.left = -vs*a; cam.right = vs*a; cam.top = vs; cam.bottom = -vs; cam.updateProjectionMatrix();
+  renderer.setSize(w, h); labelR.setSize(w, h); render();
+}
+addEventListener('resize', resize); resize();
+
+// ---------- animasyon ----------
+const clock = new THREE.Clock();
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x*x*(3-2*x);
+let tint = 0;
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  stepT += dt;
+  if (playing) { sinceAuto += dt; if (sinceAuto > AUTO) go(cur+1); }
+  const s = STEPS[cur], k = 1 - Math.pow(0.002, dt);
+
+  // kamera zoom
+  const zMob = stage.clientWidth < 640 ? 0.85 : 1;
+  cam.zoom = lerp(cam.zoom, s.zoom * zMob, k); cam.updateProjectionMatrix();
+
+  // odak: digerleri hayalet
+  const atk = cur === 7;
+  tint = lerp(tint, atk ? smooth((stepT - 1.6) / 0.8) : 0, k);
+  for (const p of parts) {
+    const on = !s.focus || s.focus.includes(p.group) || (s.focus.includes('battery') && false);
+    const target = on ? 1 : (p.group === 'body' ? 0.1 : 0.16);
+    p.op = lerp(p.op, target, k);
+    p.mesh.material.opacity = p.op; p.mesh.material.depthWrite = p.op > 0.9;
+    p.mesh.castShadow = p.op > 0.5;
+    p.edge.material.opacity = 0.55 * p.op;
+    p.mesh.material.color.copy(p.base).lerp(RED, tint * (p.light ? 0.55 : 0.25));
+  }
+
+  // bacaklar
+  legs.forEach((l, i) => {
+    let ab = REST.abd, th = REST.th, kn = REST.kn;
+    if (cur === 1) { const w = t*2.2 + i*0.7; ab = 0.18*Math.sin(w*0.7); th = REST.th + 0.32*Math.sin(w); kn = REST.kn + 0.38*Math.sin(w+1); }
+    if (cur === 6) { const ph = t*7 + l.phase; th = REST.th + 0.3*Math.sin(ph); kn = REST.kn + 0.5*Math.max(0, -Math.cos(ph)); }
+    l.hip.rotation.x = lerp(l.hip.rotation.x, ab, k*1.5);
+    l.th.rotation.z = lerp(l.th.rotation.z, th, cur === 6 ? 0.6 : k*1.5);
+    l.kn.rotation.z = lerp(l.kn.rotation.z, kn, cur === 6 ? 0.6 : k*1.5);
+  });
+  robot.position.y = cur === 6 ? 0.008*Math.sin(t*14) : 0.003*Math.sin(t*1.6);
+
+  // batarya ve kartlar disari
+  A.bat.position.y = lerp(A.bat.position.y, cur === 2 ? 0.58 : 0.385, k);
+  A.bat.rotation.y = cur === 2 ? 0.25*Math.sin(t*0.8) : lerp(A.bat.rotation.y, 0, k);
+  A.boards.forEach((b, i) => { b.position.y = lerp(b.position.y, cur === 4 ? 0.53 + i*0.075 : b.userData.y0, k);
+    b.userData.chip.material.emissive.setHex(cur === 4 && Math.sin(t*6 - i*1.2) > 0.6 ? 0x4dff9a : 0x000000); });
+
+  // lidar
+  A.lidar.rotation.y += dt * (cur === 3 ? 9 : 1.2);
+  fan.rotation.y = Math.sin(t*1.5)*0.9;
+  fan.children[0].material.opacity = lerp(fan.children[0].material.opacity, cur === 3 ? 0.55 : 0, k);
+
+  // sinyal halkalari
+  const rp = new THREE.Vector3(); A.router.getWorldPosition(rp);
+  tealRings.forEach((r, i) => {
+    const f = ((t*0.6 + i/3) % 1);
+    const src = i === 2 ? remote.position : rp;
+    r.position.set(src.x, i === 2 ? 0.03 : rp.y + 0.03, src.z);
+    r.scale.setScalar(0.05 + f*(i === 2 ? 0.5 : 0.7));
+    r.material.opacity = cur === 5 ? (1-f)*0.7 : 0;
+  });
+
+  // saldiri
+  clones.forEach(c => c.visible = atk); phone.visible = atk;
+  redRings.forEach((r, i) => {
+    if (!atk) { r.material.opacity = 0; return; }
+    const from = i === 0 ? phone.position : rp; const f = ((stepT*0.7 + i*0.33) % 1);
+    r.position.set(from.x, i === 0 ? 0.02 : 0.03, from.z);
+    r.scale.setScalar(0.05 + f*(i === 0 ? 0.75 : 1.0));
+    r.material.opacity = (i === 0 ? 1 : smooth((stepT - 2.2)/0.6)) * (1-f) * 0.8;
+  });
+  clones.forEach((c, i) => { const inf = atk ? smooth((stepT - 3.2 - i*0.9)/0.6) : 0;
+    c.traverse(o => { if (o.isMesh) o.material.color.copy(o.userData.base).lerp(RED, inf*0.6); }); });
+
+  controls.update();
+  renderer.render(scene, cam); labelR.render(scene, cam);
+  requestAnimationFrame(tick);
+}
+render(); tick();
+</script>
+</body>
+</html>

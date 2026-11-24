@@ -1,6 +1,6 @@
 # Tasks: Ghost Scribe
 
-Order matters: pure core first (tests before shell), then server, then streaming, then UI, then demo.
+Order matters: pure core first (tests before shell), then server, then streaming, then UI (flat panels first, then the 3D room), then demo.
 Each task is small and names the requirements it satisfies. Tests cite the requirement they prove.
 **[PBT]** = write a fast-check property test.
 
@@ -185,7 +185,7 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 ## Phase 9: Interface
 
-- [ ] 9.1 React app shell (`App.tsx`, store provider, `Controls`, `StatusBar`): Begin/End controls, connection state, demo label, synthetic-data line, English text.
+- [ ] 9.1 React app shell (`App.tsx`, store provider, `Controls`, `StatusBar`): Begin/End controls, connection state, demo label, synthetic-data line, English text. Mount the store, pipeline and stream above the view layer so a view switch never remounts them (see 9.12).
   _Requirements: 1.1, 1.3, 10.3, 10.7, 10.8, 8.6_
 - [ ] 9.2 `Transcript` component: partial turn, final turns, speaker labels, swap control, per-turn status.
   _Requirements: 2.5, 2.6, 2.7, 4.12, 4.5_
@@ -205,8 +205,67 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 - [ ] 9.8 Error surfaces: token failure, wrong model, mic denied, reconnect states.
   _Requirements: 2.3, 2.11, 2.12, 9.6_
 - [ ] 9.9 Keyboard and accessible-name pass over every control, with component tests (Testing Library
-  queries by role and name).
+  queries by role and name), run against the flat view. The room view repeats it in 9.16 to 9.21.
   _Requirements: 10.6_
+
+### 9b. Exam room interface (3D, with flat fallback)
+
+Panels from 9.1 to 9.7 stay the only place text and controls are written. The room is a view over them
+(design section 12). The pure core in `shared/` is not edited in this phase. Reference only:
+`docs/design/room-mockup.html`; build no asset loading. Style reference for geometry, materials, lighting
+and camera easing: design section 12.9 (`docs/design/reference/go2-*.html`).
+
+- [ ] 9.10 Add `three` and `@types/three`. Add an import check (lint rule or test) that fails if `client/`
+  imports a GLTF, DRACO, RGBE or other loader, or any URL for scene content, and that fails if `shared/` or
+  the flat view imports `three`.
+  _Requirements: 11.1, 11.12, 11.17_
+- [ ] 9.11 `client/room/viewModel.ts` and `shots.ts`: pure mapping from visit state to
+  `{ shot, bubbles, warningVisible, noteRaised, activeSpeaker }` and to camera positions; ease function and
+  reduced-motion cut. Unit tests for every visit state, partial-over-final bubbles, and the cut.
+  _Requirements: 11.2, 11.6, 11.7, 11.8, 11.15_
+- [ ] 9.12 `FlatView` (panels in a plain page layout, from `screen-mockup.html`) and `ViewHost` with the
+  remembered switch (`ghost-scribe.view`). Build and test this before any 3D: it is the fallback and must
+  work alone. Component tests: no three import, all panels and controls present, roles and names.
+  _Requirements: 10.4, 10.6, 11.12, 11.14_
+- [ ] 9.13 `capability.ts`: WebGL check, context-loss timer (3 s), and the frame-rate watch (24 fps for 5 s);
+  dynamic `import()` of the scene module. Unit tests with a mocked canvas and a fake clock.
+  _Requirements: 11.13, 11.16_
+- [ ] 9.14 `scene.ts` base: WebGL and CSS3D renderers, camera, hemisphere and one directional light, resize,
+  render loop, pause when hidden, pixel ratio cap, `dispose()`. Mount in `RoomView`; canvas `aria-hidden`.
+  _Requirements: 11.1, 11.3, 11.16_
+- [ ] 9.15 `props.ts`: exam room shell, desk, chairs, doctor and patient (stylised, in code), wall screen
+  frame, second screen. Clinical palette, no textures, no models.
+  _Requirements: 11.1, 11.2, 10.9_
+- [ ] 9.16 `panels3d.ts`: portal each panel into a container, wrap in `CSS3DObject`; transcript and chart on
+  the wall screen, record on the second screen. Keep DOM order as the reading order. Check the live shot
+  fits all panels at 1280x720 with text of at least 14 px on screen.
+  _Requirements: 11.2, 11.3, 11.4, 11.10, 11.11_
+- [ ] 9.17 Speech bubbles: billboarded CSS3D elements above each head showing the partial and last final
+  turn; `aria-hidden`; active-speaker lean (off for reduced motion).
+  _Requirements: 11.2, 11.11, 11.15_
+- [ ] 9.18 Floating warning above the desk: billboarded, same content as `WarningBanner`, `role="alert"`
+  announced once per new warning, acknowledge control reachable by keyboard and pointer.
+  _Requirements: 11.9, 11.11, 6.10, 6.11, 10.5_
+- [ ] 9.19 Note sheet: rises from the desk on `ended`, holds `NoteEditor` and Sign; camera moves to the note
+  shot. Camera moves to the shot of any panel that receives keyboard focus.
+  _Requirements: 11.7, 11.10_
+- [ ] 9.20 Reception lobby: stylised desk, benches, plant, sign; Begin and the demo picker live in the fixed
+  control bar and the lobby panel; camera cut or glide between lobby and room on Begin and on return to
+  `idle`. Test that the visit starts before the camera move ends.
+  _Requirements: 11.5, 11.6, 8.2_
+- [ ] 9.21 Fixed control bar: Begin, End visit, swap speakers, view switch, connection state, "Demo" label,
+  synthetic-data line; visible in every shot and in the flat view.
+  _Requirements: 11.10, 11.18, 10.7, 10.8, 8.6_
+- [ ] 9.22 Fallback wiring: on missing WebGL, scene error or lost context, switch to the flat view with a
+  one-line reason; offer (do not force) the flat view on low frame rate. Test that switching views mid-visit
+  keeps visit state, transcript, chart, warnings and the extraction queue, and drops no turn.
+  _Requirements: 11.13, 11.14, 11.16, 11.17_
+- [ ] 9.23 Reduced motion pass: camera cuts, no pointer sway, no animation on bubbles, warning, sheet and
+  chart items.
+  _Requirements: 11.15, 5.10_
+- [ ] 9.24 Manual 3D check in a real browser (live shot readable, shots, fallback forced off, context loss,
+  keyboard and screen-reader pass in both views); record the result in `docs/`.
+  _Requirements: 11.4, 11.10, 11.11, 11.13, 11.16_
 
 ## Phase 10: Demo mode
 
@@ -215,7 +274,8 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 - [ ] 10.2 Produce 3 synthetic WAV files (16 kHz mono) with ElevenLabs TTS, two clearly different voices
   (doctor, patient), from the written scripts (`scripts/voice-tour.py` pattern); list how they were made.
   _Requirements: 8.1, 8.9_
-- [ ] 10.3 Demo picker and Begin-with-file flow through the same pipeline.
+- [ ] 10.3 Demo picker (a panel shown in the lobby and in the flat view) and Begin-with-file flow through
+  the same pipeline.
   _Requirements: 8.2, 8.5_
 - [ ] 10.4 Golden files per demo and a golden test with the stub LLM; check no chart item lacks a source.
   _Requirements: 8.7, 10.2_
@@ -227,12 +287,14 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 - [ ] 11.1 Verify against live AssemblyAI once: `Begin` shows the expected model, Medical Mode output looks
   right, token flow works. Record the result in `docs/`.
   _Requirements: 2.2, 2.3, 9.3_
-- [ ] 11.2 Run all three demos end to end; time them against the 3-minute limit.
-  _Requirements: 8.4, 10.4_
+- [ ] 11.2 Run all three demos end to end in the room view and once in the flat view; time them against
+  the 3-minute limit.
+  _Requirements: 8.4, 10.4, 11.14_
 - [ ] 11.3 Steering and hooks: add a test-on-save hook; confirm tests cite requirements.
   _Requirements: tooling for all [PBT]_
 - [ ] 11.4 README: setup, `.env.local`, running, the HIPAA note, cost estimate, "records and warns only",
-  and a statement that the interaction table is for demonstration, not clinical use.
+  and a statement that the interaction table is for demonstration, not clinical use; the room and flat views,
+  the view switch, and the WebGL requirement.
   _Requirements: 9.13, 10.1, 10.10_
 - [ ] 11.5 Repo audit: no keys, no real data, all records synthetic, licence present.
   _Requirements: 9.12, 9.13_
