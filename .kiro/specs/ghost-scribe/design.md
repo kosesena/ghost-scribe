@@ -387,25 +387,28 @@ none of that (Req 11.1). Copy its layout and palette, not its asset code.
 ```
 
 The CSS3D layer sits above the canvas so panels receive pointer and keyboard events. Objects that must hide
-behind room geometry (none in the live shot) would need a depth trick; the design avoids it by keeping every
-panel in front of the geometry from the shot positions.
+behind room geometry would need a depth trick. The design avoids it two ways: the wall screen is flush with
+the back wall (no geometry in front of it), and the look-around clamp (12.12) keeps the camera on the room
+side of the screen, so no panel is ever behind geometry. Orbit and zoom listen on the CSS3D root; panels
+stop pointer-down propagation so text can still be selected and controls clicked.
 
 ### 12.2 Scene content (all coded, no assets)
 
 | Element | Built from | Notes |
 |---|---|---|
-| Exam room shell | floor plane, three wall planes, ceiling light panel | Clinical palette (Req 10.9) |
-| Desk | box top and four legs | Doctor on one side, patient on the other, both facing the camera at an angle |
+| Exam room shell | one coved shell: floor, curved wall corners, curved wall-to-ceiling edge, built from extruded rounded-rectangle profiles and cylinder quarter-sections | Style in 12.10 (Req 11.23, 10.9) |
+| Door | thin wood box in a frame set in the right side wall near the front, hinged on one edge | Opens for the patient entrance (12.11, Req 11.20) |
+| Desk | rounded box top in light wood, four legs | Doctor on one side, patient on the other, both facing the camera at an angle |
 | Doctor, patient | sphere head, capsule body, box arms; doctor in a white coat, patient in a teal top | Stylised, no faces; a small lean toward the speaker for the active speaker (skipped for reduced motion) |
 | Chairs | boxes | Static |
-| Wall screen | thin box frame behind a CSS3D panel (transcript, chart) | Wide panel, left and right columns as in the mockup |
-| Second screen | monitor on a desk arm, CSS3D panel (record) | Read-only (Req 3.9) |
+| Wall screen | thin frame recessed into the back wall, glass plane flush with the wall surface, one CSS3D panel behind it in front of the wall | Holds transcript, chart, record and profile card (12.13, Req 11.21); record is read-only (Req 3.9) |
 | Speech bubbles | CSS3D elements, billboarded to the camera, anchored above each head | Show the partial turn and the last final turn of that speaker (Req 11.2c) |
 | Warning | CSS3D element above the desk, billboarded | Same content as the banner (Req 11.9) |
 | Note sheet | CSS3D element plus a thin white box; rises from the desk when `ended` | Holds `NoteEditor` (Req 11.7) |
 | Lobby | separate group offset along x: reception desk, two bench boxes, a plant from cylinders and spheres, a sign panel | Holds Begin and the demo picker panel (Req 11.5) |
 
-The lobby and the room are two groups in one scene. The camera cuts or glides between them; nothing is
+The lobby and the room are two groups in one scene. The patient figure is a child of the room group, built
+once and reused for the entrance walk, the seated pose and the portrait (12.14). The camera cuts or glides between them; nothing is
 unloaded, so a second visit starts instantly.
 
 ### 12.3 Panels and the store
@@ -422,6 +425,8 @@ the pipeline, the stream and the extraction queue are mounted above `ViewHost` a
 ```ts
 interface RoomViewModel {
   shot: "lobby" | "live" | "note";            // idle -> lobby; listening -> live; ended or signed -> note
+  patient: "absent" | "entering" | "seated";  // idle -> absent; Begin -> entering; after the walk -> seated
+  profileCard?: { name: string; age: number; medications: string[]; allergies: string[] };  // from the open record
   bubbles: { doctor?: BubbleText; patient?: BubbleText };   // partial turn wins over last final
   warningVisible: boolean;                    // any warning in the current derived list
   noteRaised: boolean;                        // state is ended or signed
@@ -429,16 +434,19 @@ interface RoomViewModel {
 }
 ```
 
-The scene reads this model and nothing else (Req 11.8). A `signed` visit stays on the note shot until the
+The camera view the doctor picks (`live`, `doctor`, `door`, `corner`) is scene-local UI state in the room
+module, not visit state (12.12). The scene reads this model and the view choice, and nothing else
+(Req 11.8). A `signed` visit stays on the note shot until the
 doctor starts a new visit or returns to the lobby.
 
 ### 12.4 Camera and motion
 
-`shots.ts` gives a position and a look-at point per shot. A move is a fixed-length ease (about 0.9 s) between
-two shots, driven by the render loop; a new shot request mid-move starts from the current position. Moves
-are visual only: `Begin` starts the visit at once (Req 11.6). With `prefers-reduced-motion` the camera cuts,
-the pointer sway is off, and bubbles, warning and sheet appear and disappear without animation (Req 11.15).
-The live shot is framed so that the wall screen, the second screen, both bubbles and the warning are inside
+`shots.ts` gives a position and a look-at point per shot and per named view. A move is a fixed-length ease
+(about 0.9 s) between two poses, driven by the render loop; a new request mid-move starts from the current
+position. Moves are visual only: `Begin` starts the visit at once (Req 11.6, 11.20). With `prefers-reduced-motion` the camera cuts,
+the pointer sway and drag inertia are off, the patient appears seated, and bubbles, warning, profile card
+and sheet appear and disappear without animation (Req 11.15).
+The live shot is framed so that the wall screen (with the record and profile card), both bubbles and the warning are inside
 the view at 1280x720 and larger, with panel text at least 14 px on screen (Req 11.4).
 
 ### 12.5 Accessibility in 3D
@@ -451,8 +459,11 @@ the view at 1280x720 and larger, with panel text at least 14 px on screen (Req 1
 - Speech bubbles carry `aria-hidden="true"` because the transcript holds the same text. The warning panel is
   a `role="alert"` region and is announced once per new warning (Req 11.11).
 - The canvas is `aria-hidden="true"` and has no focusable content.
-- The control bar is plain 2D HTML, so Begin, End, swap, sign and the view switch stay reachable at any
-  camera position.
+- The control bar is plain 2D HTML, so Begin, End, swap, sign, the view switch and the four view buttons stay
+  reachable at any camera position. Orbit and zoom are pointer and wheel only; the view buttons are the
+  keyboard route to every camera pose, and Live is always one activation away (Req 11.19).
+- The profile card is real DOM after the record in reading order; the portrait is an `img` with alt text
+  naming the patient (Req 11.22).
 
 ### 12.6 Fallback and capability
 
@@ -465,8 +476,10 @@ view.
 
 ### 12.7 Performance (Req 11.16)
 
-Pixel ratio `min(devicePixelRatio, 2)`; one directional light with a shadow map for the room, hemisphere
-light for fill, no post-processing; geometry reused and instanced where repeated; the render loop stops on
+Pixel ratio `min(devicePixelRatio, 2)`; one directional light with a soft shadow map for the room,
+hemisphere light for fill, no post-processing; the soft indirect look comes from emissive cove strips and
+the environment map, not from extra lights; the portrait render (12.14) is one off-screen draw per patient,
+cached by patient id, and does not run in the render loop; geometry reused and instanced where repeated; the render loop stops on
 `visibilitychange` to hidden; `dispose()` frees geometries, materials and renderers on unmount. A small
 frame-time monitor in `capability.ts` offers the flat view when the rolling frame rate stays under 24 fps
 for 5 seconds.
@@ -510,8 +523,10 @@ Do not copy:
 
 - **Autoplay.** The anatomy file starts playing on a timer. The room never advances by itself: shots change
   on Begin, End, Sign, return to lobby, or focus (12.5). No timer, no auto-step toggle.
-- **Free orbit, pan and zoom.** The lesson lets the user move the camera. The room uses fixed shots so
-  every CSS3D panel stays readable (Req 11.4). If orbit is added, limit it to a few degrees of sway.
+- **Unbounded orbit, pan and zoom.** The lesson lets the user move the camera anywhere. The room allows orbit
+  and zoom (Req 11.19) but clamps them to the inside of the room (12.12), has no pan, and always offers the
+  Live view in one click, so the panels stay readable (Req 11.4). Use the orbit idea, not the lesson's
+  unbounded limits.
 - **Orthographic camera** (anatomy file): it breaks the CSS3D panel perspective.
 - **CSS2D labels.** Text in the room lives in React panels on the CSS3D layer, not in canvas-attached labels.
 - **Ghosting parts by opacity** (focus, x-ray), edge-line overlays, hazard zones, signal rings, step
@@ -521,7 +536,82 @@ Do not copy:
   (12.7).
 - **Google Fonts and the CDN import map.** Use the app's bundled fonts and the `three` package (Req 11.1).
 - **Language toggle, "FIG" captions, side panel of 580 px.** The room has no side panel; its text sits on
-  the wall and second screens.
+  the wall screen.
+
+### 12.10 Style: calm Nordic body-scan clinic (Req 11.23)
+
+A look, not a brand. No name, logo, text or product from any clinic appears in code, strings or the room.
+
+- **Shape.** Walls meet the floor, the ceiling and each other with large radii (about 0.6 to 1.0 m at room
+  scale), so the room reads as one soft shell. Built from extrude geometry with rounded profiles and
+  cylinder quarter-sections, merged per material to keep the geometry count low (Req 11.16).
+- **Materials.** Light wood (pale birch, satin, a warm off-white base colour with faint stripes from a small
+  procedural canvas texture generated at start-up, which is allowed because it is drawn in code) for floor,
+  desk top, door and trim. Matte pale walls and ceiling. Satin dark only for the screen glass.
+- **Light.** Hemisphere fill, one warm directional light with a very soft shadow (large PCF radius, low
+  intensity), `RoomEnvironment` for reflections, and emissive cove strips along the wall-to-ceiling curve
+  and behind the screen for indirect glow. No point lights, no hard shadow edges.
+- **Colour.** Warm whites, light wood, a muted teal accent shared with the panels, red only for the warning
+  (Req 10.9).
+
+### 12.11 Door and patient entrance (Req 11.20)
+
+The door sits in the right side wall near the front. On Begin the store starts the visit first; the scene
+then reads `patient: "entering"` and plays one scripted sequence: the door opens (about 0.4 s), the patient
+walks a short path to the chair (about 1.6 s) with a simple stride from swinging limbs, sits (about 0.6 s)
+and the door closes. Total 2 to 3 s. The sequence is visual only: it adds no state to the visit, and the
+view model returns `seated` when it ends. If the visit ends or returns to `idle` mid-walk, the patient
+snaps to `absent` or `seated` to match the model. With reduced motion the patient is placed seated and the
+door stays closed. When idle the patient is hidden (`absent`); the doctor sits in the room from the start.
+
+### 12.12 Looking around (Req 11.19)
+
+Named views in `shots.ts`: `live` (the default framed shot of 12.4), `doctor` (from the doctor's seat toward
+the patient and wall screen), `door` (from the doorway looking into the room), `corner` (the exam corner,
+seen from a rear corner of the room). Orbit and zoom use a small hand-written controller (or three's
+`OrbitControls` imported from `three/examples/jsm`, which is code, not an asset) around a target near the
+desk. Limits:
+
+- the camera position is clamped to a box inside the room walls with a margin, and above the floor and
+  below the ceiling;
+- distance is clamped (a minimum so it never enters the desk or figures, a maximum inside the room);
+- polar and azimuth angles are limited so the camera stays on the room side of the back wall screen;
+- no pan.
+
+Dragging stops any glide in progress. A view button starts the standard ease to that pose and resets the
+orbit target. Live restores the exact shot of 12.4. With reduced motion, buttons cut and drag has no
+damping. The note shot after `ended` still moves the camera by itself; a later drag moves it again.
+
+### 12.13 Wall screen and profile card (Req 11.21, 11.22)
+
+The wall screen is a recessed frame set into the back wall; its glass plane is flush with the wall surface
+and carries one CSS3D panel that is a layout of the existing components: transcript and chart columns as
+before, and the record as a third region. The `PatientProfileCard` is a React component shown above the
+record when a record is attached:
+
+```ts
+interface PatientProfileCardProps {
+  name: string; age: number;
+  medications: string[];       // "name dose" strings from the record
+  allergies: string[];         // "substance (reaction)"
+  portraitUrl?: string;        // data URL from the scene; absent in the flat view or on failure
+}
+```
+
+It reads only the open record and the portrait; it holds no domain logic. The flat view uses the same
+component with `portraitUrl` undefined and draws a CSS silhouette.
+
+### 12.14 Portrait from the 3D figure (Req 11.22)
+
+`portrait.ts` (room module, may import three) renders the patient figure to an off-screen
+`WebGLRenderTarget` or a small second canvas (256 x 256) with a fixed head-and-shoulders camera, soft
+light, a pale background and a transparent edge, then returns a PNG data URL (`toDataURL`). The figure's
+look can vary by patient with only code-set parameters from the record (skin tone, hair colour and shape
+chosen from the patient id), so the four patients differ. Cached per patient id. No photo, image file or
+network request is involved. Called when a record opens, from the room module, and passed to the card as
+`portraitUrl`; failure leaves it undefined and the card shows text only. Because the seated figure may not
+yet exist (Begin plays the walk), the portrait uses its own copy of the figure geometry, not the animated
+one.
 
 ## 13. Traceability: property-based criteria
 

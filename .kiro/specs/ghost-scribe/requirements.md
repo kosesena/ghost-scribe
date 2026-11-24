@@ -343,12 +343,13 @@ placed where I would look for it. As a user of a screen reader, a small screen o
 same content in a flat page.
 
 11.1 The system shall present the visit as a 3D exam room drawn with three.js: a doctor and a patient seated
-at a desk, a wall screen, a second screen, and a floating warning. The room shall use only stylised
+at a desk, a screen built into the back wall, a door in the right side wall, and a floating warning. The
+room shall follow the style in 11.23. The room shall use only stylised
 geometry built in code. The system shall not load, download or bundle any 3D model, texture, HDRI or font
 file for the scene, and shall make no network request for scene content.
 11.2 The room view shall place the content as follows:
-  (a) the transcript and the chart on the wall screen;
-  (b) the open record on the second screen;
+  (a) the transcript and the chart on the wall screen (11.21);
+  (b) the open record, with the patient profile card (11.22), on the same wall screen;
   (c) the live line (the current partial turn, 2.5) and the latest final turn of each speaker in speech
   bubbles above the doctor and the patient;
   (d) the warnings floating above the desk;
@@ -358,13 +359,14 @@ WebGL canvas shall contain no text, shall not be needed to read any content, and
 assistive technology.
 11.4 While a visit is `listening`, the live shot shall show the transcript, the chart, the record, the
 speech bubbles and the warning at once, at a text size the doctor can read without zooming. The camera shall
-not have to move for any of them to be readable.
+not have to move for any of them to be readable in the Live view (11.19).
 11.5 While no visit is running (state `idle`), the system shall show a reception lobby: a stylised desk, a
 waiting area, and the Begin control with the demo picker (8.2). The lobby shall be the first scene after
 loading.
 11.6 When the doctor activates Begin, the system shall start the visit (1.2) and move the camera from the
 lobby to the exam room. When the visit returns to `idle` (discard, 1.7), the system shall move the camera
-back to the lobby. The camera move shall not delay, block or reorder any step of the visit.
+back to the lobby. The camera move and the patient's entrance (11.20) shall not delay, block or reorder any step of the
+visit.
 11.7 When a visit reaches `ended`, the system shall move the camera to the note shot and raise the note
 sheet. The sheet shall hold the editable note (7.13) and the Sign control (7.14) as real HTML.
 11.8 The room view shall be derived only from the visit store and the record (as in 5.10). The scene shall
@@ -375,8 +377,8 @@ in view, and not be hidden behind another object. The acknowledge control (6.11)
 keyboard and by pointer.
 11.10 The room view shall give every control an accessible name and a visible focus mark. The Begin, End
 visit, swap speakers, view switch and sign controls shall sit in a fixed 2D control bar over the scene, not
-inside the 3D space. Tab order shall follow the reading order: control bar, transcript, chart, record,
-warning, note.
+inside the 3D space. The view buttons (11.19) shall sit in the same control bar. Tab order shall follow the
+reading order: control bar, transcript, chart, record, patient profile card, warning, note.
 11.11 The room view shall keep the content order in the document the same as the reading order in 11.10.
 The speech bubbles shall repeat text that the transcript already holds and shall therefore be hidden from
 assistive technology. A new warning shall be announced once through an alert region (10.5).
@@ -390,11 +392,13 @@ time, including during a visit. Switching shall not change the visit state, the 
 warnings, the audio stream or the extraction queue, and shall not drop a turn. The system shall remember
 the choice on this device.
 11.15 While the operating system asks for reduced motion (`prefers-reduced-motion`), the system shall cut
-between shots instead of moving the camera, shall not sway the camera with the pointer, and shall show new
-chart items, bubbles, the warning and the note sheet without animation (as in 5.10 and 9.4 for the chart).
+between views instead of moving the camera, shall not sway the camera with the pointer, shall not coast
+after a drag, shall show the patient already seated on Begin (11.20), and shall show new chart items,
+bubbles, the warning, the profile card and the note sheet without animation (as in 5.10 and 9.4 for the
+chart).
 11.16 The room view shall keep to a frame budget on a mid-range laptop with integrated graphics: the scene
 shall stop drawing while the page is hidden, shall limit the pixel ratio to 2, and shall draw no more
-geometry than a simple room needs (no shadow maps from more than one light, no post-processing pass). If
+geometry than a simple room needs (curved walls included) (no shadow maps from more than one light, no post-processing pass). If
 the measured frame rate stays below 24 frames per second for 5 seconds, then the system shall offer the flat
 view.
 11.17 The room view shall not change what the system records or warns about. Chart, checks and note code
@@ -403,3 +407,41 @@ section.
 11.18 The room view shall show the persistent lines "Synthetic demo data. Not for clinical use." (10.7),
 the connection state (10.8) and the "Demo" label (8.6) in the control bar, so they stay readable in every
 shot.
+11.19 The doctor shall be able to look around the room. Dragging with the pointer shall orbit the camera,
+and the mouse wheel or a pinch shall zoom it. The camera shall stay inside the room: its position and
+distance shall be clamped so it never passes through a wall, the floor, the ceiling, the door or the desk,
+and always keeps the wall screen's side of the room in front of it. The control bar shall offer four view
+buttons: Live (the default shot of 11.4), Doctor's view (from the doctor's seat), From the door, and Exam
+corner. One click on Live from any camera position shall return to the Live view. Every view button shall
+be reachable by keyboard and have an accessible name; looking around shall not be the only way to reach
+any content. Looking around shall not change the visit state, the transcript, the chart, the warnings or
+the audio stream. This replaces the earlier rule of fixed shots with no free orbit. The note shot (11.7)
+and the focus rule (design 12.5) still move the camera by themselves; the doctor's own view choice does not
+stop a visit from starting or ending.
+11.20 The right side wall shall have a door near the front of the room. When the doctor activates Begin, the
+system shall start the visit at once (1.2) and shall show the patient opening the door, walking in and
+sitting down, taking 2 to 3 seconds. The visit, the audio stream and the transcript shall not wait for the
+walk. While the visit is `idle` the patient shall not be seated in the room. When the visit returns to `idle`
+(1.7) the patient shall be removed from the room without animation. With reduced motion (11.15) the patient
+shall appear already seated and the door shall not animate. The door, the walk and the seat shall use only
+stylised geometry built in code (11.1).
+11.21 The room shall have one screen built flush into the back wall, set into the wall surface with a thin
+frame and no gap, and not floating in front of it. The transcript, the chart and the open record shall be
+shown on this screen as real HTML (11.3). The transcript, the chart and the record shall not be drawn as
+separate floating cards. The note sheet (11.7), the speech bubbles (11.2c) and the warning (11.9) remain
+separate objects.
+11.22 When a record opens (3.3), the system shall show a patient profile card on the wall screen. The card
+shall show a portrait, the patient's name, age, current medications and allergies, all from the record
+(3.1). The portrait shall be rendered in code from the 3D patient figure of the room (a still image drawn
+from that figure by the scene, with no photograph, image file or download), and shall be given alternative
+text that names the patient. The card shall show medications and allergies read-only (3.9) and shall carry
+the same wording as the record panel. The card shall follow the open record: it shall update when the doctor
+changes the patient (3.5) and be removed when the record is detached or the visit returns to `idle`. In the
+flat view (11.12), which runs no three.js code, the card shall show the same text fields with a plain
+drawn silhouette in place of the portrait. If the portrait cannot be rendered, the card shall still show
+all text fields.
+11.23 The room's style shall be inspired by a calm Nordic body-scan clinic: walls that curve into the floor,
+ceiling and each other with rounded corners, light wood surfaces (floor, desk, door, wall trim), pale matte
+walls, and soft indirect light with no hard shadows, using one warm teal accent and red only for the
+warning. The room shall not show any brand name, logo or product name, and the scene code, the interface
+text and the spec files shall not name a clinic brand or product as the style source (10.9, 11.1).

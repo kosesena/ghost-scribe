@@ -104,3 +104,10 @@ in `docs/design/review/README.md`.
 was caught mid-rise at 40% scale. It started the rise at 75%, pushed the warning behind the sheet, fixed
 the transcript to scroll whole lines, and built the lobby from Sena's reference photos in code. 173
 tests. Our v3 screenshots show one regression it could not see: the lobby card is blank again.
+
+**24 Nov: second room spec (`prompt-14`).** Sena's new decisions: patient walks in through a door,
+look-around with view buttons, a screen built into the wall, a profile card with a portrait drawn from
+the 3D patient, and a calm Nordic clinic style. The agent wrote 11.19 to 11.23, design 12.10 to 12.14 and
+tasks 9.25 to 9.35, rewrote the old "no free orbit" and "second screen" lines it now contradicted, and
+listed three assumptions to confirm instead of guessing silently. Split from here: behaviour with tests
+goes to Kiro, cosmetic props (curved shell, light, the door itself) to Claude Code.

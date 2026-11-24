@@ -234,7 +234,7 @@ and camera easing: design section 12.9 (`docs/design/reference/go2-*.html`).
   render loop, pause when hidden, pixel ratio cap, `dispose()`. Mount in `RoomView`; canvas `aria-hidden`.
   _Requirements: 11.1, 11.3, 11.16_
 - [x] 9.15 `props.ts`: exam room shell, desk, chairs, doctor and patient (stylised, in code), wall screen
-  frame, second screen. Clinical palette, no textures, no models.
+  frame, second screen. Clinical palette, no texture files, no models (9.25 allows a texture drawn in code).
   _Requirements: 11.1, 11.2, 10.9_
 - [x] 9.16 `panels3d.ts`: portal each panel into a container, wrap in `CSS3DObject`; transcript and chart on
   the wall screen, record on the second screen. Keep DOM order as the reading order. Check the live shot
@@ -266,6 +266,65 @@ and camera easing: design section 12.9 (`docs/design/reference/go2-*.html`).
 - [ ] 9.24 Manual 3D check in a real browser (live shot readable, shots, fallback forced off, context loss,
   keyboard and screen-reader pass in both views); record the result in `docs/`.
   _Requirements: 11.4, 11.10, 11.11, 11.13, 11.16_
+
+Revision (Sena's decisions): tasks 9.25 to 9.35 change the room built in 9.15 to 9.20. They replace the
+second screen with a wall-flush screen, replace "fixed shots, no free orbit" with a clamped look-around
+(design 12.12), add the door and entrance, the profile card and the Nordic style. Where a done task says
+"second screen" or "fixed shots", these tasks take precedence. 9.24 should be run after 9.35.
+
+- [ ] 9.25 Style pass, shell (design 12.10): rebuild the room shell as a coved shape (curved wall corners and
+  wall-to-ceiling edge, rounded profiles merged per material), light wood floor, desk top and trim from a
+  small canvas-drawn wood texture generated in code, matte pale walls. No brand name, logo or product name
+  anywhere in code or strings. Add a test that scans `client/room/` for a short list of banned brand words
+  kept in the test itself.
+  _Requirements: 11.1, 11.23, 10.9, 11.16_
+- [ ] 9.26 Style pass, light: hemisphere fill, one warm directional light with a soft shadow, emissive cove
+  strips along the ceiling curve and behind the screen, `RoomEnvironment` reflections; no extra lights, no
+  hard shadow edge. Check the frame budget is unchanged (still one shadow-casting light).
+  _Requirements: 11.23, 11.16_
+- [ ] 9.27 Wall screen: remove the second screen. Recess one screen frame into the back wall with the glass
+  flush with the wall surface; move transcript, chart and record onto it as one CSS3D panel layout; remove
+  floating-card placement for them. Keep DOM order. Re-check 14 px text at 1280x720 in the Live view.
+  _Requirements: 11.2, 11.4, 11.21, 11.11_
+- [ ] 9.28 Door: add a door in the right side wall near the front (frame, leaf, hinge, light wood). Unit test
+  for the door pose at each stage of the entrance sequence.
+  _Requirements: 11.1, 11.20_
+- [ ] 9.29 Patient entrance: extend `viewModel.ts` with `patient: absent | entering | seated`; scene sequence
+  of door open, walk, sit, door close (2 to 3 s total); patient hidden while `idle`; snap to the model on End
+  or discard mid-walk; reduced motion places the patient seated with a closed door. Tests: visit starts
+  before the walk ends and no turn is delayed, `idle` shows no patient, reduced motion shows seated,
+  discard mid-walk.
+  _Requirements: 11.6, 11.15, 11.20_
+- [ ] 9.30 Camera views and controller: add named views `live`, `doctor`, `door`, `corner` to `shots.ts`;
+  orbit by drag and zoom by wheel and pinch, clamped inside the room (box, distance and angle limits, no
+  pan); drag cancels a glide; no inertia in reduced motion. Unit tests: any drag or zoom input stays inside
+  the clamp, each view pose lies inside the room, Live restores the exact default pose.
+  _Requirements: 11.19, 11.15, 11.16_
+- [ ] 9.31 View buttons in the control bar: Live, Doctor's view, From the door, Exam corner; accessible
+  names, visible focus, keyboard activation, one click on Live returns from any pose. Panels stop
+  pointer-down propagation so text selection and controls still work with drag-to-orbit. Component tests by
+  role and name; test that looking around changes no visit state, transcript, chart or warning.
+  _Requirements: 11.19, 11.10, 11.14, 11.17_
+- [ ] 9.32 `PatientProfileCard` component (name, age, medications, allergies, portrait) in the shared panels,
+  read-only; shown when a record opens, updated on patient change, removed on detach or `idle`. In the flat
+  view it shows the same text with a CSS silhouette and no three import. Tab order: record, card, warning.
+  Component tests including the "record changes" and "no portrait" cases.
+  _Requirements: 11.22, 11.12, 11.10, 3.3, 3.5, 3.9_
+- [ ] 9.33 `portrait.ts`: render the patient figure (own geometry copy, per-patient code-set look) off-screen
+  to a 256 x 256 PNG data URL with a fixed head-and-shoulders camera; cache by patient id; pass to the card;
+  on failure leave the card text-only. Add a check that no image file or URL is loaded for it (extends the
+  import check of 9.10). Test with a mocked renderer: the card receives a data URL, and a thrown error
+  leaves `portraitUrl` undefined.
+  _Requirements: 11.22, 11.1_
+- [ ] 9.34 Update the focus and reduced-motion passes for the new parts: panel focus moves the camera to
+  Live (a no-op there), the card and view buttons are reachable by keyboard, and the entrance, door, card
+  and drag all respect reduced motion. Update the `ghost-scribe.view` and flat-view tests so the card and
+  all panels still appear in the flat view.
+  _Requirements: 11.10, 11.12, 11.15, 11.19, 11.22_
+- [ ] 9.35 Update design mockup note: record in `docs/design/` that `room-mockup.html` is superseded for
+  the screen, door and views (no second screen, no fixed-only shots), and that the Nordic style is a
+  look reference with no brand or product named.
+  _Requirements: 11.21, 11.23_
 
 ## Phase 10: Demo mode
 
