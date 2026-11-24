@@ -201,6 +201,16 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
           pat.position.set(o.x, o.y, o.z + 0.6); pat.rotation.y = Math.PI; m.group.parent?.add(pat);
           upstairs.push(doc, pat);
         }
+        // Dermatology (office 1) was empty (Sena): a dermatologist checking a patient's forearm.
+        const off1 = m.group.getObjectByName("room_office_1");
+        if (off1) {
+          const o = off1.getWorldPosition(new THREE.Vector3());
+          const doc = person({ top: 0xffffff, trousers: 0x40474d, hair: 0x1f1a17, coat: true, hairStyle: "bun" });
+          doc.position.set(o.x, o.y, o.z - 0.9); m.group.parent?.add(doc);
+          const pat = person({ top: 0xc98a6b, trousers: 0x2e3a4f, hair: 0x6b4a2f, hairStyle: "short" });
+          pat.position.set(o.x, o.y, o.z + 0.6); pat.rotation.y = Math.PI; m.group.parent?.add(pat);
+          upstairs.push(doc, pat);
+        }
         const rec = m.group.getObjectByName("room_reception");
         if (rec) { greeter.position.copy(rec.getWorldPosition(new THREE.Vector3())); greeter.position.x += -0.35; scene.add(greeter); greeterHome.copy(greeter.position); kiroTo.copy(greeterHome); }
         m.group.getObjectByName("vet_door")?.getWorldPosition(vetPoint);
@@ -292,26 +302,35 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const rayFrom = new THREE.Vector3(), rayDir = new THREE.Vector3();
   let userPosed = false;
   let walkInUntil = 0;
-  let walkIn: [Pose, number][] = [];
+  // One smooth flight through every waypoint (Sena: "the camera moves too hard"): a centripetal Catmull-Rom
+  // curve for the eye and one for the look-at point, eased once over the whole path at walking pace, so it
+  // never stops and starts between legs.
+  let path: { eye: THREE.CatmullRomCurve3; look: THREE.CatmullRomCurve3; start: number; dur: number } | null = null;
+  const V = (v: { x: number; y: number; z: number }) => new THREE.Vector3(v.x, v.y, v.z);
   const glide = (legs: [Pose, number][]) => {
     userPosed = false;
-    if (reduced) {
-      move = { from: current, to: legs[legs.length - 1]![0], startSec: nowSec(), durationSec: 0 };
-      walkIn = [];
+    const end = legs[legs.length - 1]![0];
+    if (reduced || !legs.length) {
+      path = null;
+      move = { from: current, to: end, startSec: nowSec(), durationSec: 0 };
       return;
     }
-    const [first, secs] = legs[0]!;
-    move = { from: current, to: first, startSec: nowSec(), durationSec: secs };
-    walkIn = legs.slice(1);
-    walkInUntil = nowSec() + legs.reduce((t, l) => t + l[1], 0) + 0.4;
+    const eye = new THREE.CatmullRomCurve3([V(current.position), ...legs.map((l) => V(l[0].position))], false, "centripetal");
+    const look = new THREE.CatmullRomCurve3([V(current.target), ...legs.map((l) => V(l[0].target))], false, "centripetal");
+    // Brisk, not slow (Sena: "don't slow it down, just soften the turns"): about 6 m/s, at most 4 s a trip.
+    const dur = Math.min(4, Math.max(1.2, eye.getLength() / 6));
+    path = { eye, look, start: nowSec(), dur };
+    move = holdAt(current, nowSec());
+    walkInUntil = nowSec() + dur + 0.3;
   };
+  const easeSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
   const UP = 3.9; // upper floor level
   const stairsUpLegs = (): [Pose, number][] => [
       [{ position: { x: -2.0, y: EYE, z: VILLA_Z(4.3) }, target: { x: -2.9, y: EYE + 1.2, z: VILLA_Z(7) } }, 1.0],
       [{ position: { x: -2.9, y: 2.0 + EYE, z: VILLA_Z(6.0) }, target: { x: -2.9, y: UP + EYE, z: VILLA_Z(9) } }, 1.4],
       [{ position: { x: -2.7, y: UP + EYE, z: VILLA_Z(7.6) }, target: { x: -0.5, y: UP + EYE, z: VILLA_Z(5.5) } }, 1.0],
       // Stop on the landing, facing both office doors and their name plates (Sena: "don't walk straight into a room").
-      [{ position: { x: -0.3, y: UP + EYE, z: VILLA_Z(4.3) }, target: { x: -0.3, y: UP + 1.8, z: VILLA_Z(8) } }, 1.2],
+      [{ position: { x: -1.2, y: UP + EYE, z: VILLA_Z(4.25) }, target: { x: -1.2, y: UP + 1.8, z: VILLA_Z(8) } }, 1.2],
   ];
   const stairsUp = () => {
     glide(stairsUpLegs());
@@ -340,13 +359,14 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     { say: "Exam Room 1. Dr. Nord listens to you; I write the note and flag risky medicine pairs from a rule table.", kiro: [0.9, 0, VILLA_Z(9.6)], legs: () => [...toGround(), [P(1.4, EYE, VILLA_Z(5.2), 0, 1.4, VILLA_Z(12)), 1.6]] },
     { say: "The Rule Room. Every warning comes from one of these twenty drawers, never from a guess.", kiro: [3.0, 0, VILLA_Z(1.9)], legs: () => [...toGround(), [P(1.6, EYE, VILLA_Z(3.6), 7.5, 1.2, VILLA_Z(3.0)), 1.4]] },
     { say: "The emergency room: monitor, defibrillator and oxygen, ready in seconds.", kiro: [-2.0, 0, VILLA_Z(9.4)], legs: () => [...toGround(), [P(-0.8, EYE, VILLA_Z(7.4), -7, 1.2, VILLA_Z(8.6)), 1.4]] },
-    { say: "Upstairs: cardiology and dermatology. Same notes, same rules, every floor.", kiro: [-0.3, UP, VILLA_Z(7.0)], legs: () => (floorY > 1 ? [] : stairsUpLegs()) },
+    { say: "Upstairs: cardiology and dermatology. Same notes, same rules, every floor.", kiro: [-1.2, UP, VILLA_Z(7.2)], legs: () => (floorY > 1 ? [] : stairsUpLegs()) },
     { say: "And next door, Ghost Vet. Pets deserve the same care, so they get the same scribe.", kiro: [9, 0, VILLA_Z(-4)], outside: true, legs: () => [...toGround(), [P(0, EYE, VILLA_Z(1.4), 0, EYE, VILLA_Z(-4)), 1.0], [P(0.3, EYE, VILLA_Z(-13), 0, EYE, VILLA_Z(-20)), 1.8], [P(9, EYE, VILLA_Z(-17.5), 24, EYE, VILLA_Z(-12)), 1.6], [vetView(), 1.6]] },
   ];
   // The vet stop: out through the gate, along the pavement and up to the vet's front garden next door.
   const vetView = (): Pose => P(vetPoint.x - 7, 3.0, vetPoint.z + 13, vetPoint.x, 1.8, vetPoint.z);
   let tourAt = -1;
   const kiroTo = new THREE.Vector3();
+  const kiroVel = new THREE.Vector3();
   const tourCard = document.createElement("div");
   tourCard.className = "room-tour";
   tourCard.setAttribute("role", "dialog");
@@ -408,10 +428,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       [{ position: { x: d.x, y: 1.65, z: d.z - 1.2 }, target: { x: d.x - 1, y: 1.4, z: d.z - 5 } }, 1.0],
       [SHOTS.enter, 1.0],
     ];
-    walkIn = reduced ? [] : legs.slice(1);
-    const [first, secs] = reduced ? [SHOTS.enter, 0] : legs[0]!;
-    move = { from: current, to: first, startSec: nowSec(), durationSec: secs };
-    walkInUntil = nowSec() + (reduced ? 0 : 3.2 + 0.4); // a wheel or drag mid-walk would stop it in the doorway
+    glide(legs); // a wheel or drag mid-walk would stop it in the doorway: glide locks input until it ends
     opts.onEnter?.();
   };
   const shown = (o: THREE.Object3D | null): boolean => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
@@ -474,6 +491,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     const hit = ray.intersectObjects(blockers, false).find((h) => shown(h.object));
     if (hit) camera.position.copy(rayFrom).addScaledVector(rayDir, Math.max(0.15, hit.distance - 0.3));
   };
+  const smoothLook = new THREE.Vector3();
+  let lookInit = false;
   const applyPose = (p: Pose) => {
     current = p;
     camera.position.copy(toVec(p.position));
@@ -481,7 +500,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     camera.position.y -= sway.y * 0.02;
     const t = toVec(p.target);
     collide(t);
-    camera.lookAt(t);
+    // Soft turns: the gaze eases toward the look-at point instead of snapping (off with reduced motion).
+    if (reduced || !lookInit) { smoothLook.copy(t); lookInit = true; } else smoothLook.lerp(t, 0.16);
+    camera.lookAt(smoothLook);
   };
   applyPose(current);
 
@@ -569,13 +590,16 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       lean[who] = reduced ? 0 : lean[who] + (leanTarget[who] - lean[who]) * 0.1;
       anchors[who].rotation.x = lean[who];
     }
-    if (walkIn.length && moveDone(move, now)) {
-      const [to, secs] = walkIn.shift()!;
-      move = { from: move.to, to, startSec: now, durationSec: secs };
+    if (path) {
+      const k = Math.min(1, (now - path.start) / path.dur), e = easeSine(k);
+      const a = path.eye.getPointAt(e), b = path.look.getPointAt(e);
+      const p: Pose = { position: { x: a.x, y: a.y, z: a.z }, target: { x: b.x, y: b.y, z: b.z } };
+      move = holdAt(p, now);
+      if (k >= 1) path = null;
     }
     applyPose(poseAt(move, now));
     // Belt and braces: once inside, the camera never leaves the building, whatever the input.
-    if (indoors() && !walkIn.length && moveDone(move, now) && villaBox && !villaBox.containsPoint(camera.position)) {
+    if (indoors() && !path && moveDone(move, now) && villaBox && !villaBox.containsPoint(camera.position)) {
       villaBox.clampPoint(camera.position, camera.position);
       current = { position: { x: camera.position.x, y: camera.position.y, z: camera.position.z }, target: current.target };
     }
@@ -600,7 +624,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       doorButton.style.display = on ? "" : "none";
       if (on) doorButton.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
     } else doorButton.style.display = "none";
-    const showStair = tourAt < 0 && indoors() && !!villaBox && !walkIn.length && moveDone(move, now);
+    const showStair = tourAt < 0 && indoors() && !!villaBox && !path && moveDone(move, now);
     if (showStair) {
       stairButton.textContent = floorY > 1 ? "Downstairs" : "Upstairs";
       projected.copy(stairPoint).setY(floorY > 1 ? UP + 1.2 : 2.2).project(camera);
@@ -619,15 +643,23 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     for (const u of upstairs) u.visible = ceiling;
     if (examFront) examFront.visible = shotName === "lobby" && !overviewOn;
     if (greeterHome.lengthSq() > 0) greeter.position.lerp(kiroTo, reduced ? 1 : 0.05);
-    const showTour = tourAt < 0 && indoors() && floorY < 1 && !walkIn.length && moveDone(move, now) && greeterHome.lengthSq() > 0;
+    const showTour = tourAt < 0 && indoors() && floorY < 1 && !path && moveDone(move, now) && greeterHome.lengthSq() > 0;
     if (showTour) {
-      projected.copy(greeter.position).setY(greeter.position.y + 2.0).project(camera);
+      projected.copy(greeter.position).setY(greeter.position.y + 2.6).project(camera);
       const r = host.getBoundingClientRect();
       const on = projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.95;
       tourButton.style.display = on ? "" : "none";
       if (on) tourButton.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
     } else tourButton.style.display = "none";
-    greeter.children[0]!.position.y = reduced ? 0 : Math.sin(now * 1.6) * 0.06; // a slow float
+    // Kiro floats like the WRAITH ghosts: lifted off the floor, a slow bob and sway, leaning into travel.
+    const body = greeter.children[0]!;
+    if (reduced) body.position.set(0, 0.35, 0);
+    else {
+      body.position.set(Math.sin(now * 0.7) * 0.1, 0.35 + Math.sin(now * 1.3) * 0.16, 0);
+      kiroVel.subVectors(kiroTo, greeter.position);
+      body.rotation.z = Math.sin(now * 0.9) * 0.06;
+      body.rotation.x = Math.min(0.25, kiroVel.length() * 0.08);
+    }
     greeter.rotation.y = Math.atan2(camera.position.x - greeter.position.x, camera.position.z - greeter.position.z);
     if (shotName === "lobby") {
       crowd.tick(Math.min(0.25, Math.max(0, now - lastCrowd)), true);
@@ -674,7 +706,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       outsideView = shot === "lobby";
       overviewOn = false;
       userPosed = false;
-      walkIn = [];
+      path = null;
       dropTour();
       move = startMove(current, shot === "lobby" ? "outside" : shot, nowSec(), reducedMotion);
       panels.setShot(shot, reducedMotion);
@@ -684,7 +716,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       outsideView = view === "outside";
       overviewOn = view === "overview";
       userPosed = false;
-      walkIn = [];
+      path = null;
       floorY = 0;
       dropTour();
       if (view === "enter") {
