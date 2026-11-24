@@ -434,6 +434,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       move = { from: move.to, to, startSec: now, durationSec: secs };
     }
     applyPose(poseAt(move, now));
+    // Belt and braces: once inside, the camera never leaves the building, whatever the input.
+    if (indoors() && !walkIn.length && moveDone(move, now) && villaBox && !villaBox.containsPoint(camera.position)) {
+      villaBox.clampPoint(camera.position, camera.position);
+      current = { position: { x: camera.position.x, y: camera.position.y, z: camera.position.z }, target: current.target };
+    }
     // Indoors the lens widens to a human eye's field (Sena: "the lobby is too small to turn round in"): the
     // 30 degree lens frames the exam room panels, but inside the reception it felt like a corridor.
     const fovTarget = indoors() ? INDOOR_FOV : CAMERA_FOV;
