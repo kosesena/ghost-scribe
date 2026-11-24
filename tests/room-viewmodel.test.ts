@@ -11,7 +11,8 @@ const vm = (state: "idle" | "listening" | "ended" | "signed", withPartial = fals
 
 describe("roomViewModel", () => {
   it("idle is the lobby, with nothing raised or shown", () => {
-    expect(vm("idle")).toEqual({ shot: "lobby", patient: "absent", bubbles: {}, warningVisible: false, noteRaised: false });
+    // firedRules (Claude Code, Sena 24 Nov): the Rule Room lights the drawer of each warning's rule.
+    expect(vm("idle")).toEqual({ shot: "lobby", patient: "absent", bubbles: {}, warningVisible: false, firedRules: expect.any(Array), noteRaised: false });
   });
 
   it("listening is the live shot with the warning, bubbles and last speaker", () => {
@@ -22,6 +23,7 @@ describe("roomViewModel", () => {
     expect(m.bubbles.doctor).toEqual({ text: expect.stringContaining("134 over 82"), partial: false });
     expect(m.bubbles.patient).toEqual({ text: expect.stringContaining("every morning"), partial: false });
     expect(m.activeSpeaker).toBe("doctor");
+    expect(m.firedRules.length).toBeGreaterThan(0); // the drawer of every warning's rule lights in the Rule Room
   });
 
   it("a partial turn wins over the last final turn of the same speaker only", () => {

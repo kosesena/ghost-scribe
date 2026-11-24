@@ -33,6 +33,8 @@ export interface RoomViewModel {
   profileCard?: ProfileCard;
   bubbles: { doctor?: BubbleText; patient?: BubbleText };
   warningVisible: boolean;
+  /** Rule ids of the warnings on screen (R01..R20 or ALLERGY:*): the Rule Room lights those drawers. */
+  firedRules: readonly string[];
   noteRaised: boolean;
   activeSpeaker?: Speaker;
 }
@@ -117,6 +119,7 @@ export function roomViewModel(input: RoomInput): RoomViewModel {
     // The warning floats over the desk in the live shot. After the visit ends it stays only while a
     // warning is unacknowledged, so Acknowledge stays reachable by Tab (11.9); on the note shot the
     // raised sheet stands in front of it.
+    firedRules: input.warnings.map((w) => w.ruleId),
     warningVisible: state === "listening" ? input.warnings.length > 0 : state !== "idle" && input.warnings.some((w) => !w.acknowledgedAt),
     noteRaised: state === "ended" || state === "signed",
   };

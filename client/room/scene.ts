@@ -214,6 +214,17 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         const rec = m.group.getObjectByName("room_reception");
         if (rec) { greeter.position.copy(rec.getWorldPosition(new THREE.Vector3())); greeter.position.x += -0.35; scene.add(greeter); greeterHome.copy(greeter.position); kiroTo.copy(greeterHome); }
         m.group.getObjectByName("vet_door")?.getWorldPosition(vetPoint);
+        for (let i = 1; i <= 20; i++) {
+          const a = m.group.getObjectByName(`rule_${String(i).padStart(2, "0")}`);
+          if (!a) continue;
+          const plate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.46, 0.66), glowMat);
+          a.getWorldPosition(plate.position);
+          plate.position.x -= 0.03; // just proud of the drawer front, facing the room
+          plate.visible = false;
+          scene.add(plate);
+          drawerGlow.set(`R${String(i).padStart(2, "0")}`, plate);
+        }
+        syncDrawers();
         scene.remove(codedLobby);
         crowd.retarget(m.anchors);
         crowdDriver.sync();
@@ -349,7 +360,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
 
   // Tour with Kiro (Sena, 24 Nov: "what if Kiro showed us round"): Kiro floats ahead to each stop and says
   // one line; the camera follows. Nothing advances by itself: every stop waits for Next (or End tour).
-  type Stop = { say: string; kiro: [number, number, number]; legs: () => [Pose, number][]; outside?: boolean };
+  type Stop = { say: string; kiro: [number, number, number]; legs: () => [Pose, number][]; outside?: boolean; demoRule?: string };
   const P = (px: number, py: number, pz: number, tx: number, ty: number, tz: number): Pose => ({ position: { x: px, y: py, z: pz }, target: { x: tx, y: ty, z: tz } });
   const toGround = (): [Pose, number][] => (floorY > 1 ? stairsDownLegs() : []);
   const vetPoint = new THREE.Vector3(18, 0, VILLA_Z(-2));
@@ -357,14 +368,25 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const TOUR: Stop[] = [
     { say: "Welcome. I'm Kiro. I check you in from your ID, so nobody queues at a desk.", kiro: [-2.4, 0, VILLA_Z(2.6)], legs: () => [...toGround(), [SHOTS.enter, 1.2]] },
     { say: "Exam Room 1. Dr. Nord listens to you; I write the note and flag risky medicine pairs from a rule table.", kiro: [0.9, 0, VILLA_Z(9.6)], legs: () => [...toGround(), [P(1.4, EYE, VILLA_Z(5.2), 0, 1.4, VILLA_Z(12)), 1.6]] },
-    { say: "The Rule Room. Every warning comes from one of these twenty drawers, never from a guess.", kiro: [3.0, 0, VILLA_Z(1.9)], legs: () => [...toGround(), [P(1.6, EYE, VILLA_Z(3.6), 7.5, 1.2, VILLA_Z(3.0)), 1.4]] },
-    { say: "The emergency room: monitor, defibrillator and oxygen, ready in seconds.", kiro: [-2.0, 0, VILLA_Z(9.4)], legs: () => [...toGround(), [P(-0.8, EYE, VILLA_Z(7.4), -7, 1.2, VILLA_Z(8.6)), 1.4]] },
+    { say: "The Rule Room. Each drawer is one rule of our medicine table, R01 to R20. When a warning shows up in the exam room, the drawer of the rule that fired lights up here. No guessing, no black box: you can always point at the rule.", kiro: [5.0, 0, VILLA_Z(4.7)], demoRule: "R05",
+      legs: () => [...toGround(), [P(1.4, EYE, VILLA_Z(3.5), 6, EYE, VILLA_Z(3.4)), 1], [P(4.2, EYE, VILLA_Z(3.4), 9.4, 1.3, VILLA_Z(2.6)), 1], [P(4.4, EYE, VILLA_Z(2.6), 9.4, 1.3, VILLA_Z(2.55)), 1]] },
+    { say: "The emergency room: stretcher, heart monitor, defibrillator and oxygen, ready in seconds.", kiro: [-4.7, 0, VILLA_Z(10.2)],
+      legs: () => [...toGround(), [P(-1.4, EYE, VILLA_Z(7.5), -6, EYE, VILLA_Z(7.5)), 1], [P(-4.3, EYE, VILLA_Z(7.5), -7, 1.1, VILLA_Z(12.5)), 1], [P(-4.4, EYE, VILLA_Z(7.2), -7, 1.0, VILLA_Z(13.2)), 1]] },
     { say: "Upstairs: cardiology and dermatology. Same notes, same rules, every floor.", kiro: [-1.2, UP, VILLA_Z(7.2)], legs: () => (floorY > 1 ? [] : stairsUpLegs()) },
     { say: "And next door, Ghost Vet. Pets deserve the same care, so they get the same scribe.", kiro: [9, 0, VILLA_Z(-4)], outside: true, legs: () => [...toGround(), [P(0, EYE, VILLA_Z(1.4), 0, EYE, VILLA_Z(-4)), 1.0], [P(0.3, EYE, VILLA_Z(-13), 0, EYE, VILLA_Z(-20)), 1.8], [P(9, EYE, VILLA_Z(-17.5), 24, EYE, VILLA_Z(-12)), 1.6], [vetView(), 1.6]] },
   ];
   // The vet stop: out through the gate, along the pavement and up to the vet's front garden next door.
   const vetView = (): Pose => P(vetPoint.x - 7, 3.0, vetPoint.z + 13, vetPoint.x, 1.8, vetPoint.z);
   let tourAt = -1;
+  // Rule drawers (Sena: "connect it, make the drawer light up"): each drawer front in the Rule Room carries
+  // a warm glow plate, lit while a warning with that rule id (R01..R20, shared/rules.ts) is on screen.
+  const drawerGlow = new Map<string, THREE.Mesh>();
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.7, depthWrite: false });
+  let warnedRules = new Set<string>();
+  let tourRule: string | null = null;
+  const syncDrawers = () => {
+    for (const [id, m] of drawerGlow) m.visible = warnedRules.has(id) || tourRule === id;
+  };
   const kiroTo = new THREE.Vector3();
   const kiroVel = new THREE.Vector3();
   const tourCard = document.createElement("div");
@@ -390,6 +412,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     floorY = st.kiro[1] > 1 ? UP : 0;
     outsideView = !!st.outside;
     kiroTo.set(st.kiro[0], st.kiro[1], st.kiro[2]);
+    tourRule = st.demoRule ?? null; // the tour lights one drawer as an example
+    syncDrawers();
     if (st.outside) { const v = vetView().position; kiroTo.set(v.x, 0, v.z).lerp(vetPoint, 0.55).setY(0); }
     tourCard.querySelector(".room-tour-step")!.textContent = `Kiro's tour · ${i + 1} of ${TOUR.length}`;
     tourCard.querySelector(".room-tour-say")!.textContent = st.say;
@@ -398,6 +422,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     opts.onTour?.(true);
   };
   const dropTour = () => {
+    tourRule = null;
+    syncDrawers();
     if (tourAt < 0) return;
     tourAt = -1;
     tourCard.style.display = "none";
@@ -405,6 +431,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     opts.onTour?.(false);
   };
   const endTour = () => {
+    tourRule = null;
+    syncDrawers();
     tourAt = -1;
     tourCard.style.display = "none";
     kiroTo.copy(greeterHome);
@@ -643,6 +671,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     for (const u of upstairs) u.visible = ceiling;
     if (examFront) examFront.visible = shotName === "lobby" && !overviewOn;
     if (greeterHome.lengthSq() > 0) greeter.position.lerp(kiroTo, reduced ? 1 : 0.05);
+    glowMat.opacity = reduced ? 0.75 : 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(now * 3.2));
     const showTour = tourAt < 0 && indoors() && floorY < 1 && !path && moveDone(move, now) && greeterHome.lengthSq() > 0;
     if (showTour) {
       projected.copy(greeter.position).setY(greeter.position.y + 2.6).project(camera);
@@ -740,6 +769,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       entrance.sync(model.patient, nowSec(), reducedMotion);
       applyEntrance(anchors, entrance.sample(nowSec()));
       panels.setModel(model, reducedMotion);
+      warnedRules = new Set(model.firedRules.filter((id) => /^R\d\d$/.test(id)));
+      syncDrawers();
       leanTarget = { doctor: model.activeSpeaker === "doctor" ? 0.07 : 0, patient: model.activeSpeaker === "patient" ? 0.07 : 0 };
     },
     slots: panels.slots,
