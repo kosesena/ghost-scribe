@@ -14,7 +14,7 @@ import { createPanels3D } from "./panels3d";
 import type { PanelSlots } from "./slots";
 import type { RoomViewModel, ShotName } from "./viewModel";
 import { BACK_WALL_Z, CSS_SCALE, fovFor } from "./layout";
-import { CAMERA_FOV, SHOTS, holdAt, poseAt, startMove, type CameraMove, type CameraView, type Pose, type Approach } from "./shots";
+import { CAMERA_FOV, VILLA_Z, SHOTS, holdAt, poseAt, startMove, type CameraMove, type CameraView, type Pose, type Approach } from "./shots";
 
 export interface SceneOptions {
   shot: ShotName;
@@ -164,7 +164,10 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   cssScene.traverse((o) => { if ((o as unknown as { element?: HTMLElement }).element?.classList.contains("room-wall")) wallPanel = o; });
   const cutaway = () => {
     const c = camera.position;
-    const hidden = { back: c.z < BACK_WALL_Z, left: c.x < -WALL_X, right: c.x > WALL_X };
+    // Inside the villa the exam room's walls are also the building's walls: cut them away only while the
+    // camera is inside the villa's ground floor (x -10..10, back wall to front door, below the roof).
+    const inVilla = !villaGroup || (Math.abs(c.x) < 10 && c.z > BACK_WALL_Z && c.z < VILLA_Z(0) && c.y < 3.6);
+    const hidden = { back: inVilla && c.z < BACK_WALL_Z, left: inVilla && c.x < -WALL_X, right: inVilla && c.x > WALL_X };
     for (const { mesh, side } of sides) mesh.visible = !hidden[side];
     if (wallPanel) (wallPanel as THREE.Object3D).visible = !hidden.back;
   };
