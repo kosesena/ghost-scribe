@@ -137,6 +137,15 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   let enterClinic = () => {};
   doorButton.addEventListener("click", () => enterClinic());
   doorButton.addEventListener("pointerdown", (e) => e.stopPropagation());
+  // Stairs (Sena: "let us climb the stairs"): one button glides up the flight to the upper landing, and
+  // back down from there. The flight runs along the left wall behind the reception desk (villa.blend).
+  const stairButton = document.createElement("button");
+  stairButton.type = "button";
+  stairButton.className = "room-door-button";
+  stairButton.style.display = "none";
+  host.appendChild(stairButton);
+  stairButton.addEventListener("pointerdown", (e) => e.stopPropagation());
+  const stairPoint = new THREE.Vector3(-2.9, 2.2, VILLA_Z(5.6));
   // No receptionist (Sena, 24 Nov): Kiro, a friendly ghost, greets patients behind the reception desk.
   const greeter = buildGreeter();
   const upstairs: THREE.Object3D[] = [];
@@ -151,8 +160,12 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         examFront = m.group.getObjectByName("cutaway_examfront");
         villaRoofs = ["cutaway_roof", "cutaway_upper", "cutaway_upper_roof"].map((n) => m.group.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o);
         m.group.updateMatrixWorld(true);
+        // Glass does not write depth, so panes seen through other panes do not flicker (Sena: "the upstairs glass shimmers").
+        m.group.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.Material | undefined; if (mm && !Array.isArray(mm) && mm.name === "Glass") mm.depthWrite = false; });
         const roof = m.group.getObjectByName("cutaway_roof");
         if (roof) villaBox = new THREE.Box3().setFromObject(roof).expandByScalar(0.3);
+        const upperRoof = m.group.getObjectByName("cutaway_upper_roof");
+        if (villaBox && upperRoof) villaBox.union(new THREE.Box3().setFromObject(upperRoof));
         if (villaBox) villaBox.min.y = -1;
         m.group.getObjectByName("villa_door")?.getWorldPosition(doorPoint);
         doorPoint.y += 1.3;
@@ -277,7 +290,38 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   let userPosed = false;
   let walkInUntil = 0;
   let walkIn: [Pose, number][] = [];
+  const glide = (legs: [Pose, number][]) => {
+    userPosed = false;
+    if (reduced) {
+      move = { from: current, to: legs[legs.length - 1]![0], startSec: nowSec(), durationSec: 0 };
+      walkIn = [];
+      return;
+    }
+    const [first, secs] = legs[0]!;
+    move = { from: current, to: first, startSec: nowSec(), durationSec: secs };
+    walkIn = legs.slice(1);
+    walkInUntil = nowSec() + legs.reduce((t, l) => t + l[1], 0) + 0.4;
+  };
+  const UP = 3.9; // upper floor level
+  const stairsUp = () => {
+    glide([
+      [{ position: { x: -2.0, y: EYE, z: VILLA_Z(4.3) }, target: { x: -2.9, y: EYE + 1.2, z: VILLA_Z(7) } }, 1.0],
+      [{ position: { x: -2.9, y: 2.0 + EYE, z: VILLA_Z(6.0) }, target: { x: -2.9, y: UP + EYE, z: VILLA_Z(9) } }, 1.4],
+      [{ position: { x: -2.9, y: UP + EYE, z: VILLA_Z(8.5) }, target: { x: -1.5, y: UP + EYE - 0.2, z: VILLA_Z(12.5) } }, 1.2],
+    ]);
+    floorY = UP;
+  };
+  const stairsDown = () => {
+    glide([
+      [{ position: { x: -2.9, y: UP + EYE, z: VILLA_Z(8.3) }, target: { x: -2.9, y: EYE, z: VILLA_Z(4) } }, 1.0],
+      [{ position: { x: -2.9, y: 1.8 + EYE, z: VILLA_Z(5.8) }, target: { x: -2.9, y: EYE - 0.5, z: VILLA_Z(3) } }, 1.4],
+      [{ position: { x: -1.6, y: EYE, z: VILLA_Z(3.9) }, target: { x: 0.5, y: 1.3, z: VILLA_Z(1.0) } }, 1.1],
+    ]);
+    floorY = 0;
+  };
+  stairButton.addEventListener("click", () => (floorY > 1 ? stairsDown() : stairsUp()));
   enterClinic = () => {
+    floorY = 0;
     outsideView = false;
     overviewOn = false;
     userPosed = false;
@@ -305,22 +349,42 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const indoors = () => shotName === "lobby" && !outsideView && !overviewOn;
   const walkFrom = new THREE.Vector3(), walkDir = new THREE.Vector3();
   /** Walk `step` metres, stopping 0.45 m before any visible wall, desk or prop on the way. */
+  // Walking follows the floor (Sena, 24 Nov: "let us go upstairs too"): the walk is cut into short strides;
+  // each stride checks for a wall at step, waist and eye height above the current floor, then a ray down
+  // finds the floor under the new spot. A stair tread (27 cm) is low enough to step onto, so the visitor
+  // climbs the stairs to the upper floor; stepping off an edge drops to the floor below.
+  const EYE = 1.65;
+  let floorY = 0;
+  const down = new THREE.Vector3(0, -1, 0);
+  const floorUnder = (x: number, z: number, from: number): number | undefined => {
+    ray.set(walkFrom.set(x, from, z), down);
+    ray.far = from + 1;
+    return ray.intersectObjects(blockers, false).find((h) => shown(h.object))?.point.y;
+  };
   const walk = (p: Pose, step: number): Pose => {
-    const next = walkPose(p, step);
-    // Stay inside the villa: the open front door is a way in, not a way to wander the garden in this mode.
-    if (villaBox && !villaBox.containsPoint(walkFrom.set(next.position.x, next.position.y, next.position.z))) return p;
     loadBlockers();
-    walkFrom.set(p.position.x, p.position.y, p.position.z);
-    walkDir.set(next.position.x - p.position.x, 0, next.position.z - p.position.z);
-    const len = walkDir.length();
-    if (len < 1e-4) return p;
-    for (const h of [0.4, 1.0, 1.6]) { // check at knee, waist and eye height
-      ray.set(walkFrom.clone().setY(h), walkDir.clone().normalize());
-      ray.far = len + 0.45;
-      const hit = ray.intersectObjects(blockers, false).find((x) => shown(x.object));
-      if (hit) return walkPose(p, Math.sign(step) * Math.max(0, hit.distance - 0.45));
+    walkDir.set(p.target.x - p.position.x, 0, p.target.z - p.position.z);
+    if (walkDir.lengthSq() < 1e-8) return p;
+    walkDir.normalize().multiplyScalar(Math.sign(step));
+    const strides = Math.ceil(Math.abs(step) / 0.15);
+    let x = p.position.x, z = p.position.z, floor = floorY;
+    for (let i = 0; i < strides; i++) {
+      const blocked = [0.5, 1.0, 1.6].some((h) => {
+        ray.set(walkFrom.set(x, floor + h, z), walkDir);
+        ray.far = 0.15 + 0.3;
+        return !!ray.intersectObjects(blockers, false).find((hit) => shown(hit.object));
+      });
+      if (blocked) break;
+      const nx = x + walkDir.x * 0.15, nz = z + walkDir.z * 0.15;
+      const f = floorUnder(nx, nz, floor + 0.6);
+      if (f === undefined) break;
+      // Stay inside the villa: the open front door is a way in, not a way to wander the garden in this mode.
+      if (villaBox && !villaBox.containsPoint(walkFrom.set(nx, f + EYE, nz))) break;
+      x = nx; z = nz; floor = f;
     }
-    return next;
+    const dy = floor + EYE - p.position.y;
+    floorY = floor;
+    return { position: { x, y: floor + EYE, z }, target: { x: p.target.x + (x - p.position.x), y: p.target.y + dy, z: p.target.z + (z - p.position.z) } };
   };
   const collide = (target: THREE.Vector3) => {
     if (!userPosed || outsideView || overviewOn || !villaGroup || indoors()) return;
@@ -460,6 +524,15 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       doorButton.style.display = on ? "" : "none";
       if (on) doorButton.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
     } else doorButton.style.display = "none";
+    const showStair = indoors() && !!villaBox && !walkIn.length && moveDone(move, now);
+    if (showStair) {
+      stairButton.textContent = floorY > 1 ? "Downstairs" : "Upstairs";
+      projected.copy(stairPoint).setY(floorY > 1 ? UP + 1.2 : 2.2).project(camera);
+      const r = host.getBoundingClientRect();
+      const on = projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.95;
+      stairButton.style.display = on ? "" : "none";
+      if (on) stairButton.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
+    } else stairButton.style.display = "none";
     applyEntrance(anchors, entrance.sample(now));
     panels.tick(now, camera);
     cutaway();
@@ -526,6 +599,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       overviewOn = view === "overview";
       userPosed = false;
       walkIn = [];
+      floorY = 0;
       if (view === "enter") {
         enterClinic(); // the control-bar button walks in through the door too
         return;
@@ -569,6 +643,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       if (villaGroup) disposeVilla(villaGroup);
       statusLine.remove();
       doorButton.remove();
+      stairButton.remove();
       disposeProps(scene);
       catcher.geometry.dispose();
       (catcher.material as THREE.Material).dispose();
