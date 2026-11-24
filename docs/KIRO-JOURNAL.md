@@ -71,3 +71,10 @@ blurs through them) and an exam corner in frame (couch, curtain, wall BP monitor
 Third pass: realism. Image-based light (a real hospital HDRI), ambient occlusion, procedural oak floor and
 plaster walls, and seven CC0 Poly Haven models (armchairs, plants, cabinet, clock, clipboard, lamp).
 Open it with `npm run mockup` (the models load over HTTP, not from file://).
+
+**24 Nov: design detour (not Kiro work).** On Sena's feedback the room became a real clinic (vinyl floor,
+two-tone wall, hand-wash station, sharps bin, medicine cabinet, eye chart, monitor) and a reception lobby
+was added from her reference photos and her own SAPi project (marble desk, walnut slats, pendants,
+planters). Known bug: the SAPi Draco models load (logged) but do not show yet. All of this was written by
+Claude Code, not by Kiro, so it does not count as Kiro usage; phase 9 should have Kiro rebuild it from
+the mockup.

@@ -21,6 +21,7 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #E9EBE6; color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
   #css, #gl { position: fixed; inset: 0; }
   #gl { z-index: 1; } #css { z-index: 2; }
+  #fade { position: fixed; inset: 0; background: #F7F7F5; opacity: 0; pointer-events: none; transition: opacity .26s ease; z-index: 4; } #fade.on { opacity: 1; }
   button { font: inherit; cursor: pointer; }
 
   /* HUD */
@@ -106,6 +107,7 @@
 </head>
 <body>
 <div id="css"></div>
+<div id="fade"></div>
 <canvas id="gl"></canvas>
 
 <header class="hud">
@@ -206,6 +208,7 @@ import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 
 const W = () => innerWidth, H = () => innerHeight;
 const gl = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: true, alpha: true });
@@ -263,23 +266,28 @@ function plaster(g, n, tone) {
   g.fillStyle = tone; g.fillRect(0, 0, n, n);
   for (let i = 0; i < 9000; i++) { const v = rnd() < 0.5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},${rnd() * 0.035})`; g.fillRect(rnd() * n, rnd() * n, 1 + rnd() * 2, 1 + rnd() * 2); }
 }
-const floorTex = canvasTex(1024, (g, n) => oak(g, n), 3);
+function vinyl(g, n) {
+  g.fillStyle = "#DADDD9"; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 26000; i++) { const t = rnd(); g.fillStyle = t < 0.5 ? `rgba(120,128,124,${0.25 + rnd() * 0.3})` : t < 0.8 ? `rgba(255,255,255,${0.4 + rnd() * 0.4})` : `rgba(150,170,165,${0.3 + rnd() * 0.3})`; g.fillRect(rnd() * n, rnd() * n, 1 + rnd() * 2.2, 1 + rnd() * 2.2); }
+  g.strokeStyle = "rgba(110,118,114,.35)"; g.lineWidth = 1.2; g.strokeRect(0, 0, n, n);
+}
+const floorTex = canvasTex(1024, vinyl, 5);
 const deskTex = canvasTex(1024, (g, n) => oak(g, n, 6, [214, 184, 146]), 1);
-const wallTex = canvasTex(512, (g, n) => plaster(g, n, "#F1F2EE"), 4);
-const sideWallTex = canvasTex(512, (g, n) => plaster(g, n, "#E6EAE4"), 4);
-const sun = new THREE.DirectionalLight(0xFFF1DC, 2.8);
+const wallTex = canvasTex(512, (g, n) => plaster(g, n, "#F6F7F5"), 4);
+const sideWallTex = canvasTex(512, (g, n) => plaster(g, n, "#EEF1EF"), 4);
+const sun = new THREE.DirectionalLight(0xF4F8FF, 2.6);
 sun.position.set(-6, 7, 4); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 6; sun.shadow.bias = -0.0005;
 Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 });
-scene.add(sun);
-const lamp = new THREE.PointLight(0xFFE7C2, 6, 9, 1.6); lamp.position.set(0, 3.0, 0.2); scene.add(lamp);
+scene.add(sun); scene.add(sun.target);
+const lamp = new THREE.PointLight(0xF2F6FF, 7, 9, 1.6); lamp.position.set(0, 3.0, 0.2); scene.add(lamp);
 
 const mat = (color, rough = 0.85, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, envMapIntensity: 0.35, ...extra });
 const box = (w, h, d, m, r = 0.02) => { const g = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), m); g.castShadow = g.receiveShadow = true; return g; };
 const at = (o, x, y, z) => { o.position.set(x, y, z); scene.add(o); return o; };
 
 // room: floor, back wall, left wall with a window, right wall
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), mat(0xffffff, 0.55, { map: floorTex }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), mat(0xffffff, 0.32, { map: floorTex }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const wallM = mat(0xffffff, 0.95, { map: wallTex, bumpMap: wallTex, bumpScale: 0.6 });
 at(new THREE.Mesh(new THREE.PlaneGeometry(12, 5), wallM), 0, 2.5, -3.2).receiveShadow = true;
@@ -294,11 +302,50 @@ at(box(0.6, 0.06, 12, mat(0xE2E4DF)), 0, 0.03, -3.18).rotation.y = Math.PI / 2; 
 
 // desk
 const wood = mat(0xC8A57E, 0.6), white = mat(0xFAFAF8, 0.5), steel = mat(0xB9BEBF, 0.35, { metalness: 0.6 });
-at(box(2.0, 0.05, 0.95, mat(0xffffff, 0.45, { map: deskTex }), 0.015), 0, 0.765, -0.4);
+at(box(2.0, 0.05, 0.95, mat(0xF5F6F4, 0.35), 0.015), 0, 0.765, -0.4);
 [[-0.92, -0.82], [0.92, -0.82], [-0.92, 0.02], [0.92, 0.02]].forEach(([x, z]) => at(box(0.05, 0.74, 0.05, steel, 0.01), x, 0.37, z));
-// small things on the desk: closed laptop, cup, plant
+// clinic desk things: monitor facing the doctor, keyboard, sanitizer pump
+const dark = mat(0x1E2427, 0.35);
+const mon = new THREE.Group(); mon.position.set(-0.55, 0.79, -0.55); mon.rotation.y = -Math.PI / 2 + 0.25; scene.add(mon);
+const mp = (m, x, y, z) => { m.position.set(x, y, z); mon.add(m); return m; };
+mp(box(0.2, 0.015, 0.16, steel, 0.005), 0, 0.01, 0); mp(box(0.04, 0.26, 0.03, steel, 0.01), 0, 0.14, -0.03);
+mp(box(0.6, 0.36, 0.035, dark, 0.01), 0, 0.37, 0);
+mp(box(0.57, 0.33, 0.005, new THREE.MeshBasicMaterial({ color: 0xDDE9E6 }), 0.002), 0, 0.37, 0.02);
+at(box(0.42, 0.018, 0.14, mat(0xE9ECEA, 0.5), 0.005), -0.25, 0.8, -0.4).rotation.y = -Math.PI / 2 + 0.25;
+const pump = at(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 20), mat(0xDDEFF5, 0.1, { transparent: true, opacity: 0.85 })), 0.75, 0.87, -0.72); pump.castShadow = true;
+at(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.05, 12), mat(0xFFFFFF, 0.4)), 0.75, 0.97, -0.72);
 
-at(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.1, 24), mat(0x0E6B63, 0.4)), 0.6, 0.84, -0.6).castShadow = true;
+// two-tone wipeable wall: mint lower band with a rail, on the back and side walls
+const bandM = mat(0xD3E3DE, 0.6), railM = mat(0xFFFFFF, 0.5);
+at(new THREE.Mesh(new THREE.PlaneGeometry(12, 1.0), bandM), 0, 0.5, -3.19).receiveShadow = true;
+at(box(12, 0.06, 0.04, railM, 0.01), 0, 1.0, -3.17);
+for (const sx of [-1, 1]) { const b = at(new THREE.Mesh(new THREE.PlaneGeometry(10, 1.0), bandM), sx * 5.19, 0.5, 1.8); b.rotation.y = -sx * Math.PI / 2; b.receiveShadow = true; at(box(0.04, 0.06, 10, railM, 0.01), sx * 5.17, 1.0, 1.8); }
+
+// hand-wash station on the back wall: cabinet, steel top, basin, tap, soap and towel dispensers
+const sinkM = mat(0xF4F5F3, 0.5), ss = mat(0xC9CED0, 0.25, { metalness: 0.85 });
+at(box(1.3, 0.86, 0.58, sinkM, 0.02), -3.75, 0.43, -2.9);
+at(box(1.34, 0.04, 0.62, ss, 0.01), -3.75, 0.88, -2.9);
+at(box(0.5, 0.03, 0.36, mat(0x9DA4A6, 0.2, { metalness: 0.9 }), 0.03), -3.75, 0.895, -2.88);
+const tap = at(new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 10, 24, Math.PI), ss), -3.75, 1.0, -3.06); tap.rotation.y = Math.PI / 2;
+at(box(0.34, 0.42, 0.12, mat(0xFFFFFF, 0.4), 0.03), -3.25, 1.55, -3.13);
+at(box(0.11, 0.2, 0.09, mat(0xFFFFFF, 0.4), 0.02), -4.2, 1.35, -3.14);
+at(box(0.11, 0.2, 0.09, mat(0xEAF4FA, 0.3), 0.02), -4.05, 1.35, -3.14);
+// sharps bin (yellow, red lid) and a glove box holder
+at(box(0.26, 0.3, 0.16, mat(0xF2C230, 0.5), 0.02), -2.75, 1.25, -3.1);
+at(box(0.27, 0.05, 0.17, mat(0xC0392B, 0.5), 0.01), -2.75, 1.42, -3.1);
+for (const [i, c] of [[0, 0x9DB7D5], [1, 0xD6B3D9], [2, 0xB9D8B4]]) at(box(0.26, 0.13, 0.12, mat(c, 0.6), 0.015), -4.55, 1.3 + i * 0.15, -3.12);
+// tall medicine cabinet with glass doors in the corner
+at(box(0.75, 1.9, 0.42, mat(0xF7F8F6, 0.4), 0.02), -4.75, 0.95, -2.95 + 0.0 + 0.0).position.x = -4.75;
+at(box(0.68, 0.85, 0.02, mat(0xffffff, 0.05, { transparent: true, opacity: 0.25 }), 0.01), -4.75, 1.4, -2.73);
+for (let i = 0; i < 10; i++) { const b = at(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 12), mat([0xFFFFFF, 0xE8A33D, 0x7FB7D8][i % 3], 0.4)), -5.0 + (i % 5) * 0.12, 1.12 + Math.floor(i / 5) * 0.4, -2.85); b.castShadow = true; }
+// eye chart on the left wall
+const eye = canvasTex(256, (g, n) => { g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, n, n * 2); g.fillStyle = "#1C2629"; const rows = ["E", "F P", "T O Z", "L P E D", "P E C F D", "E D F C Z P"]; rows.forEach((t, i) => { const fs = 64 - i * 10; g.font = `bold ${fs}px Arial`; g.textAlign = "center"; g.fillText(t, n / 2, 60 + i * 34 + i * i * 2); }); g.fillStyle = "#C0392B"; g.fillRect(30, 238, n - 60, 2); }, 1);
+const ec = at(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshStandardMaterial({ map: eye, roughness: 0.7 })), -5.18, 1.75, -2.35); ec.rotation.y = Math.PI / 2;
+// pedal bin by the exam couch
+at(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.14, 0.42, 24), ss), 2.55, 0.21, -2.75).castShadow = true;
+
+
+
 
 
 
@@ -333,7 +380,16 @@ const curtain = put(new THREE.Mesh(cg, curtainM), 1.2, 1.35, 0.95); curtain.cast
 
 
 // people: calm, faceless, rounded figures on chairs
-function chair(x, z, face) {
+function chair(x, z, face, office) {
+  if (office) {
+    const g = new THREE.Group(), fab = mat(0x3C4B52, 0.9), blk = mat(0x202426, 0.5);
+    const part = (m, px, py, pz) => { m.position.set(px, py, pz); g.add(m); return m; };
+    part(box(0.5, 0.08, 0.48, fab, 0.04), 0, 0.48, 0); part(box(0.46, 0.55, 0.06, fab, 0.04), 0, 0.85, -0.25);
+    part(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.38, 12), steel), 0, 0.27, 0);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; const leg = part(box(0.3, 0.03, 0.05, blk, 0.01), Math.cos(a) * 0.15, 0.06, Math.sin(a) * 0.15); leg.rotation.y = -a; part(new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), blk), Math.cos(a) * 0.3, 0.03, Math.sin(a) * 0.3); }
+    g.traverse(m => { if (m.isMesh) m.castShadow = true; });
+    g.position.set(x, 0, z); g.rotation.y = face; scene.add(g); return g;
+  }
   const g = new THREE.Group();
   const seatM = mat(0x3F4A4D, 0.7);
   const part = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); };
@@ -364,6 +420,7 @@ function person(x, z, face, top, skin, hair, coat) {
 
 // Poly Haven models (CC0), docs/design/assets/. Each is scaled to a real size and stood on the floor.
 const gltf = new GLTFLoader();
+{ const draco = new DRACOLoader(); draco.setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/"); gltf.setDRACOLoader(draco); }
 function model(id, size, x, y, z, rotY = 0, axis = "h") {
   gltf.load(`assets/${id}/${id}_1k.gltf`, g => {
     const o = g.scene; o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (m.material) m.material.envMapIntensity = 0.8; } });
@@ -374,14 +431,10 @@ function model(id, size, x, y, z, rotY = 0, axis = "h") {
     const pivot = new THREE.Group(); pivot.position.set(x, 0, z); o.position.x -= x; o.position.z -= z; pivot.add(o); pivot.rotation.y = rotY; scene.add(pivot);
   });
 }
-model("modern_arm_chair_01", 0.82, -1.45, 0, -0.4, Math.PI / 2);
-model("modern_arm_chair_01", 0.82, 1.45, 0, -0.4, -Math.PI / 2);
-model("potted_plant_02", 0.42, 0.78, 0.79, -0.7);
-model("pachira_aquatica_01", 1.9, -5.4, 0, -2.6);
-model("modern_wooden_cabinet", 0.85, -3.6, 0, -2.95);
-model("wall_clock", 0.36, -3.6, 2.35, -3.15, 0, "w");
+chair(-1.42, -0.4, Math.PI / 2, true); chair(1.42, -0.4, -Math.PI / 2, false);
+model("wall_clock", 0.34, -3.75, 2.45, -3.15, 0, "w");
 model("clipboard", 0.32, -0.42, 0.79, -0.5, 0.25, "w");
-model("modern_ceiling_lamp_01", 0.5, 3.75, 2.75, -1.6);
+
 const doctor = person(-1.32, -0.4, Math.PI / 2, 0x0E6B63, 0xE8C4A6, 0x3A2A22, true);
 const patient = person(1.32, -0.4, -Math.PI / 2, 0xB98A5E, 0xD9A884, 0x8C8C88, false);
 
@@ -415,19 +468,114 @@ place("p-bubble-doc", 330, 0, 0.95, [-1.8, 1.82, -0.4], [0, 0, 0], true);
 place("p-bubble-pat", 360, 0, 1.0, [1.8, 1.82, -0.4], [0, 0, 0], true);
 place("p-note", 640, 0, 1.0, [0, 1.42, 0.35], [-0.18, 0, 0]);
 
+
+// ---------- Reception (the way in), modelled on a modern Istanbul clinic lobby, with SAPi parts ----------
+const LX = 30; // the lobby sits apart from the exam room; the camera cuts between them
+const lobby = new THREE.Group(); lobby.position.x = LX; scene.add(lobby);
+const L = (m, x, y, z) => { m.position.set(x, y, z); lobby.add(m); return m; };
+function marbleTex(base, vein, n = 1024) { // SAPi mermerDoku, light variant
+  return canvasTex(n, (g, w) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, w);
+    for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(${rnd() < .5 ? "255,255,255" : "190,184,176"},${rnd() * 0.03})`; g.beginPath(); g.arc(rnd() * w, rnd() * w, 10 + rnd() * 60, 0, 7); g.fill(); }
+    for (let k = 0; k < 18; k++) { g.strokeStyle = `rgba(${vein},${0.12 + rnd() * 0.35})`; g.lineWidth = 0.6 + rnd() * 1.8; g.beginPath(); let px = rnd() * w, py = rnd() * w; g.moveTo(px, py); for (let j = 0; j < 9; j++) { px += 30 + rnd() * 70; py += (rnd() - 0.5) * 90; g.lineTo(px, py); } g.stroke(); }
+    g.strokeStyle = "rgba(150,150,150,.35)"; g.lineWidth = 2; g.strokeRect(0, 0, w, w);
+  }, 1);
+}
+const lFloorTex = marbleTex("#EFEAE2", "170,160,150"); lFloorTex.repeat.set(6, 6);
+const lFloor = L(new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshStandardMaterial({ map: lFloorTex, roughness: 0.22, metalness: 0, envMapIntensity: 0.5 })), 0, 0, 0);
+lFloor.rotation.x = -Math.PI / 2; lFloor.receiveShadow = true;
+const lWall = mat(0xF4EFE7, 0.9, { map: wallTex });
+L(new THREE.Mesh(new THREE.PlaneGeometry(12, 3.4), lWall), 0, 1.7, -4);
+const lw1 = L(new THREE.Mesh(new THREE.PlaneGeometry(12, 3.4), lWall), -5, 1.7, 1); lw1.rotation.y = Math.PI / 2;
+const lw2 = L(new THREE.Mesh(new THREE.PlaneGeometry(12, 3.4), lWall), 5, 1.7, 1); lw2.rotation.y = -Math.PI / 2;
+// ceiling: white, stepped, black linear light slot, recessed downlights
+const ceil = L(new THREE.Mesh(new THREE.PlaneGeometry(12, 12), mat(0xFAFAF8, 0.9)), 0, 3.4, 1); ceil.rotation.x = Math.PI / 2;
+const drop = L(box(7.2, 0.12, 6.4, mat(0xFFFFFF, 0.9), 0.01), 0, 3.28, 0.2);
+const blackM = mat(0x111214, 0.6), ledM = new THREE.MeshBasicMaterial({ color: 0xFFF6E6 });
+for (const [w, d, x, z] of [[7.6, 0.14, 0, -3.1], [7.6, 0.14, 0, 3.5], [0.14, 6.6, -3.8, 0.2], [0.14, 6.6, 3.8, 0.2]]) { L(box(w, 0.04, d, blackM, 0.005), x, 3.215, z); L(box(w * (w > 1 ? 0.98 : 0.3), 0.01, d * (d > 1 ? 0.98 : 0.3), ledM, 0.002), x, 3.19, z); }
+// the diagonal light lines from the photo
+for (const sgn of [-1, 1]) { const ln = L(box(5.2, 0.01, 0.03, ledM, 0.002), 3.1, 3.215, 1.6); ln.rotation.y = sgn * 0.55; }
+for (let x = -3; x <= 3; x += 1.5) for (let z = -2.4; z <= 3; z += 1.8) { const dl = L(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.01, 20), ledM), x, 3.21, z); }
+// slatted walnut wall behind the desk (SAPi lobby panel, as slats)
+const walnut = mat(0x5B3A26, 0.55), walnutDark = mat(0x22160F, 0.8);
+L(box(4.4, 3.2, 0.05, walnutDark, 0.005), 0.6, 1.6, -3.97);
+for (let i = 0; i < 44; i++) L(box(0.045, 3.2, 0.06, walnut, 0.008), 0.6 - 2.15 + i * 0.1, 1.6, -3.9);
+// reception desk: SAPi marble model; a coded marble desk stands in until it loads
+const deskMarble = marbleTex("#8A847D", "235,230,222", 512);
+const rDesk = new THREE.Group(); lobby.add(rDesk); rDesk.position.set(0.6, 0, -2.2);
+const rd = (m, x, y, z) => { m.position.set(x, y, z); rDesk.add(m); return m; };
+rd(box(3.0, 1.05, 0.7, new THREE.MeshPhysicalMaterial({ map: deskMarble, roughness: 0.18, clearcoat: 0.6 }), 0.01), 0, 0.525, 0);
+rd(box(1.1, 1.2, 0.72, new THREE.MeshPhysicalMaterial({ map: deskMarble, roughness: 0.18, clearcoat: 0.6 }), 0.01), -1.1, 0.6, 0.02);
+rd(box(1.6, 0.05, 0.45, mat(0xB0703E, 0.4), 0.01), -1.1, 1.22, 0.1);
+rd(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.9, 32), mat(0x1A1B1D, 0.4)), -1.7, 0.45, 0.25);
+const signT = canvasTex(1024, (g, n) => { g.clearRect(0, 0, n, n); g.fillStyle = "rgba(235,232,226,.92)"; g.font = "500 92px 'IBM Plex Sans', Arial"; g.textAlign = "center"; g.fillText("GHOST SCRIBE", n / 2, n / 2 - 10); g.font = "400 40px 'IBM Plex Sans', Arial"; g.fillText("CLINIC", n / 2, n / 2 + 50); }, 1);
+const sign = rd(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.MeshBasicMaterial({ map: signT, transparent: true, toneMapped: false })), 0.55, 0.62, 0.36);
+// on the desk: vase with greenery, sanitizer
+rd(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.25, 20), mat(0xE9EEF0, 0.05, { transparent: true, opacity: 0.6 })), -0.9, 1.37, 0.1);
+for (let i = 0; i < 9; i++) { const l = rd(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), mat(0x7E9F5B, 0.8)), -0.9 + Math.sin(i * 1.7) * 0.12, 1.55 + (i % 3) * 0.08, 0.1 + Math.cos(i * 1.7) * 0.08); l.scale.set(0.6, 1.3, 0.6); }
+rd(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 16), mat(0xFFFFFF, 0.3)), -0.45, 1.34, 0.12);
+// pendant lights over the desk
+for (let i = 0; i < 4; i++) {
+  const x = -1.0 + i * 0.55;
+  L(new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1.1, 6), blackM), x + 0.6, 2.75, -2.15);
+  L(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.32, 20), mat(0x151515, 0.4, { metalness: 0.5 })), x + 0.6, 2.05, -2.15);
+  L(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.01, 16), ledM), x + 0.6, 1.885, -2.15);
+}
+const deskLight = new THREE.PointLight(0xFFE9C8, 5, 5, 1.6); L(deskLight, 0.6, 1.9, -1.8);
+const lobbyFill = new THREE.PointLight(0xFFF3E4, 9, 12, 1.2); L(lobbyFill, -1.5, 3.0, 2.0);
+// left wall: round black planters with wall spots (photo), each lit from above
+for (const [z, y] of [[-2.6, 1.9], [-1.2, 1.4], [-1.2, 2.3], [0.3, 1.9], [1.8, 1.4], [1.8, 2.3]]) {
+  const bowl = L(new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(0x1A1B1D, 0.5, { side: THREE.DoubleSide })), -4.8, y, z);
+  bowl.castShadow = true;
+  for (let i = 0; i < 10; i++) { const l = L(new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), mat(0x4F7A3A, 0.85)), -4.8 + Math.sin(i * 2.1) * 0.12, y + 0.03 + (i % 3) * 0.05, z + Math.cos(i * 2.1) * 0.13); l.scale.set(0.7, 1.2, 0.7); }
+  L(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.1, 12), blackM), -4.92, y + 0.65, z);
+  const sp = new THREE.SpotLight(0xFFF1DA, 3.5, 2.2, 0.5, 0.6, 1.5); L(sp, -4.85, y + 0.6, z); const tg = new THREE.Object3D(); L(tg, -4.6, y - 0.4, z); sp.target = tg;
+}
+// glass partition on the right (SAPi camPanel)
+const lGlass = new THREE.MeshPhysicalMaterial({ color: 0xFFFFFF, transmission: 1, roughness: 0, thickness: 0.01, ior: 1.2, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+L(box(0.04, 3.2, 3.0, lGlass, 0.005), 3.4, 1.6, -2.2); L(box(0.05, 3.2, 0.05, blackM, 0.005), 3.4, 1.6, -0.7);
+// waiting chair (cognac) and a small sofa from SAPi
+function sapiModel(file, size, x, y, z, rotY = 0, tint = null) {
+  gltf.load(`assets/sapi/${file}.glb`, g => {
+    const o = g.scene; o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (tint) { m.material = m.material.clone(); m.material.color.set(tint); } } });
+    const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()); o.scale.setScalar(size / Math.max(sz.x, sz.z));
+    const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(new THREE.Vector3());
+        const piv = new THREE.Group(); piv.position.set(x, y, z); piv.rotation.y = rotY; o.position.set(-c.x, -b2.min.y, -c.z); piv.add(o); lobby.add(piv);
+  }, undefined, e => console.log("sapi load failed", file, e && e.message));
+}
+sapiModel("berjer", 0.85, -3.4, 0, 0.9, Math.PI / 2 - 0.3, 0xB86A2E);
+sapiModel("kanepe", 2.2, 3.7, 0, 0.6, -Math.PI / 2, 0xE9E1D4);
+// round rug under the waiting area, warm cove light over the slats, disc sconces on the right wall
+const rug = L(new THREE.Mesh(new THREE.CircleGeometry(1.4, 64), mat(0xE6DCCB, 1)), 2.7, 0.006, 0.6); rug.rotation.x = -Math.PI / 2; rug.receiveShadow = true;
+const coveM = new THREE.MeshBasicMaterial({ color: 0xFFE2B0, toneMapped: false });
+L(box(4.4, 0.02, 0.04, coveM, 0.005), 0.6, 3.21, -3.85);
+const cove = new THREE.RectAreaLight ? null : null;
+const slatGlow = new THREE.SpotLight(0xFFD9A0, 8, 4.5, 1.1, 0.8, 1.2); L(slatGlow, 0.6, 3.15, -3.4); const sgT = new THREE.Object3D(); L(sgT, 0.6, 0, -3.9); slatGlow.target = sgT;
+for (const z of [-2.2, 0.2, 2.6]) {
+  const disc = L(new THREE.Mesh(new THREE.CircleGeometry(0.22, 40), new THREE.MeshBasicMaterial({ color: 0xFFE7C4, toneMapped: false })), 4.97, 1.9, z); disc.rotation.y = -Math.PI / 2;
+  const ringD = L(new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.015, 8, 40), mat(0xB08A55, 0.3, { metalness: 0.8 })), 4.96, 1.9, z); ringD.rotation.y = -Math.PI / 2;
+  const pl = new THREE.PointLight(0xFFDDB0, 1.6, 2.5, 1.8); L(pl, 4.7, 1.9, z);
+}
+sapiModel("saksi-grubu", 2.2, -3.4, 0, -3.35);
+sapiModel("bitki", 1.0, 2.75, 0, -3.35);
+
 // states: what is visible and where the camera sits
 const shots = {
-  idle: { pos: [0.9, 1.95, 5.0], look: [0.8, 1.7, -2.5] },
+  idle: { pos: [LX + 3.4, 1.6, 4.9], look: [LX - 1.6, 1.55, -2.6] },
   live: { pos: [0.9, 2.0, 4.1], look: [0.7, 1.8, -2.5] },
   note: { pos: [0, 1.75, 2.75], look: [0, 1.38, 0.2] },
 };
-const showIn = { "p-warning": ["live"], "p-bubble-doc": ["live"], "p-bubble-pat": ["live"], "p-note": ["note"], "p-screen": ["idle", "live", "note"], "p-record": ["idle", "live", "note"] };
+const showIn = { "p-warning": ["live"], "p-bubble-doc": ["live"], "p-bubble-pat": ["live"], "p-note": ["note"], "p-screen": ["live", "note"], "p-record": ["live", "note"] };
 let state = "live";
 const camPos = new THREE.Vector3(...shots.live.pos), camLook = new THREE.Vector3(...shots.live.look);
 const tPos = camPos.clone(), tLook = camLook.clone();
+const fade = document.getElementById("fade");
 function setState(s) {
+  const cut = (s === "idle") !== (state === "idle");
   state = s;
   tPos.set(...shots[s].pos); tLook.set(...shots[s].look);
+  if (cut) { fade.classList.add("on"); setTimeout(() => { camPos.copy(tPos); camLook.copy(tLook); fade.classList.remove("on"); }, 260); }
+  sun.intensity = s === "idle" ? 0 : 2.6; sun.position.set(s === "idle" ? LX - 6 : -6, 7, 4); sun.target.position.set(s === "idle" ? LX : 0, 0, 0); sun.target.updateMatrixWorld();
   document.querySelectorAll("[data-show]").forEach(e => e.style.display = e.dataset.show.split(" ").includes(s) ? "" : "none");
   for (const [id, p] of Object.entries(panels)) { const on = showIn[id].includes(s); p.o.visible = on; p.el.style.display = on ? "" : "none"; p.h.visible = on; }
   ringPat.visible = s === "live"; ringWarn.visible = s === "live";
@@ -436,6 +584,7 @@ function setState(s) {
 document.querySelectorAll(".switch button").forEach(b => b.onclick = () => setState(b.dataset.s));
 const first = location.hash.slice(1);
 setState(shots[first] ? first : "live");
+document.querySelector('.hud [data-show="idle"].btn').onclick = () => setState("live");
 camPos.copy(tPos); camLook.copy(tLook);
 
 function sizeHoles() { for (const p of Object.values(panels)) { if (!p.o.visible) continue; p.h.scale.set(p.el.offsetWidth * p.s, p.el.offsetHeight * p.s, 0.04); } }
