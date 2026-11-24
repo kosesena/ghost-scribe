@@ -22,7 +22,8 @@ export const MOVE_SECONDS = 0.9;
 // desk and props fill the lower two thirds and the wall cards float on the back wall above them.
 // layout.ts places every panel from this pose; tests/room-framing.test.ts checks the fit.
 export const SHOTS: Record<ShotName, Pose> = {
-  lobby: { position: { x: LOBBY_OFFSET_X, y: 1.9, z: 3.4 }, target: { x: LOBBY_OFFSET_X, y: 1.6, z: -1.3 } },
+  // Pulled back so the slat wall, desk, planters and bench all fit at 1280x720; the card floats closer to the camera.
+  lobby: { position: { x: LOBBY_OFFSET_X + 0.2, y: 1.9, z: 5.7 }, target: { x: LOBBY_OFFSET_X + 0.2, y: 1.5, z: -1.3 } },
   live: { position: { x: 0, y: 2.4, z: 5.0 }, target: { x: 0, y: 1.4, z: -1 } },
   note: { position: { x: 0, y: 2.1, z: 4.4 }, target: { x: 0, y: 1.5, z: 0.6 } },
 };

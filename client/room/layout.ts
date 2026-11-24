@@ -132,7 +132,7 @@ export type LivePanel = keyof typeof LIVE;
 
 /** Off the live shot: note sheet (rises from the desk) and the lobby panel. Sized for their own shots. */
 export const NOTE_SHEET = { px: { w: 760, h: 480 }, world: { w: 2.2, h: 1.39 }, tilt: 0, center: { x: 0, y: 1.55, z: 0.6 } };
-export const LOBBY_SIGN = { px: { w: 440, h: 270 }, world: { w: 1.6, h: 0.98 }, tilt: 0, center: { x: LOBBY_OFFSET_X, y: 1.72, z: -1.3 } };
+export const LOBBY_SIGN = { px: { w: 440, h: 270 }, world: { w: 1.6, h: 0.98 }, tilt: 0, center: { x: LOBBY_OFFSET_X + 0.2, y: 0.9, z: 0.7 } };
 
 /**
  * CSS3D world scale. The scene is built in metres, but CSS3DRenderer works in CSS pixels: with metre

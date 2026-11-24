@@ -88,12 +88,12 @@ function stethoscope(g: THREE.Group, s: number): void {
   const metal = new THREE.MeshPhysicalMaterial({ color: COLORS.chrome, roughness: 0.2, metalness: 0.9 });
   const p = (x: number, y: number, z: number) => new THREE.Vector3(x * s, y * s, z * s);
   const curve = new THREE.CatmullRomCurve3([
-    p(-0.055, 1.06, 0.15), p(-0.075, 1.17, 0.12), p(-0.085, 1.25, 0.02), p(0, 1.27, -0.08),
-    p(0.085, 1.25, 0.02), p(0.075, 1.15, 0.13), p(0.07, 1.02, 0.15), p(0.065, 0.94, 0.155),
+    p(-0.055, 1.06, 0.175), p(-0.072, 1.17, 0.16), p(-0.08, 1.28, 0.07), p(-0.06, 1.3, -0.04), p(0, 1.3, -0.075),
+    p(0.06, 1.3, -0.04), p(0.08, 1.28, 0.07), p(0.075, 1.15, 0.165), p(0.07, 1.02, 0.18), p(0.065, 0.94, 0.185),
   ]);
   part(g, new THREE.TubeGeometry(curve, 64, 0.011 * s, 8, false), tubeM, 0, 0, 0);
-  for (const dx of [-0.018, 0.018]) part(g, new THREE.CapsuleGeometry(0.006 * s, 0.05 * s, 4, 8), metal, (-0.055 + dx) * s, 1.03 * s, 0.155 * s); // earpieces
-  const bell = part(g, new THREE.CylinderGeometry(0.032 * s, 0.032 * s, 0.016 * s, 24), metal, 0.065 * s, 0.925 * s, 0.16 * s);
+  for (const dx of [-0.018, 0.018]) part(g, new THREE.CapsuleGeometry(0.006 * s, 0.05 * s, 4, 8), metal, (-0.055 + dx) * s, 1.03 * s, 0.18 * s); // earpieces
+  const bell = part(g, new THREE.CylinderGeometry(0.032 * s, 0.032 * s, 0.016 * s, 24), metal, 0.065 * s, 0.925 * s, 0.195 * s);
   bell.rotation.x = Math.PI / 2; // chest piece faces out
 }
 
@@ -103,9 +103,12 @@ function person(o: Outfit): THREE.Group {
   const skin = material("matte", COLORS.skin);
   const top = material(o.coat ? "shell" : "matte", o.top);
   const legs = material("matte", o.trousers);
-  part(g, new THREE.CapsuleGeometry(0.1 * s, 0.4 * s, 4, 12), legs, -0.1 * s, 0.5 * s, 0.25 * s).rotation.x = Math.PI / 2; // thighs (seated)
-  part(g, new THREE.CapsuleGeometry(0.09 * s, 0.4 * s, 4, 12), legs, -0.1 * s, 0.28 * s, 0.5 * s); // shins
-  part(g, box(0.16 * s, 0.08 * s, 0.26 * s, 0.03), material("satin", 0x2a2522), -0.1 * s, 0.04 * s, 0.56 * s); // shoes
+  for (const side of [-1, 1]) {
+    const x = side * 0.1 * s;
+    part(g, new THREE.CapsuleGeometry(0.085 * s, 0.4 * s, 4, 12), legs, x, 0.5 * s, 0.25 * s).rotation.x = Math.PI / 2; // thigh (seated)
+    part(g, new THREE.CapsuleGeometry(0.075 * s, 0.4 * s, 4, 12), legs, x, 0.28 * s, 0.5 * s); // shin
+    part(g, box(0.13 * s, 0.08 * s, 0.26 * s, 0.03), material("satin", 0x2a2522), x, 0.04 * s, 0.56 * s); // shoe
+  }
   part(g, box(0.42 * s, 0.6 * s, 0.26 * s, 0.08), top, 0, 0.95 * s, 0); // torso
   // Arms in two parts: upper arm hangs from the shoulder, forearm reaches forward; the hand sits on its end.
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x * s, y * s, z * s);

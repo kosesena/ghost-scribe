@@ -23,3 +23,10 @@ spec, the core and the tests.
 **v4 attempt 1 (`prompt-12`):** the agent compared v2 and v3 with `git diff`, found nothing in the lobby
 code that changed, and stopped without editing anything: it would not write a regression test for a
 cause it could not confirm, and asked for a render or a go-ahead on the likely fix.
+
+**v4b (`prompt-13`):** we answered the agent's question (option 3). It made the lobby card opaque with no
+blur and its own layer, framed the whole reception, and snapped the transcript to turn starts; 175 tests.
+Our headless screenshot still shows the lobby card blank, although its DOM holds the text and button and
+is not hidden, so the remaining question is whether this is a software-rendering artefact of headless
+Chrome or a real bug: to be checked in a normal browser. Claude Code also fixed one-legged figures (two
+legs now) and moved the stethoscope off the coat surface.

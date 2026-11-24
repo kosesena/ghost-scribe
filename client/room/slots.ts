@@ -57,6 +57,7 @@ export const ROOM_CSS = `
 :is(button,a,input,textarea,select,[tabindex]):focus-visible{outline:3px solid ${TEAL};outline-offset:2px}
 .room-view{position:relative;height:calc(100vh - ${BAR_HEIGHT}px);min-height:400px;overflow:hidden}
 .room-panel{box-sizing:border-box;overflow:auto;color:${INK};font:${PANEL_FONT_PX}px/1.3 system-ui,sans-serif;pointer-events:auto;background:rgba(251,249,245,.8);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);border:1px solid rgba(255,255,255,.75);border-radius:14px;box-shadow:0 10px 30px rgba(70,50,30,.16),inset 0 1px 0 rgba(255,255,255,.6)}
+.room-lobby{background:#fbf9f5;-webkit-backdrop-filter:none;backdrop-filter:none;will-change:transform}
 .room-panel h2{font-size:${PANEL_FONT_PX}px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin:0 0 6px;color:${MUTED}}
 .room-panel p,.room-panel ul,.room-panel ol{margin:0 0 4px}
 .room-panel ul,.room-panel ol{list-style:none;padding:0}
@@ -95,10 +96,19 @@ export const ROOM_CSS = `
 }
 `;
 
-/** Scroll the transcript to its end on a whole-line boundary: the heading stays put and no line is cut. */
+/**
+ * Scroll the transcript to the end, landing on the start of a turn: the scroll offset is the top of
+ * the `li` nearest to the end offset, so no turn is cut at the top edge.
+ */
 export function snapTranscript(slot: HTMLElement): void {
   const list = slot.querySelector("ol");
   if (!list) return;
-  const max = list.scrollHeight - list.clientHeight;
-  list.scrollTop = Math.max(0, Math.ceil(max / TRANSCRIPT_LINE_PX) * TRANSCRIPT_LINE_PX);
+  const max = Math.max(0, list.scrollHeight - list.clientHeight);
+  const base = list.getBoundingClientRect().top - list.scrollTop;
+  const tops = Array.from(list.querySelectorAll("li")).map((li) => li.getBoundingClientRect().top - base);
+  if (tops.length === 0) {
+    list.scrollTop = max;
+    return;
+  }
+  list.scrollTop = Math.min(max, tops.reduce((best, t) => (Math.abs(t - max) <= Math.abs(best - max) ? t : best)));
 }

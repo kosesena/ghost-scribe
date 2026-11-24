@@ -3,8 +3,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { BACK_WALL_Z, CSS_SCALE, HEAD_Y, LIVE, LOBBY_SIGN, MIN_SCREEN_TEXT_PX, NOTE_SHEET, PANEL_FONT_PX, PEOPLE_Z, REF_VIEWPORT, SEAT_X, fovFor, project, type LivePanel } from "../client/room/layout";
-import { SHOTS } from "../client/room/shots";
-import { NOTE_FONT_PX, TRANSCRIPT_LINE_PX, snapTranscript } from "../client/room/slots";
+import { LOBBY_OFFSET_X, SHOTS } from "../client/room/shots";
+import { NOTE_FONT_PX, ROOM_CSS, snapTranscript } from "../client/room/slots";
 
 interface Rect {
   x0: number;
@@ -131,12 +131,55 @@ describe("live shot framing (Req 11.4)", () => {
     expect((NOTE_FONT_PX * (r.x - l.x)) / NOTE_SHEET.px.w).toBeGreaterThanOrEqual(MIN_SCREEN_TEXT_PX);
   });
 
-  it("scrolls the transcript in whole lines", () => {
-    const ol = { scrollHeight: 1000, clientHeight: 130, scrollTop: 0 };
+  it("scrolls the transcript to the top of the nearest turn", () => {
+    const rowH = 60;
+    const lis = [0, 1, 2, 3, 4].map((i) => ({ getBoundingClientRect: () => ({ top: i * rowH - ol.scrollTop }) }));
+    const ol = {
+      scrollHeight: rowH * 5,
+      clientHeight: 130,
+      scrollTop: 0,
+      getBoundingClientRect: () => ({ top: 0 }),
+      querySelectorAll: () => lis,
+    };
     const slot = { querySelector: () => ol } as unknown as HTMLElement;
     snapTranscript(slot);
-    expect(ol.scrollTop % TRANSCRIPT_LINE_PX).toBe(0);
-    expect(ol.scrollTop).toBeGreaterThanOrEqual(870);
+    expect(ol.scrollTop).toBe(170); // end offset 170; nearest turn top is 180, clamped to the end
+    ol.scrollTop = 0;
+    ol.scrollHeight = rowH * 5 + 20; // end offset 190: nearest turn top is 180
+    snapTranscript(slot);
+    expect(ol.scrollTop).toBe(180);
+    ol.scrollTop = 500; // stale position: result does not depend on it
+    snapTranscript(slot);
+    expect(ol.scrollTop).toBe(180);
+  });
+
+  it("frames the lobby: slat wall, desk, planters and bench fit at 1280x720 with 14 px card text", () => {
+    const O = LOBBY_OFFSET_X;
+    const pts: Array<[string, number, number, number]> = [
+      ["slat wall left bottom", O + 0.1, 0, -3],
+      ["slat wall right top", O + 3.4, 3.0, -3],
+      ["desk right front", O + 3.29, 0, -1.5],
+      ["desk top", O + 2.15, 1.04, -1.85],
+      ["planter left", O - 3.3, 2.4, -3],
+      ["planter bottom", O - 2.7, 1.1, -3],
+      ["bench left", O - 2.9, 0, -2.6],
+      ["bench back top", O - 2.0, 0.9, -2.8],
+    ];
+    const out = pts.filter(([, x, y, z]) => {
+      const p = project(SHOTS.lobby, { x, y, z });
+      return !(p.x >= 0 && p.x <= REF_VIEWPORT.w && p.y >= 0 && p.y <= REF_VIEWPORT.h);
+    });
+    expect(out.map((p) => p[0])).toEqual([]);
+  });
+
+  it("gives the lobby card a solid, backdrop-filter-free, own-layer style", () => {
+    const rules = [...ROOM_CSS.matchAll(/(^|\n)([^{}\n]*\.room-lobby\s*\{[^}]*\})/g)].map((m) => m[2]!);
+    const card = rules.filter((r) => /^\.room-lobby\s*\{/.test(r.trim())).join(";");
+    expect(card).toMatch(/background:\s*#[0-9a-f]{6}\b/i); // opaque
+    expect(card).not.toMatch(/rgba|transparent/i);
+    expect(card).toMatch(/(-webkit-)?backdrop-filter:\s*none/);
+    expect(card).not.toMatch(/backdrop-filter:\s*(?!none)/);
+    expect(card).toMatch(/will-change:\s*transform/);
   });
 
   it("leaves most of the live frame to the room: the cards cover under 40 percent of it", () => {
