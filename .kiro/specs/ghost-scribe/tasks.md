@@ -92,30 +92,30 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 ## Phase 4: Visit core
 
-- [ ] 4.1 Visit state machine: `idle → listening → ended → signed`, discard to `idle`, reject second visit.
+- [x] 4.1 Visit state machine: `idle → listening → ended → signed`, discard to `idle`, reject second visit.
   _Requirements: 1.2, 1.3, 1.6, 1.7_
-- [ ] 4.2 **[PBT]** Random action sequences never produce an illegal transition.
+- [x] 4.2 **[PBT]** Random action sequences never produce an illegal transition.
   _Requirements: 1.7_
-- [ ] 4.3 Turn reducer: dedupe by id, keep order, partial replacement, speaker mapping with swap.
+- [x] 4.3 Turn reducer: dedupe by id, keep order, partial replacement, speaker mapping with swap.
   _Requirements: 2.5, 2.6, 2.7, 2.8_
-- [ ] 4.4 **[PBT]** Reducer is idempotent and ordered for any duplicate delivery order.
+- [x] 4.4 **[PBT]** Reducer is idempotent and ordered for any duplicate delivery order.
   _Requirements: 2.8_
-- [ ] 4.5 Key terms builder: record medications and allergies (default drug list when no record), no
+- [x] 4.5 Key terms builder: record medications and allergies (default drug list when no record), no
   duplicates, at most 100 terms, each at most 50 characters.
   _Requirements: 2.9_
-- [ ] 4.6 **[PBT]** Key terms have no duplicates, never exceed 100, and no term exceeds 50 characters.
+- [x] 4.6 **[PBT]** Key terms have no duplicates, never exceed 100, and no term exceeds 50 characters.
   _Requirements: 2.9_
-- [ ] 4.7 `matchPatients(text, patients)`: case, titles, punctuation, one-character tolerance for names of
+- [x] 4.7 `matchPatients(text, patients)`: case, titles, punctuation, one-character tolerance for names of
   6 or more characters, ambiguity result.
   _Requirements: 3.3, 3.4, 3.6_
-- [ ] 4.8 **[PBT]** Matches name variants; never matches text without a name.
+- [x] 4.8 **[PBT]** Matches name variants; never matches text without a name.
   _Requirements: 3.6_
-- [ ] 4.9 Attach-record logic: first match opens, later matches ignored, manual change allowed.
+- [x] 4.9 Attach-record logic: first match opens, later matches ignored, manual change allowed.
   _Requirements: 3.3, 3.5_
-- [ ] 4.10 Derived warnings: after every chart or record change, `warnings = checkMedications(...)`;
+- [x] 4.10 Derived warnings: after every chart or record change, `warnings = checkMedications(...)`;
   acknowledgement kept while the cause remains; history in `warningsShown`.
   _Requirements: 3.7, 6.9, 6.10, 6.11_
-- [ ] 4.11 **[PBT]** Shown warnings equal `checkMedications` of the current list after any edit sequence.
+- [x] 4.11 **[PBT]** Shown warnings equal `checkMedications` of the current list after any edit sequence.
   _Requirements: 6.9_
 
 - [ ] 4.12 `shared/checkin.ts`: `matchIdCard(card, records)` (exact ID number, then normalised full name plus

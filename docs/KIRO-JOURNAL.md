@@ -139,3 +139,11 @@ stays in the chart with `status: "dropped"` (Phase 4 warnings must skip it), a r
 every later turn, and evidence matching ignores case and spacing but not punctuation. Claude Code fixed a
 flaky orbit property test in passing (a second box clamp pulled the camera micrometres inside the
 minimum distance; fast-check seed 1855423172).
+
+**24 Nov: Phase 4a, visit core (`prompt-20`).** Tasks 4.1 to 4.11: the visit state machine (an illegal
+action returns the same visit), the turn reducer, key terms, `matchPatients`, attaching a record, and
+warnings derived only from `checkMedications` of the current chart and record, skipping medicines the
+patient said they stopped. 292 tests. Its ambiguity notes: `signed` is final per Req 1.7, so the store
+swaps in a fresh idle visit; a record medicine still warns after "I stopped it" (the safer reading); the
+first speaker is the lowest turn order, not the first delivered, so a late earlier turn can relabel
+speakers. Check-in (4.12 to 4.17) follows as Phase 4b.
