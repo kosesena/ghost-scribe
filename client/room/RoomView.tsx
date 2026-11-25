@@ -15,6 +15,8 @@ export interface RoomViewProps extends PanelData {
   model: RoomViewModel;
   /** A click on a view button: the scene glides there. The id changes on every click, so Live can be asked twice. */
   cameraRequest?: { view: CameraView | Approach; id: number };
+  /** Called once the visitor is inside the villa (door button, zoom in, or "Enter the clinic"): check-in stage. */
+  onEnterClinic?: () => void;
   onFallback: (reason: FallbackReason) => void;
   /** Test seam: replaces the dynamic scene import. */
   load?: typeof loadScene;
@@ -23,7 +25,7 @@ export interface RoomViewProps extends PanelData {
 export const prefersReducedMotion = (): boolean =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function RoomView({ model, cameraRequest, onFallback, load = loadScene, ...data }: RoomViewProps) {
+export function RoomView({ model, cameraRequest, onFallback, onEnterClinic, load = loadScene, ...data }: RoomViewProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<RoomScene | null>(null);
   const [slots, setSlots] = useState<PanelSlots | null>(null);
@@ -37,6 +39,12 @@ export function RoomView({ model, cameraRequest, onFallback, load = loadScene, .
   useEffect(() => {
     if (cameraRequest) setInside(cameraRequest.view === "enter");
   }, [cameraRequest]);
+  // Walking in is the check-in "enter" step (Req 12.2): without it the pipeline refuses Begin.
+  const enterRef = useRef(onEnterClinic);
+  enterRef.current = onEnterClinic;
+  useEffect(() => {
+    if (inside) enterRef.current?.();
+  }, [inside]);
   const modelRef = useRef(model);
   modelRef.current = model;
   /** The shot the camera is on or moving to: the model's shot, or the one keyboard focus asked for. */

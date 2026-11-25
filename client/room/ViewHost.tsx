@@ -34,9 +34,11 @@ export interface ViewHostProps extends PanelData, Omit<BarActions, "onBegin"> {
   connection?: string;
   /** Test seam: replaces the dynamic scene import. */
   load?: typeof loadScene;
+  /** The visitor walked into the villa: the check-in stage moves inside (Req 12.2). */
+  onEnterClinic?: () => void;
 }
 
-export function ViewHost({ partial, connection = "Connection: demo, no live audio", load, onBegin, onEnd, onSwap, onLobby, ...data }: ViewHostProps) {
+export function ViewHost({ partial, connection = "Connection: demo, no live audio", load, onBegin, onEnd, onSwap, onLobby, onEnterClinic, ...data }: ViewHostProps) {
   const { visit, warnings } = data;
   const [chosen, setChosen] = useState<ViewName>(() => readView());
   const [notice, setNotice] = useState<string>();
@@ -104,7 +106,7 @@ export function ViewHost({ partial, connection = "Connection: demo, no live audi
       {view === "flat" ? (
         <FlatView {...data} onBegin={onBegin} />
       ) : (
-        <RoomView {...data} onBegin={onBegin} model={model} onFallback={onFallback} {...(cameraRequest ? { cameraRequest } : {})} {...(load ? { load } : {})} />
+        <RoomView {...data} onBegin={onBegin} model={model} onFallback={onFallback} {...(cameraRequest ? { cameraRequest } : {})} {...(load ? { load } : {})} {...(onEnterClinic ? { onEnterClinic } : {})} />
       )}
     </div>
   );

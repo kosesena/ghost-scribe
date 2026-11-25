@@ -58,6 +58,7 @@ function LiveApp() {
         onSwap={() => pipeline.swapSpeakers()}
         onLobby={() => pipeline.discard()}
         onAcknowledge={(id) => pipeline.acknowledge(id)}
+        onEnterClinic={() => pipeline.enterClinic()}
       />
       {problem && <p role="alert">{problem}</p>}
     </main>
