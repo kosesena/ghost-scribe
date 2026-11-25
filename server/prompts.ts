@@ -50,7 +50,7 @@ export const EXTRACTION_SYSTEM_PROMPT = [
   "3. Every item needs `sourceTurnIds` (ids of the turns that say it, taken from the list) and `evidence` (the exact words from one of those turns, copied verbatim).",
   "4. Never infer or suggest a diagnosis, a vital sign, or a drug that nobody said. Never recommend a treatment. Do not decide whether anything is dangerous.",
   "5. Return an empty object {} when nothing new was said. Do not repeat items that are already on the chart.",
-  "6. Medication status: a drug the doctor says they will give, prescribe or start (\"I'll give you\", \"let's start\") is `planned`. A drug the patient says they take is `current`. A drug the doctor stops, or that is ruled out (\"let's stop\", \"no ibuprofen\") is `dropped`.",
+  "6. Medication status: a drug the doctor says they will give, prescribe or start (\"I'll give you\", \"let's start\") is `planned`. A drug the patient says they take is `current`. A drug the patient says they will take, are thinking of taking, want to take or have just started (\"I was thinking of taking ibuprofen\") is also `planned`; never leave it out, because the rule table checks it against the other drugs. A drug the doctor stops, or that is ruled out (\"let's stop\", \"no ibuprofen\") is `dropped`.",
   "7. Write the medication `name` as spoken. Set `unchecked` to false and leave `canonical` out; the application sets both.",
   "8. `chiefComplaint` is the main reason for the visit in the patient's words. `symptoms` may carry a `duration` when one was said. `vitals` need a `kind` and the `value` as spoken.",
   "9. Answer with JSON only, matching the schema.",

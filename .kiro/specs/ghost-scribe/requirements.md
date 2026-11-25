@@ -152,7 +152,9 @@ this visit. **[PBT]**
 of one of its source turns, after case and whitespace normalisation. **[PBT]** (no chart item survives
 without a verbatim source)
 4.9 When the doctor or patient speaks a medication in a turn, the system shall add it to "current" or
-"planned" according to the LLM output, with the medication normalised through the drug dictionary.
+"planned" according to the LLM output, with the medication normalised through the drug dictionary. A drug
+the patient says they will take, are thinking of taking, want to take or have just started shall be "planned",
+not left out, so the rule table can check it.
 4.10 If an extracted medication is not in the drug dictionary, then the system shall keep it on the chart
 as written and mark it "unchecked".
 4.11 The system shall process chart updates in turn order, one at a time, so that a late response for turn

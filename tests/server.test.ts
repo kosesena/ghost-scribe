@@ -259,6 +259,7 @@ describe("LLM routes", () => {
   it("Proves 4.15, 7.7, 7.8: the prompts forbid inference and bound Assessment and Plan", () => {
     expect(EXTRACTION_SYSTEM_PROMPT).toMatch(/Never infer or suggest a diagnosis/);
     expect(EXTRACTION_SYSTEM_PROMPT).toMatch(/verbatim/);
+    expect(EXTRACTION_SYSTEM_PROMPT).toMatch(/patient says they will take, are thinking of taking, want to take or have just started[^.]*`planned`/);
     expect(NOTE_SYSTEM_PROMPT).toMatch(/Do not add or suggest a diagnosis/);
     expect(NOTE_SYSTEM_PROMPT).toMatch(/planned/);
   });

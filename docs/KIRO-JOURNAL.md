@@ -181,3 +181,13 @@ lived token only, key terms in the URL and via `UpdateConfiguration`, three reco
 token and growing delay, turn ids offset per connection epoch, the `Terminate` end sequence). Socket,
 fetch and sleep are injected; tests use a fake server and no network. 391 tests. Left for Phase 8: wiring
 frames to the socket and the extraction queue. The real microphone path is untested in a browser yet.
+
+**25 Nov: first live run, and a safety gap it found (`prompt-25`, `prompt-26`).** Sena set up the
+AssemblyAI key. A live probe showed `gpt-6-luna` and Claude reject `temperature` and the small
+`qwen3.5-4b-32k-fast` rejects `response_format`; the agent made the gateway client per-model (prompt-25).
+Claude Code then ran the whole path live (`npm run live:e2e`: real extraction, `filterPatch`,
+`mergeChart`, the rule table) on "I was thinking of taking ibuprofen for it. I take warfarin, five
+milligrams a day." qwen caught both drugs and R01 fired; `gpt-6-luna` dropped ibuprofen three times in
+three, because rule 6 of the extraction prompt defined `planned` only as a drug the doctor gives. The
+agent widened it to drugs the patient says they will take or are thinking of taking (prompt-26) and,
+unprompted, said it had not re-run the live check. Re-run: both models, six in six, R01 high fires.

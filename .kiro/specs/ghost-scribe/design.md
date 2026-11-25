@@ -270,7 +270,8 @@ final Turn n
 - **Prompt rules (in `prompts.ts`):** extract only what was said in the listed turns; quote the exact words
   in `evidence`; cite turn ids; never infer a diagnosis, vital or drug; return an empty patch when nothing
   new was said; a drug the doctor says "I'll give you" or "let's start" is `planned`, a drug the patient
-  says they take is `current`, "let's stop" or "no ibuprofen" is `dropped`.
+  says they take is `current`, a drug the patient says they will take, are thinking of taking, want to
+  take or have just started is also `planned` (never left out, so the rule table can check it), "let's stop" or "no ibuprofen" is `dropped`.
 - **`filterPatch(patch, turns)`** is pure: drops items whose source ids are unknown or whose evidence is not
   a normalised substring of a cited turn. It reports what it dropped, for the debug panel.
 - **Failure handling:** invalid -> retry once with the validation error appended -> else mark turn
