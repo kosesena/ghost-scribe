@@ -2,6 +2,12 @@
   "synthetic": true,
   "id": "p4-henrik-vance",
   "fullName": "Henrik Vance",
+  "birthDate": "1997-01-30",
+  "idNumber": "SYN-1004",
+  "appointment": {
+    "doctor": "Dr. Anders Holm",
+    "room": "Room 4"
+  },
   "age": 29,
   "conditions": [
     "Seasonal allergies"

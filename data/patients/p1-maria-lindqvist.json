@@ -2,6 +2,12 @@
   "synthetic": true,
   "id": "p1-maria-lindqvist",
   "fullName": "Maria Lindqvist",
+  "birthDate": "1959-01-10",
+  "idNumber": "SYN-1001",
+  "appointment": {
+    "doctor": "Dr. Elin Berg",
+    "room": "Room 2"
+  },
   "age": 67,
   "conditions": [
     "Atrial fibrillation",

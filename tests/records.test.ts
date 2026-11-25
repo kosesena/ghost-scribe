@@ -27,7 +27,7 @@ describe("record loader", () => {
   it("Proves 3.2: a broken file is refused, naming file and field", async () => {
     const tmp = await mkdtemp(path.join(tmpdir(), "rec-"));
     const file = path.join(tmp, "broken.json");
-    await writeFile(file, JSON.stringify({ synthetic: true, id: "b", fullName: "Test Person", age: "old", conditions: [], medications: [], allergies: [], pastNotes: [] }));
+    await writeFile(file, JSON.stringify({ synthetic: true, id: "b", fullName: "Test Person", birthDate: "1980-01-01", idNumber: "SYN-0001", appointment: { doctor: "Dr. A", room: "Room 1" }, age: "old", conditions: [], medications: [], allergies: [], pastNotes: [] }));
     const err = await loadRecord(file).catch((e) => e);
     expect(err).toBeInstanceOf(RecordLoadError);
     expect(err.message).toContain("broken.json");

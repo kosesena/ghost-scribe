@@ -2,6 +2,12 @@
   "synthetic": true,
   "id": "p2-tomas-okafor",
   "fullName": "Tomas Okafor",
+  "birthDate": "1981-01-15",
+  "idNumber": "SYN-1002",
+  "appointment": {
+    "doctor": "Dr. Elin Berg",
+    "room": "Room 1"
+  },
   "age": 45,
   "conditions": [
     "Asthma"

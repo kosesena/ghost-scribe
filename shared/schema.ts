@@ -52,15 +52,44 @@ export const ChartPatchSchema = z.object({
   medications: z.array(MedItemSchema).optional(),
 });
 
+/** ISO calendar date, e.g. 1958-03-14. */
+export const IsoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be an ISO date (YYYY-MM-DD)");
+/** Synthetic ID numbers always start with SYN-, so they can never be real (Req 12.4). */
+export const SynIdSchema = z.string().regex(/^SYN-.+/, 'must start with "SYN-"');
+
 export const PatientRecordSchema = z.object({
   synthetic: z.literal(true),
   id: z.string().min(1),
   fullName: z.string().min(1),
+  birthDate: IsoDateSchema,
+  idNumber: SynIdSchema,
+  appointment: z.object({ doctor: z.string().min(1), room: z.string().min(1) }),
   age: z.number().int().min(0).max(120),
   conditions: z.array(z.string()),
   medications: z.array(z.object({ name: z.string().min(1), dose: z.string().min(1) })),
   allergies: z.array(z.object({ substance: z.string().min(1), reaction: z.string().min(1) })),
   pastNotes: z.array(z.object({ date: z.string(), text: z.string().min(1) })),
+});
+
+export const IdCardSchema = z.object({
+  synthetic: z.literal(true),
+  label: z.string().min(1),
+  idNumber: SynIdSchema,
+  fullName: z.string().min(1),
+  birthDate: IsoDateSchema,
+});
+
+export const CheckInResultSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("match"), record: PatientRecordSchema }),
+  z.object({ kind: z.literal("ambiguous"), candidates: z.array(PatientRecordSchema).min(2) }),
+  z.object({ kind: z.literal("none") }),
+]);
+
+export const CheckInStateSchema = z.object({
+  stage: z.enum(["outside", "inside"]),
+  scanning: z.boolean(),
+  result: CheckInResultSchema.optional(),
+  checkedIn: z.string().optional(),
 });
 
 export const WarningSchema = z.object({
@@ -129,3 +158,6 @@ export type WarningSummary = z.infer<typeof WarningSummarySchema>;
 export type NoteStatement = z.infer<typeof NoteStatementSchema>;
 export type Note = z.infer<typeof NoteSchema>;
 export type Visit = z.infer<typeof VisitSchema>;
+export type IdCard = z.infer<typeof IdCardSchema>;
+export type CheckInResult = z.infer<typeof CheckInResultSchema>;
+export type CheckInState = z.infer<typeof CheckInStateSchema>;

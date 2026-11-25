@@ -2,6 +2,12 @@
   "synthetic": true,
   "id": "p3-priya-nandakumar",
   "fullName": "Priya Nandakumar",
+  "birthDate": "1992-02-20",
+  "idNumber": "SYN-1003",
+  "appointment": {
+    "doctor": "Dr. Anders Holm",
+    "room": "Room 3"
+  },
   "age": 34,
   "conditions": [
     "Depression",

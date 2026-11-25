@@ -147,3 +147,12 @@ patient said they stopped. 292 tests. Its ambiguity notes: `signed` is final per
 swaps in a fresh idle visit; a record medicine still warns after "I stopped it" (the safer reading); the
 first speaker is the lowest turn order, not the first delivered, so a late earlier turn can relabel
 speakers. Check-in (4.12 to 4.17) follows as Phase 4b.
+
+**25 Nov: Phase 4b, AI check-in (`prompt-21`).** Tasks 1.5 to 1.7 and 4.12 to 4.17: records gained a
+synthetic `SYN-` ID number, birth date and appointment (doctor, room); six synthetic ID cards in
+`data/idcards/` (one per patient, a name-and-birth-date fallback, one that matches nobody);
+`shared/checkin.ts` with the deterministic `matchIdCard` (exact ID wins, a name counts only with the exact
+birth date, two matches are never a match), fixed greeting templates, the outside/inside check-in reducer
+and `beginAllowed`; property tests that no mix of visit and check-in actions makes a forbidden visit
+transition. 318 tests. It noted the birth dates are its own invention (kept consistent with each age) and
+that the `/api/idcards` route, check-in panel and store wiring belong to later phases.

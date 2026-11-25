@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ChartPatchSchema, ChartSchema, NoteSchema, VisitSchema, WarningSchema, PatientRecordSchema, TurnSchema } from "../shared/schema";
+import { ChartPatchSchema, ChartSchema, NoteSchema, VisitSchema, WarningSchema, PatientRecordSchema, TurnSchema, IdCardSchema } from "../shared/schema";
 
 const ev = { sourceTurnIds: ["t0"], evidence: "headache" };
 
@@ -48,5 +48,25 @@ describe("schemas", () => {
     expect(VisitSchema.safeParse({ id: "v1", state: "idle", turns: [], chart, acknowledgements: {}, warningsShown: [] }).success).toBe(true);
     const w = { id: "w1", kind: "interaction", severity: "high", drugs: ["warfarin", "ibuprofen"], ruleId: "r1", risk: "Bleeding risk" };
     expect(WarningSchema.safeParse(w).success).toBe(true);
+  });
+
+  const rec = {
+    synthetic: true, id: "x", fullName: "A B", birthDate: "1980-01-01", idNumber: "SYN-1",
+    appointment: { doctor: "Dr. A", room: "Room 1" }, age: 1, conditions: [], medications: [], allergies: [], pastNotes: [],
+  };
+
+  it("Proves 12.4: a record needs a SYN- ID number, an ISO birth date and an appointment", () => {
+    expect(PatientRecordSchema.safeParse(rec).success).toBe(true);
+    expect(PatientRecordSchema.safeParse({ ...rec, idNumber: "12345" }).success).toBe(false);
+    expect(PatientRecordSchema.safeParse({ ...rec, birthDate: "14 March 1980" }).success).toBe(false);
+    expect(PatientRecordSchema.safeParse({ ...rec, appointment: { doctor: "Dr. A" } }).success).toBe(false);
+  });
+
+  it("Proves 12.4: an ID card needs synthetic true, a SYN- number and an ISO birth date", () => {
+    const card = { synthetic: true, label: "L", idNumber: "SYN-1", fullName: "A B", birthDate: "1980-01-01" };
+    expect(IdCardSchema.safeParse(card).success).toBe(true);
+    expect(IdCardSchema.safeParse({ ...card, synthetic: false }).success).toBe(false);
+    expect(IdCardSchema.safeParse({ ...card, idNumber: "ID-1" }).success).toBe(false);
+    expect(IdCardSchema.safeParse({ ...card, birthDate: "1980-1-1" }).success).toBe(false);
   });
 });

@@ -32,14 +32,14 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 - [x] 1.4 Test that every record has `synthetic: true` and that the repo has no key-like strings.
   _Requirements: 9.12, 9.13_
 
-- [ ] 1.5 Check-in schemas (Sena's decision, design 12.18): add `birthDate`, `idNumber` (starts with `SYN-`)
+- [x] 1.5 Check-in schemas (Sena's decision, design 12.18): add `birthDate`, `idNumber` (starts with `SYN-`)
   and `appointment { doctor, room }` to `PatientRecord`; add `IdCard` (`synthetic: true`, label, `idNumber`
   with `SYN-`, `fullName`, `birthDate`), `CheckInResult` and `CheckInState`. Update the schema tests.
   _Requirements: 3.1, 12.4, 12.5_
-- [ ] 1.6 Add `birthDate`, `idNumber` and `appointment` to the 4 synthetic records (other fields unchanged).
+- [x] 1.6 Add `birthDate`, `idNumber` and `appointment` to the 4 synthetic records (other fields unchanged).
   Re-run the record loader tests of 1.3 and 1.4.
   _Requirements: 3.1, 3.2, 9.12_
-- [ ] 1.7 Write the synthetic ID cards in `data/idcards/`: one exact-ID card per patient, one card with an
+- [x] 1.7 Write the synthetic ID cards in `data/idcards/`: one exact-ID card per patient, one card with an
   unknown `SYN-` number and a matching name and birth date, one card that matches nobody. Loader with schema
   validation naming file and field. Tests: every card has `synthetic: true` and a `SYN-` number; a broken card
   is refused with file and field; the shipped set covers match, fallback and none (the ambiguous case is a
@@ -118,29 +118,29 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 - [x] 4.11 **[PBT]** Shown warnings equal `checkMedications` of the current list after any edit sequence.
   _Requirements: 6.9_
 
-- [ ] 4.12 `shared/checkin.ts`: `matchIdCard(card, records)` (exact ID number, then normalised full name plus
+- [x] 4.12 `shared/checkin.ts`: `matchIdCard(card, records)` (exact ID number, then normalised full name plus
   exact birth date, else none; candidates sorted by record id; no LLM). Example tests: match by ID, ID wins
   over a conflicting name, fallback by name and birth date, wrong birth date gives none, off-by-one ID gives
   none, two-record fixture gives ambiguous.
   _Requirements: 12.5, 12.8_
-- [ ] 4.13 **[PBT]** `matchIdCard`: exact ID returns that record whatever the name; name and birth date only
+- [x] 4.13 **[PBT]** `matchIdCard`: exact ID returns that record whatever the name; name and birth date only
   when no ID matches; a different birth date never matches; all and only matches are listed, independent of
   record order; two or more matches never give a match; no match gives none.
   _Requirements: 12.8_
-- [ ] 4.14 `buildGreeting(state)`: welcome, match (full name, doctor, room from the record) and choice
+- [x] 4.14 `buildGreeting(state)`: welcome, match (full name, doctor, room from the record) and choice
   templates. **[PBT]** for any record the match line contains the full name, doctor and room exactly, and the
   same input gives the same text. Unit test: nothing in `shared/checkin.ts` imports a network or LLM client.
   _Requirements: 12.7_
-- [ ] 4.15 `reduceCheckIn` and `beginAllowed`: stage `outside -> inside` on Enter, `inside -> outside` on
+- [x] 4.15 `reduceCheckIn` and `beginAllowed`: stage `outside -> inside` on Enter, `inside -> outside` on
   return to `idle` or reload; `scan`, `choose`, `detach` actions; `checkedIn` set only by a match or a choice.
   **[PBT]** for any action sequence Begin is allowed only in `inside` and the stage takes no other
   transition.
   _Requirements: 12.2, 12.5, 12.1_
-- [ ] 4.16 **[PBT]** Extend the generator of 4.2 with check-in actions: no sequence produces a visit
+- [x] 4.16 **[PBT]** Extend the generator of 4.2 with check-in actions: no sequence produces a visit
   transition that 1.7 forbids, and check-in actions never change the state, transcript, chart or warnings of a
   running visit.
   _Requirements: 12.1, 1.7_
-- [ ] 4.17 Begin with a checked-in record: the visit starts with that record attached, key terms built from it,
+- [x] 4.17 Begin with a checked-in record: the visit starts with that record attached, key terms built from it,
   later name matches ignored (3.5); without a check-in the name fallback attaches the record as before.
   _Requirements: 12.5, 3.3, 3.5, 2.9_
 
