@@ -165,29 +165,29 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 ## Phase 6: Server
 
-- [ ] 6.1 Server skeleton: bind `127.0.0.1`, local-origin check, start-up check for
+- [x] 6.1 Server skeleton: bind `127.0.0.1`, local-origin check, start-up check for
   `ASSEMBLYAI_API_KEY`, request schema validation, 400 on invalid bodies.
   _Requirements: 9.1, 9.5, 9.7, 9.9_
-- [ ] 6.2 `redact()` and use it in every log and error path. **[PBT]** no generated input leaves the key
+- [x] 6.2 `redact()` and use it in every log and error path. **[PBT]** no generated input leaves the key
   value in the output.
   _Requirements: 9.2_
-- [ ] 6.3 `GET /api/token`: mint a fresh token each call; return only token and expiry; error path with
+- [x] 6.3 `GET /api/token`: mint a fresh token each call; return only token and expiry; error path with
   mocked fetch.
   _Requirements: 9.3, 9.4, 9.6_
-- [ ] 6.4 `GET /api/patients` and `GET /api/patients/:id` from JSON files.
+- [x] 6.4 `GET /api/patients` and `GET /api/patients/:id` from JSON files.
   _Requirements: 3.1, 3.10, 9.1_
-- [ ] 6.5 Atomic JSON store (write temp, rename) and `POST /api/notes` (stores the signed note with the full transcript, no audio); test a
+- [x] 6.5 Atomic JSON store (write temp, rename) and `POST /api/notes` (stores the signed note with the full transcript, no audio); test a
   simulated write failure.
   _Requirements: 7.14, 7.16, 7.18, 9.8, 9.11_
-- [ ] 6.6 Gateway client: chat completions with JSON schema, temperature 0, 30 s timeout, queue at 30
+- [x] 6.6 Gateway client: chat completions with JSON schema, temperature 0, 30 s timeout, queue at 30
   requests per minute, `Retry-After` handling.
   _Requirements: 4.3, 4.13, 9.10_
-- [ ] 6.7 Extraction prompt and `POST /api/extract` (prompt snapshot test; no network in tests).
+- [x] 6.7 Extraction prompt and `POST /api/extract` (prompt snapshot test; no network in tests).
   _Requirements: 4.2, 4.3, 4.15_
-- [ ] 6.8 Note prompt and `POST /api/note`.
+- [x] 6.8 Note prompt and `POST /api/note`.
   _Requirements: 7.4, 7.7, 7.8_
 
-- [ ] 6.9 `GET /api/idcards`: read the synthetic cards from `data/idcards/`, validate each, name the file and
+- [x] 6.9 `GET /api/idcards`: read the synthetic cards from `data/idcards/`, validate each, name the file and
   field on failure; no write route. Test with a broken card file.
   _Requirements: 9.1, 12.4, 12.9_
 

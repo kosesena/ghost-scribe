@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite --config vite.config.ts",
     "test": "vitest run",
+    "server": "tsx server/index.ts",
     "lint": "tsc --noEmit",
     "check:pbt": "tsx scripts/check-pbt.ts",
     "mockup": "(sleep 1 && open http://localhost:5174/room-mockup.html) & python3 -m http.server 5174 -d docs/design",

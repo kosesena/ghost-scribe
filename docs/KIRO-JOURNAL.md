@@ -164,3 +164,12 @@ sections; any warnings it writes are ignored, Req 7.9), a fallback note with no 
 parse with an exact round trip (sources ride in hidden comments), and signing that adds the note to the
 record's past notes. 330 tests. Its choices: assessment and follow-up may cite only doctor turns; signing
 returns the entry and the caller writes the file before moving the visit to `signed` (Req 7.18).
+
+**25 Nov: Phase 6, server (`prompt-23`).** Tasks 6.1 to 6.9 in `server/`: bound to 127.0.0.1 with local
+Host and Origin checks, a start-up check that names a missing `ASSEMBLYAI_API_KEY` without printing any
+value, `redact()` on every log and error path (property-tested), a fresh streaming token per call, records
+and synthetic ID cards from JSON, atomic note storage with path-safe ids, and the LLM Gateway client
+(temperature 0, JSON schema, 30 s timeout, 30 requests a minute, `Retry-After` on 429) with the extraction
+and note prompts under a snapshot test. No network in tests. 365 tests. It flagged its default model
+`gpt-6-luna` for confirmation; Claude Code checked AssemblyAI's model page: it exists and is the page's
+pick for extraction from short conversations (override with `LLM_MODEL`).
