@@ -193,24 +193,24 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 ## Phase 7: Streaming client
 
-- [ ] 7.1 WAV reader and PCM framer (16 kHz mono 16-bit, 50 ms frames); unit test frame sizes.
+- [x] 7.1 WAV reader and PCM framer (16 kHz mono 16-bit, 50 ms frames); unit test frame sizes.
   _Requirements: 2.4, 8.3_
-- [ ] 7.2 `AudioSource` interface, `FileSource` (real-time pacing, speed-up option).
+- [x] 7.2 `AudioSource` interface, `FileSource` (real-time pacing, speed-up option).
   _Requirements: 8.2, 8.3, 8.5_
-- [ ] 7.3 `MicSource` with AudioWorklet downsampling to 16 kHz; permission-denied path.
+- [x] 7.3 `MicSource` with AudioWorklet downsampling to 16 kHz; permission-denied path.
   _Requirements: 2.4, 2.12_
-- [ ] 7.4 `StreamClient`: token fetch, URL with parameters (`keyterms_prompt` as a JSON string), `Begin`
+- [x] 7.4 `StreamClient`: token fetch, URL with parameters (`keyterms_prompt` as a JSON string), `Begin`
   model check, send frames, parse `Turn` and `Termination`. Tested against a fake WebSocket server.
   _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6_
-- [ ] 7.4a `StreamClient.updateKeyTerms(terms)`: send `{"type":"UpdateConfiguration","keyterms_prompt":[...]}`
+- [x] 7.4a `StreamClient.updateKeyTerms(terms)`: send `{"type":"UpdateConfiguration","keyterms_prompt":[...]}`
   (array, replaces the whole set) on the open socket without reconnecting. Test with the fake server that
   the message is sent once, the socket stays open, and the terms are kept for a later reconnect.
   _Requirements: 3.8, 2.9_
-- [ ] 7.5 Reconnect with fresh token, 3 attempts, growing delay, per-connection `epoch` offset for turn ids
+- [x] 7.5 Reconnect with fresh token, 3 attempts, growing delay, per-connection `epoch` offset for turn ids
   (numbering is per connection); tests with the fake server dropping connections and restarting
   `turn_order` at 0.
   _Requirements: 2.10, 2.11, 9.4_
-- [ ] 7.6 End-visit sequence: `Terminate`, wait for `Termination`, stop audio, drain extraction queue.
+- [x] 7.6 End-visit sequence: `Terminate`, wait for `Termination`, stop audio, drain extraction queue.
   _Requirements: 1.4_
 
 ## Phase 8: Pipeline

@@ -173,3 +173,11 @@ and synthetic ID cards from JSON, atomic note storage with path-safe ids, and th
 and note prompts under a snapshot test. No network in tests. 365 tests. It flagged its default model
 `gpt-6-luna` for confirmation; Claude Code checked AssemblyAI's model page: it exists and is the page's
 pick for extraction from short conversations (override with `LLM_MODEL`).
+
+**25 Nov: Phase 7, streaming client (`prompt-24`).** Tasks 7.1 to 7.6: a WAV reader and 50 ms PCM framer,
+`FileSource` (real-time pacing) and `MicSource` (AudioWorklet forwards raw samples, downsampling happens
+on the main thread so it is testable, permission errors point to demo mode), and `StreamClient` (short-
+lived token only, key terms in the URL and via `UpdateConfiguration`, three reconnects with a fresh
+token and growing delay, turn ids offset per connection epoch, the `Terminate` end sequence). Socket,
+fetch and sleep are injected; tests use a fake server and no network. 391 tests. Left for Phase 8: wiring
+frames to the socket and the extraction queue. The real microphone path is untested in a browser yet.
