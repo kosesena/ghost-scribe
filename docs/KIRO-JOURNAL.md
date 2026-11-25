@@ -206,3 +206,12 @@ the same request because the server drops the validation error.
 Phase 8 store and pipeline once above `ViewHost` and feeds the room real state; Begin starts the
 microphone. `?state=` still renders the fixtures for screenshots and tests. Vite proxies `/api` to the
 server on 8787. The agent said plainly it had not run the live path against a real server or microphone.
+
+**25 Nov 23:19: first live visit with a real voice.** Sena walked into the villa, pressed Begin and said
+"My right knee has ached for about a week. I was thinking of taking ibuprofen for it. I take warfarin,
+5 mg a day." Chrome microphone, AssemblyAI streaming, `gpt-6-luna` extraction, `filterPatch`,
+`mergeChart` and the rule table did the rest: the wall chart filled (chief complaint, "right knee ache,
+about a week", ibuprofen planned, warfarin 5 mg current), the HIGH ibuprofen + warfarin card appeared,
+and "See rule R01 in the Rule Room" offered the drawer. One voice was labelled DOCTOR, as designed (the
+first speaker is the doctor; Swap speakers corrects it). Claude Code had wired the missing check-in
+"enter" step so Begin is not refused once inside.
