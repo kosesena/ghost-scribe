@@ -201,3 +201,8 @@ wiring. A full scripted visit runs in `tests/pipeline.integration.test.ts` with 
 LLM; a property test shows patches land in turn order for any arrival timing. 425 tests. It handed over
 a five-step list for task 9.1 (store to screen) and noted that a retried invalid answer currently resends
 the same request because the server drops the validation error.
+
+**25 Nov: task 9.1, the screen goes live (`prompt-28`).** Without `?state=`, `App.tsx` now builds the
+Phase 8 store and pipeline once above `ViewHost` and feeds the room real state; Begin starts the
+microphone. `?state=` still renders the fixtures for screenshots and tests. Vite proxies `/api` to the
+server on 8787. The agent said plainly it had not run the live path against a real server or microphone.

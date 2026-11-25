@@ -234,7 +234,7 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 ## Phase 9: Interface
 
-- [ ] 9.1 React app shell (`App.tsx`, store provider, `Controls`, `StatusBar`): Begin/End controls, connection state, demo label, synthetic-data line, English text. Mount the store, pipeline and stream above the view layer so a view switch never remounts them (see 9.12).
+- [x] 9.1 React app shell (`App.tsx`, store provider, `Controls`, `StatusBar`): Begin/End controls, connection state, demo label, synthetic-data line, English text. Mount the store, pipeline and stream above the view layer so a view switch never remounts them (see 9.12).
   _Requirements: 1.1, 1.3, 10.3, 10.7, 10.8, 8.6_
 - [ ] 9.2 `Transcript` component: partial turn, final turns, speaker labels, swap control, per-turn status.
   _Requirements: 2.5, 2.6, 2.7, 4.12, 4.5_
