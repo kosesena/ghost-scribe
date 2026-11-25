@@ -261,7 +261,7 @@ because it uses turn ids.
 final Turn n
   -> queue (serial, in order; Req 4.11)
   -> POST /api/extract { turnId, turns[n-6..n], chart, record summary }
-  -> server: build prompt, call Gateway (temperature 0, JSON schema response_format), 30 s timeout
+  -> server: build prompt, call Gateway (temperature 0 only if the model accepts it; JSON schema as response_format, or in the system prompt with fence-stripping if the model rejects response_format), 30 s timeout
   -> server returns raw JSON
   -> client: zod validate (Req 4.4)  -> filterPatch (Req 4.7, 4.8) -> normalise meds (Req 4.9, 4.10)
   -> mergeChart (Req 5.x) -> store -> checkMedications (Req 6.9) -> UI

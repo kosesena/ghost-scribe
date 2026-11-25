@@ -1,0 +1,89 @@
+22:02:50 WARNING kiro_crew.config.loader: Config: enum violation at 'slack.code_channel_defaults.approval_mode': allowed values ['ask', 'trust_reads', 'trust'], got None; value kept (validated by its consumer)
+22:02:50 WARNING kiro_crew.sandbox: SECURITY: cgroup v2 scope enforcement unavailable (not Linux); agent subprocess fork-bomb / memory-DoS ceilings are NOT enforced on this host. RLIMIT_NOFILE still applies. See https://github.com/kirodotdev/KiroCrew/blob/main/docs/architecture/resource-protection.md
+
+   _  ___            ___
+  | |/ (_)_ _ ___   / __|_ _ _____ __ __
+  | ' <| | '_/ _ \ | (__| '_/ -_) V  V /
+  |_|\_\_|_| \___/  \___|_| \___|\_/\_/
+
+  👻 Your personal AI agent
+
+
+Type your message (Ctrl+D or 'exit' to quit)
+
+you> Work in /Users/kosesena/Desktop/ghost-scribe (use full paths in every command). A live check against the AssemblyAI LLM Gateway on 25 Nov found: gpt-6-luna and the Claude models reject the temperature parameter ("model gpt-6-luna does not support temperature"); gpt-6-luna accepts response_format json_schema and extracted a sample turn correctly without temperature; qwen3.5-4b-32k-fast rejects response_format. Change server/llm.ts so temperature is sent only for models that support it, and when a model does not support response_format the JSON schema goes into the system prompt and the reply is parsed as JSON (strip code fences). Keep gpt-6-luna as default. Update the matching lines in .kiro/specs/ghost-scribe/requirements.md and design.md (they say temperature 0) to match. Add tests with fakes, no network. Run npm test and npm run lint until they pass. Do not touch client/, .env.local, docs/ or git. Summarise. 
+[0m[?25h
+Permission required: Read File
+Tool: read_file
+Path: /Users/kosesena/Desktop/ghost-scribe/server/llm.ts
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+[0m[?25h
+Permission required: Grep Search
+Tool: grep_search
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered n]]
+n
+[0m[?25h
+Permission required: ls /Users/kosesena/Desktop/ghost-scribe /Users/kosesena/Desktop/ghost-scribe/server; cat /Users/kosesena/Desktop/ghost-scribe/package.json
+Command: ls /Users/kosesena/Desktop/ghost-scribe /Users/kosesena/Desktop/ghost-scribe/server; cat /Users/kosesena/Desktop/ghost-scribe/package.json
+Tool: run_command
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+[0m[?25h
+Permission required: cd /Users/kosesena/Desktop/ghost-scribe && grep -rniE "temperature|gpt-|qwen|claude" --include=* server tests shared scripts .kiro/specs/ghost-scribe/requirements.md .kiro/specs/ghost-scribe/design.md | grep -v node_modules | head -40; ls tests
+Command: cd /Users/kosesena/Desktop/ghost-scribe && grep -rniE "temperature|gpt-|qwen|claude" --include=* server tests shared scripts .kiro/specs/ghost-scribe/requirements.md .kiro/specs/ghost-scribe/design.md | grep -v node_modules | head -40; ls t... [truncated]
+Tool: run_command
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+[0m[?25h
+Permission required: cd /Users/kosesena/Desktop/ghost-scribe && grep -rniE "temperature|gpt-|qwen|claude" server tests shared scripts .kiro/specs/ghost-scribe/requirements.md .kiro/specs/ghost-scribe/design.md | head -40; sed -n 1,60p tests/llm.test.ts
+Command: cd /Users/kosesena/Desktop/ghost-scribe && grep -rniE "temperature|gpt-|qwen|claude" server tests shared scripts .kiro/specs/ghost-scribe/requirements.md .kiro/specs/ghost-scribe/design.md | head -40; sed -n 1,60p tests/llm.test.ts
+Tool: run_command
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+[0m[?25h
+Permission required: cd /Users/kosesena/Desktop/ghost-scribe && sed -n 138,142p .kiro/specs/ghost-scribe/requirements.md; sed -n 262,266p .kiro/specs/ghost-scribe/design.md; sed -n 1,3p tests/llm.test.ts >/dev/null; grep -n "model" server/index.ts | head
+Command: cd /Users/kosesena/Desktop/ghost-scribe && sed -n 138,142p .kiro/specs/ghost-scribe/requirements.md; sed -n 262,266p .kiro/specs/ghost-scribe/design.md; sed -n 1,3p tests/llm.test.ts >/dev/null; grep -n "model" server/index.ts | head
+Tool: run_command
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+Now the edits.[0m[?25h
+Permission required: cd /Users/kosesena/Desktop/ghost-scribe && python3 - <<'EOF' import re p='server/llm.ts'; s=open(p).read() s=s.replace("chat completions with a JSON schema, temperature 0, 30 s timeout","chat completions with a JSON schema (temperature 0 where the model accepts it), 30 s timeout") s=s.replace('''export interface GatewayOptions {''','''/** What a model accepts. Found by a live check on 25 Nov: gpt-6-luna and the Claude models reject temperature; * qwen models reject response_format. Unknown models get both, as before. */ export interface ModelCaps { temperature: boolean; responseFormat: boolean; } export function modelCaps(model: string): ModelCaps { const m = model.toLowerCase(); return { temperature: !(m.startsWith("gpt-6-luna") || m.includes("claude")), responseFormat: !m.startsWith("qwen"), }; } /** Parses a model reply as JSON, ignoring a surrounding ``` or ```json code fence. */ export function parseJsonReply(content: string): unknown { const t = content.trim(); const fenced = /^```[a-zA-Z0-9]*\\s*\\n?([\\s\\S]*?)\\n?\\s*```$/.exec(t); return JSON.parse(fenced ? fenced[1]! : t); } export interface GatewayOptions {''',1) s=s.replace(" maxWaitMs?: number;\n}"," maxWaitMs?: number;\n /** Overrides what modelCaps says about the model. */\n caps?: Partial<ModelCaps>;\n}",1) s=s.replace(" const fail = ("," const caps = { ...modelCaps(opts.model), ...opts.caps };\n const fail = (",1) old=s[s.index(" body: JSON.stringify({"):s.index(" signal: ctl.signal,")] new=''' body: JSON.stringify(buildBody(req)), ''' s=s.replace(old,new) s=s.replace(" async function call(",''' function buildBody(req: ChatRequest): Record<string, unknown> { const body: Record<string, unknown> = { model: opts.model }; if (caps.temperature) body["temperature"] = 0; if (caps.responseFormat) { body["messages"] = req.messages; body["response_format"] = { type: "json_schema", json_schema: { name: req.schemaName, schema: req.schema } }; } else { const note = `Reply with only a JSON object that matches this JSON schema, with no other text:\\n${JSON.stringify(req.schema)}`; const first = req.messages[0]; body["messages"] = first?.role === "system" ? [{ role: "system", content: `${first.content}\\n\\n${note}` }, ...req.messages.slice(1)] : [{ role: "system", content: note }, ...req.messages]; } return body; } async function call(''',1) s=s.replace("return JSON.parse(content);","return parseJsonReply(content);") open(p,'w').write(s) p='tests/llm.test.ts'; s=open(p).read() s=s.replace('import { createGateway, GatewayError, parseRetryAfter }','import { createGateway, GatewayError, modelCaps, parseJsonReply, parseRetryAfter }') s=s.rstrip()+''' describe("model capabilities", () => { const bodyOf = (c: { init: RequestInit }) => JSON.parse(String(c.init.body)); it("gpt-6-luna and Claude models get no temperature but keep response_format", async () => { for (const model of ["gpt-6-luna", "claude-sonnet-4"]) { const { gw, calls } = setup([() => ok({ a: 1 })], { model }); await gw.chat(req); const body = bodyOf(calls[0]!); expect("temperature" in body).toBe(false); expect(body.response_format.type).toBe("json_schema"); } }); it("a model without response_format gets the schema in the system prompt and its fenced reply is parsed", async () => { const fenced = () => new Response(JSON.stringify({ choices: [{ message: { content: '```json\\n{"a":1}\\n```' } }] }), { status: 200 }); const { gw, calls } = setup([fenced], { model: "qwen3.5-4b-32k-fast" }); expect(await gw.chat({ ...req, messages: [{ role: "system", content: "sys" }, { role: "user", content: "hi" }] })).toEqual({ a: 1 }); const body = bodyOf(calls[0]!); expect("response_format" in body).toBe(false); expect(body.temperature).toBe(0); expect(body.messages).toHaveLength(2); expect(body.messages[0].content).toContain("sys"); expect(body.messages[0].content).toContain('{"type":"object"}'); }); it("adds a system message when the request has none", async () => { const { gw, calls } = setup([() => ok({})], { model: "qwen3.5-4b-32k-fast" }); await gw.chat(req); const body = bodyOf(calls[0]!); expect(body.messages.map((m: { role: string }) => m.role)).toEqual(["system", "user"]); }); it("caps can be overridden, and unknown models get both features", () => { expect(modelCaps("m")).toEqual({ temperature: true, responseFormat: true }); expect(modelCaps("gpt-6-luna")).toEqual({ temperature: false, responseFormat: true }); expect(modelCaps("qwen3.5-4b-32k-fast")).toEqual({ temperature: true, responseFormat: false }); }); it("parseJsonReply strips code fences and rejects non-JSON", () => { expect(parseJsonReply('{"a":1}')).toEqual({ a: 1 }); expect(parseJsonReply('```\\n{"a":1}\\n```')).toEqual({ a: 1 }); expect(parseJsonReply('```json\\n{"a":1}```')).toEqual({ a: 1 }); expect(() => parseJsonReply("nope")).toThrow(); }); }); ''' open(p,'w').write(s) p='.kiro/specs/ghost-scribe/requirements.md'; s=open(p).read() s=s.replace("strict JSON using the extraction schema, and shall set\ntemperature to 0.","strict JSON using the extraction schema. It shall set\ntemperature to 0 only for models that accept it (gpt-6-luna and the Claude models reject it). For a model that rejects\nresponse_format (qwen3.5-4b-32k-fast), it shall put the JSON schema in the system prompt and parse the reply as JSON,\nstripping code fences.") open(p,'w').write(s) p='.kiro/specs/ghost-scribe/design.md'; s=open(p).read() s=s.replace("call Gateway (temperature 0, JSON schema response_format)","call Gateway (temperature 0 only if the model accepts it; JSON schema as response_format, or in the system prompt with fence-stripping if the model rejects response_format)") open(p,'w').write(s) EOF npm test 2>&1 | tail -15; npm run lint 2>&1 | tail -15
+Command: cd /Users/kosesena/Desktop/ghost-scribe && python3 - <<'EOF' import re p='server/llm.ts'; s=open(p).read() s=s.replace("chat completions with a JSON schema, temperature 0, 30 s timeout","chat completions with a JSON schema (temperature 0 wh... [truncated]
+Tool: run_command
+   [y] allow once  [n] deny (default)  [o] other (reply to the agent): 
+[[DRIVER answered y]]
+y
+`server/llm.ts` now sends `temperature` only to models that accept it, and falls back to a prompt-based schema for models that reject `response_format`. `npm test` passes (38 files, 396 tests) and `npm run lint` is clean. I didn't call the live gateway, so the new behaviour is tested only with fakes.
+
+**Changes in `server/llm.ts`**
+- **Per-model support:** a new `modelCaps(model)` decides what each model gets.
+  - `gpt-6-luna` and any model with "claude" in the name get no `temperature`.
+  - Models starting with `qwen` get no `response_format`.
+  - Unknown models get both, as before.
+  - `GatewayOptions` has a new optional `caps` field to override this.
+- **No `response_format`:** the JSON schema is added to the system prompt. If the request has no system message, one is added at the start.
+- **Fenced replies:** a new `parseJsonReply` strips ``` and ```json fences before parsing the reply as JSON. It is used for every reply, so a fenced answer from any model now parses.
+- **Default model:** `gpt-6-luna` stays the default in `server/index.ts`, which I didn't change.
+
+**Spec edits**
+- `requirements.md` 4.3 now says temperature 0 applies only to models that accept it. It also describes the schema-in-prompt fallback.
+- `design.md` line 264 says the same in the extraction flow.
+
+**Tests in `tests/llm.test.ts`**
+- `gpt-6-luna` and Claude requests carry no `temperature` but keep `response_format`.
+- A `qwen3.5-4b-32k-fast` request has the schema in the system prompt, sends no `response_format`, and its fenced reply is parsed.
+- A system message is added when the request has none.
+- `modelCaps` returns the expected values for `m`, `gpt-6-luna` and the qwen model.
+- `parseJsonReply` handles plain JSON, fenced JSON, and non-JSON.
+- The existing "sends temperature 0" test still passes, because it uses the unknown model `m`.
+
+I didn't touch `client/`, `.env.local`, `docs/` or git.
+
+you> 

@@ -137,8 +137,10 @@ and show which file failed.
 medications mentioned as current, and medications planned.
 4.2 When a final turn is added, the system shall send the LLM Gateway the turn, a window of the previous
 turns, and the current chart, and ask for a JSON patch that matches the extraction schema.
-4.3 The system shall request the response in strict JSON using the extraction schema, and shall set
-temperature to 0.
+4.3 The system shall request the response in strict JSON using the extraction schema. It shall set
+temperature to 0 only for models that accept it (gpt-6-luna and the Claude models reject it). For a model that rejects
+response_format (qwen3.5-4b-32k-fast), it shall put the JSON schema in the system prompt and parse the reply as JSON,
+stripping code fences.
 4.4 The system shall validate each LLM response against the schema before using it, and shall discard an
 invalid response without changing the chart.
 4.5 If an LLM response is invalid, then the system shall retry once, and if the retry is also invalid, then

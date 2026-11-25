@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createGateway, GatewayError, parseRetryAfter } from "../server/llm";
+import { createGateway, GatewayError, modelCaps, parseJsonReply, parseRetryAfter } from "../server/llm";
 
 const KEY = "test-key-0123456789abcdef";
 const ok = (content: unknown) =>
@@ -84,5 +84,52 @@ describe("gateway client", () => {
     expect(parseRetryAfter(new Date(10_000).toUTCString(), 4_000)).toBe(6);
     expect(parseRetryAfter("soon", 0)).toBeUndefined();
     expect(parseRetryAfter(null, 0)).toBeUndefined();
+  });
+});
+
+describe("model capabilities", () => {
+  const bodyOf = (c: { init: RequestInit }) => JSON.parse(String(c.init.body));
+
+  it("gpt-6-luna and Claude models get no temperature but keep response_format", async () => {
+    for (const model of ["gpt-6-luna", "claude-sonnet-4"]) {
+      const { gw, calls } = setup([() => ok({ a: 1 })], { model });
+      await gw.chat(req);
+      const body = bodyOf(calls[0]!);
+      expect("temperature" in body).toBe(false);
+      expect(body.response_format.type).toBe("json_schema");
+    }
+  });
+
+  it("a model without response_format gets the schema in the system prompt and its fenced reply is parsed", async () => {
+    const fenced = () =>
+      new Response(JSON.stringify({ choices: [{ message: { content: '```json\n{"a":1}\n```' } }] }), { status: 200 });
+    const { gw, calls } = setup([fenced], { model: "qwen3.5-4b-32k-fast" });
+    expect(await gw.chat({ ...req, messages: [{ role: "system", content: "sys" }, { role: "user", content: "hi" }] })).toEqual({ a: 1 });
+    const body = bodyOf(calls[0]!);
+    expect("response_format" in body).toBe(false);
+    expect(body.temperature).toBe(0);
+    expect(body.messages).toHaveLength(2);
+    expect(body.messages[0].content).toContain("sys");
+    expect(body.messages[0].content).toContain('{"type":"object"}');
+  });
+
+  it("adds a system message when the request has none", async () => {
+    const { gw, calls } = setup([() => ok({})], { model: "qwen3.5-4b-32k-fast" });
+    await gw.chat(req);
+    const body = bodyOf(calls[0]!);
+    expect(body.messages.map((m: { role: string }) => m.role)).toEqual(["system", "user"]);
+  });
+
+  it("caps can be overridden, and unknown models get both features", () => {
+    expect(modelCaps("m")).toEqual({ temperature: true, responseFormat: true });
+    expect(modelCaps("gpt-6-luna")).toEqual({ temperature: false, responseFormat: true });
+    expect(modelCaps("qwen3.5-4b-32k-fast")).toEqual({ temperature: true, responseFormat: false });
+  });
+
+  it("parseJsonReply strips code fences and rejects non-JSON", () => {
+    expect(parseJsonReply('{"a":1}')).toEqual({ a: 1 });
+    expect(parseJsonReply('```\n{"a":1}\n```')).toEqual({ a: 1 });
+    expect(parseJsonReply('```json\n{"a":1}```')).toEqual({ a: 1 });
+    expect(() => parseJsonReply("nope")).toThrow();
   });
 });

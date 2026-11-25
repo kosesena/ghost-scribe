@@ -1,4 +1,4 @@
-// LLM Gateway client: chat completions with a JSON schema, temperature 0, 30 s timeout, a queue that keeps
+// LLM Gateway client: chat completions with a JSON schema (temperature 0 where the model accepts it), 30 s timeout, a queue that keeps
 // to 30 requests per minute, and Retry-After handling on 429 (Req 4.3, 4.13, 9.10).
 import { redact } from "../shared/redact";
 
@@ -26,6 +26,28 @@ export class GatewayError extends Error {
   }
 }
 
+/** What a model accepts. Found by a live check on 25 Nov: gpt-6-luna and the Claude models reject temperature;
+ * qwen models reject response_format. Unknown models get both, as before. */
+export interface ModelCaps {
+  temperature: boolean;
+  responseFormat: boolean;
+}
+
+export function modelCaps(model: string): ModelCaps {
+  const m = model.toLowerCase();
+  return {
+    temperature: !(m.startsWith("gpt-6-luna") || m.includes("claude")),
+    responseFormat: !m.startsWith("qwen"),
+  };
+}
+
+/** Parses a model reply as JSON, ignoring a surrounding ``` or ```json code fence. */
+export function parseJsonReply(content: string): unknown {
+  const t = content.trim();
+  const fenced = /^```[a-zA-Z0-9]*\s*\n?([\s\S]*?)\n?\s*```$/.exec(t);
+  return JSON.parse(fenced ? fenced[1]! : t);
+}
+
 export interface GatewayOptions {
   apiKey: string;
   model: string;
@@ -37,6 +59,8 @@ export interface GatewayOptions {
   maxTries?: number;
   defaultBackoffMs?: number;
   maxWaitMs?: number;
+  /** Overrides what modelCaps says about the model. */
+  caps?: Partial<ModelCaps>;
 }
 
 export interface Gateway {
@@ -62,6 +86,7 @@ export function createGateway(opts: GatewayOptions): Gateway {
   const maxTries = opts.maxTries ?? 3;
   const defaultBackoffMs = opts.defaultBackoffMs ?? 2_000;
   const maxWaitMs = opts.maxWaitMs ?? 30_000;
+  const caps = { ...modelCaps(opts.model), ...opts.caps };
   const fail = (kind: GatewayError["kind"], text: string, retry?: number) =>
     new GatewayError(kind, redact(text, opts.apiKey), retry);
 
@@ -92,18 +117,30 @@ export function createGateway(opts: GatewayOptions): Gateway {
     }
   }
 
+  function buildBody(req: ChatRequest): Record<string, unknown> {
+    const body: Record<string, unknown> = { model: opts.model };
+    if (caps.temperature) body["temperature"] = 0;
+    if (caps.responseFormat) {
+      body["messages"] = req.messages;
+      body["response_format"] = { type: "json_schema", json_schema: { name: req.schemaName, schema: req.schema } };
+    } else {
+      const note = `Reply with only a JSON object that matches this JSON schema, with no other text:\n${JSON.stringify(req.schema)}`;
+      const first = req.messages[0];
+      body["messages"] =
+        first?.role === "system"
+          ? [{ role: "system", content: `${first.content}\n\n${note}` }, ...req.messages.slice(1)]
+          : [{ role: "system", content: note }, ...req.messages];
+    }
+    return body;
+  }
+
   async function call(req: ChatRequest, ctl: AbortController): Promise<unknown> {
     let res: Response;
     try {
       res = await doFetch(GATEWAY_URL, {
         method: "POST",
         headers: { Authorization: opts.apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: opts.model,
-          temperature: 0,
-          messages: req.messages,
-          response_format: { type: "json_schema", json_schema: { name: req.schemaName, schema: req.schema } },
-        }),
+        body: JSON.stringify(buildBody(req)),
         signal: ctl.signal,
       });
     } catch (err) {
@@ -124,7 +161,7 @@ export function createGateway(opts: GatewayOptions): Gateway {
     const content = (body as { choices?: { message?: { content?: unknown } }[] })?.choices?.[0]?.message?.content;
     if (typeof content !== "string") throw fail("bad-response", "the LLM Gateway answer has no message content");
     try {
-      return JSON.parse(content);
+      return parseJsonReply(content);
     } catch {
       throw fail("bad-response", "the model did not return valid JSON");
     }
