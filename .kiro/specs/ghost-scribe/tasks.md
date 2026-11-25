@@ -215,19 +215,19 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 ## Phase 8: Pipeline
 
-- [ ] 8.1 Extraction queue: serial, in order, validate, filter, retry once, 429 back-off, failed marking.
+- [x] 8.1 Extraction queue: serial, in order, validate, filter, retry once, 429 back-off, failed marking.
   _Requirements: 4.2, 4.4, 4.5, 4.11, 4.12, 4.13, 4.14_
-- [ ] 8.2 Wire turns → name matcher → record open → rebuilt key terms → `UpdateConfiguration` (no
+- [x] 8.2 Wire turns → name matcher → record open → rebuilt key terms → `UpdateConfiguration` (no
   reconnect).
   _Requirements: 3.3, 3.7, 3.8, 2.9_
-- [ ] 8.3 Wire chart patches → merge → checks → store.
+- [x] 8.3 Wire chart patches → merge → checks → store.
   _Requirements: 5.1, 6.9_
-- [ ] 8.4 Note generation flow: build input, call server, validate, retry, fallback.
+- [x] 8.4 Note generation flow: build input, call server, validate, retry, fallback.
   _Requirements: 1.5, 7.1, 7.4, 7.11, 7.12_
-- [ ] 8.5 Pipeline integration test with fake WebSocket and stub LLM covering a full scripted visit.
+- [x] 8.5 Pipeline integration test with fake WebSocket and stub LLM covering a full scripted visit.
   _Requirements: 8.5, 8.7_
 
-- [ ] 8.6 Wire check-in: `CheckIn` state in the store, cards from `/api/idcards`, scan -> `matchIdCard` ->
+- [x] 8.6 Wire check-in: `CheckIn` state in the store, cards from `/api/idcards`, scan -> `matchIdCard` ->
   record open (record panel, profile card, key terms), choice and "Not this patient". Integration test with a
   stub fetch that check-in makes no LLM request and no request other than the card list.
   _Requirements: 12.5, 12.7, 12.12_

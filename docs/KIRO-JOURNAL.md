@@ -191,3 +191,13 @@ milligrams a day." qwen caught both drugs and R01 fired; `gpt-6-luna` dropped ib
 three, because rule 6 of the extraction prompt defined `planned` only as a drug the doctor gives. The
 agent widened it to drugs the patient says they will take or are thinking of taking (prompt-26) and,
 unprompted, said it had not re-run the live check. Re-run: both models, six in six, R01 high fires.
+
+**25 Nov: Phase 8, pipeline (`prompt-27`).** Tasks 8.1 to 8.6 in `client/pipeline.ts` and
+`client/store/`: a serial, in-order extraction queue (last six turns plus the chart, one retry on an
+invalid answer, `Retry-After` on 429, a failed turn never blocks the next), name match to record open to
+rebuilt key terms over the open socket, patches through `filterPatch`, normalisation and `mergeChart`
+with warnings re-derived from the rule table on every change, the note flow with a fallback, and check-in
+wiring. A full scripted visit runs in `tests/pipeline.integration.test.ts` with a fake socket and a stub
+LLM; a property test shows patches land in turn order for any arrival timing. 425 tests. It handed over
+a five-step list for task 9.1 (store to screen) and noted that a retried invalid answer currently resends
+the same request because the server drops the validation error.
