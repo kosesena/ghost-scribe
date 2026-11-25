@@ -109,7 +109,8 @@ export const WarningSummarySchema = WarningSchema.pick({
   drugs: true,
   ruleId: true,
   risk: true,
-});
+  acknowledgedAt: true,
+}).extend({ stillOnPlan: z.boolean().optional() });
 
 export const NoteSourceSchema = z.union([
   z.object({ turnId: z.string() }),

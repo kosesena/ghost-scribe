@@ -156,3 +156,11 @@ birth date, two matches are never a match), fixed greeting templates, the outsid
 and `beginAllowed`; property tests that no mix of visit and check-in actions makes a forbidden visit
 transition. 318 tests. It noted the birth dates are its own invention (kept consistent with each age) and
 that the `/api/idcards` route, check-in panel and store wiring belong to later phases.
+
+**25 Nov: Phase 5, note core (`prompt-22`).** Tasks 5.1 to 5.8 in `shared/note.ts`: the note input, a
+statement filter (a statement without a valid source turn or record field and supported evidence is
+dropped), the Warnings section built by code from the rule table (an LLM may write only the four SOAP
+sections; any warnings it writes are ignored, Req 7.9), a fallback note with no LLM, Markdown render and
+parse with an exact round trip (sources ride in hidden comments), and signing that adds the note to the
+record's past notes. 330 tests. Its choices: assessment and follow-up may cite only doctor turns; signing
+returns the entry and the caller writes the file before moving the visit to `signed` (Req 7.18).

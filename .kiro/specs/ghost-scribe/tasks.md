@@ -146,21 +146,21 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 ## Phase 5: Note core
 
-- [ ] 5.1 `buildNoteInput(turns, chart, record, warnings)`.
+- [x] 5.1 `buildNoteInput(turns, chart, record, warnings)`.
   _Requirements: 7.2, 7.3_
-- [ ] 5.2 **[PBT]** Deterministic; every final turn once, in order; every chart item and warning present.
+- [x] 5.2 **[PBT]** Deterministic; every final turn once, in order; every chart item and warning present.
   _Requirements: 7.2, 7.3_
-- [ ] 5.3 Note statement filter: drop statements with no valid source or unsupported evidence.
+- [x] 5.3 Note statement filter: drop statements with no valid source or unsupported evidence.
   _Requirements: 7.5, 7.6_
-- [ ] 5.4 **[PBT]** Filtered notes contain only statements with valid sources.
+- [x] 5.4 **[PBT]** Filtered notes contain only statements with valid sources.
   _Requirements: 7.6_
-- [ ] 5.5 Warnings section built by code; Assessment fallback "not stated"; Plan from chart.
+- [x] 5.5 Warnings section built by code; Assessment fallback "not stated"; Plan from chart.
   _Requirements: 7.7, 7.8, 7.9_
-- [ ] 5.6 `buildFallbackNote` without the LLM.
+- [x] 5.6 `buildFallbackNote` without the LLM.
   _Requirements: 7.12_
-- [ ] 5.7 `renderNote` and `parseNote`. **[PBT]** round trip.
+- [x] 5.7 `renderNote` and `parseNote`. **[PBT]** round trip.
   _Requirements: 7.10_
-- [ ] 5.8 Signing logic: signed note read-only, addendum keeps original, add to record past notes.
+- [x] 5.8 Signing logic: signed note read-only, addendum keeps original, add to record past notes.
   _Requirements: 7.14, 7.15, 7.16_
 
 ## Phase 6: Server
