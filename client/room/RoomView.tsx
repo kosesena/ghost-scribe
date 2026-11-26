@@ -157,6 +157,7 @@ export function RoomView({ model, cameraRequest, night = false, onFallback, onEn
             {...(chosenPatient ? { chosen: chosenPatient } : {})}
             onMeetPatients={() => sceneRef.current?.lookAtPatients()}
             onTour={() => sceneRef.current?.startTour()}
+            onTalking={(on) => sceneRef.current?.setKiroTalking?.(on)}
             reducedMotion={prefersReducedMotion()}
           />
         ) : (

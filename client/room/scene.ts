@@ -53,6 +53,8 @@ export interface RoomScene {
   startTour(): void;
   /** Night mode for the 3D scene only (Sena: "a day mode and a night mode, spookier"); panels are unchanged. */
   setNight?(night: boolean): void;
+  /** Kiro is speaking a line: its arms gesture along (Sena). */
+  setKiroTalking?(talking: boolean): void;
   dispose(): void;
 }
 
@@ -177,6 +179,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     for (const m of ghostSkins) m.emissiveIntensity = 0.22 + 0.9 * k;
   };
   let lastInside = false;
+  let kiroTalking = false, talkK = 0;
 
   const { group: room, anchors } = buildRoom();
   const codedLobby = buildLobby();
@@ -1045,6 +1048,17 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       body.rotation.z = Math.sin(now * 0.9) * 0.06;
       body.rotation.x = Math.min(0.25, kiroVel.length() * 0.08);
     }
+    // Talk pose: while a line plays, the arms lift into open-palm gestures in a speaking rhythm, the two
+    // arms out of step like a person explaining, with a small nod; at rest they hang at the sides.
+    talkK += ((kiroTalking ? 1 : 0) - talkK) * (reduced ? 1 : 0.12);
+    const kiroArms = body.userData.kiroArms as THREE.Group[] | undefined;
+    if (kiroArms) kiroArms.forEach((arm, i) => {
+      const side = i ? 1 : -1;
+      const beat = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(now * (i ? 5.2 : 4.1) + i * 1.9);
+      arm.rotation.z = side * (0.45 + talkK * (0.55 + 0.6 * beat)); // out and up
+      arm.rotation.x = -talkK * (0.35 + 0.45 * beat); // forward, palms toward the listener
+    });
+    if (!reduced && talkK > 0.01) body.rotation.x += talkK * 0.05 * Math.sin(now * 6.5);
     greeter.rotation.y = Math.atan2(camera.position.x - greeter.position.x, camera.position.z - greeter.position.z);
     if (shotName === "lobby") {
       crowd.tick(Math.min(0.25, Math.max(0, now - lastCrowd)), true);
@@ -1132,6 +1146,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       syncDrawers();
       leanTarget = { doctor: model.activeSpeaker === "doctor" ? 0.07 : 0, patient: model.activeSpeaker === "patient" ? 0.07 : 0 };
     },
+    setKiroTalking(on: boolean) {
+      kiroTalking = on;
+    },
     setNight(on: boolean) {
       night = on;
       if (reduced) applyNight(shotName !== "lobby" || indoors(), true);
@@ -1198,6 +1215,23 @@ function buildGreeter(tint = 0x8b5cf6, glow = true): THREE.Group {
   const eyes: THREE.Object3D[] = [];
   for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), ink); e.scale.set(0.8, 1.2, 0.5); e.position.set(sx * 0.1, 1.82, 0.29); body.add(e); eyes.push(e); }
   body.userData.eyes = eyes;
+  // Little sheet arms (Sena: "while Kiro talks, its hands and arms should go along with what it says"): resting
+  // at the sides, lifted into open-palm gestures while Kiro speaks (see the talk pose in the frame loop).
+  const arms: THREE.Group[] = [];
+  for (const sx of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(sx * 0.3, 1.56, 0.04);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.17, 6, 12), skin);
+    arm.position.set(sx * 0.05, -0.11, 0);
+    arm.rotation.z = sx * 0.35;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 10), skin);
+    hand.position.set(sx * 0.09, -0.21, 0.01);
+    pivot.add(arm, hand);
+    pivot.rotation.z = sx * 0.45;
+    body.add(pivot);
+    arms.push(pivot);
+  }
+  body.userData.kiroArms = arms;
   if (glow) { const light = new THREE.PointLight(0xa78bfa, 1.2, 3, 2); light.position.set(0, 1.6, 0.6); body.add(light); } // garden ghosts skip the light (one shadow light rule, 11.16)
   return g;
 }

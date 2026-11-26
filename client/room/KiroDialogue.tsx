@@ -18,6 +18,8 @@ interface Props {
   onMeetPatients: () => void;
   onTour: () => void;
   reducedMotion: boolean;
+  /** Kiro is speaking (its line is playing, or typing out when there is no audio): the 3D Kiro gestures. */
+  onTalking?: (talking: boolean) => void;
 }
 
 type Step = "hello" | "menu" | "patients" | "cards" | "welcome";
@@ -40,13 +42,17 @@ function useTypewriter(text: string, reduced: boolean): [string, boolean, () => 
   return [text.slice(0, n), n >= text.length, () => setN(text.length)];
 }
 
-function useVoice(name: string | undefined) {
+function useVoice(name: string | undefined): boolean {
   const audio = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
   useEffect(() => {
     audio.current?.pause();
+    setPlaying(false);
     if (!name || typeof Audio === "undefined") return;
     const a = new Audio(`/voice/kiro/${name}.mp3`);
     audio.current = a;
+    a.addEventListener?.("playing", () => setPlaying(true));
+    for (const ev of ["ended", "pause", "error"]) a.addEventListener?.(ev, () => setPlaying(false));
     try {
       // play() returns nothing in some environments (jsdom); a missing file or blocked autoplay just leaves the text.
       void a.play()?.catch(() => undefined);
@@ -61,9 +67,10 @@ function useVoice(name: string | undefined) {
       }
     };
   }, [name]);
+  return playing;
 }
 
-export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMeetPatients, onTour, reducedMotion }: Props) {
+export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMeetPatients, onTour, reducedMotion, onTalking }: Props) {
   const [step, setStep] = useState<Step>("hello");
   const result = checkIn.state.result;
   // A scan or a patient pick moves the dialogue to Kiro's welcome for that record.
@@ -73,7 +80,14 @@ export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMe
   const welcome = buildGreeting(checkIn.state);
   const line = step === "welcome" ? { text: welcome, voice: result?.kind === "match" ? `welcome-${result.record.id}` : "choice" } : LINES[step];
   const [shown, done, skip] = useTypewriter(line.text, reducedMotion);
-  useVoice(line.voice);
+  const speaking = useVoice(line.voice);
+  const talking = speaking || !done;
+  const talkRef = useRef(onTalking);
+  talkRef.current = onTalking;
+  useEffect(() => {
+    talkRef.current?.(talking);
+  }, [talking]);
+  useEffect(() => () => talkRef.current?.(false), []);
 
   const choices: { label: string; act: () => void }[] = [];
   if (step === "hello") choices.push({ label: "Happy Halloween, Kiro!", act: () => setStep("menu") });

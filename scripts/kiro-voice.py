@@ -1,4 +1,4 @@
-"""Make Kiro's spoken reception lines with ElevenLabs text-to-speech.
+"""Make Kiro's spoken reception lines with AssemblyAI text-to-speech (AssemblyAI-TTS-1).
 
     python3 scripts/kiro-voice.py [--force]
 
@@ -6,9 +6,9 @@ Reads the lines from the code so voice and text cannot drift apart: the dialogue
 client/room/KiroDialogue.tsx), the "could not match" line (CHOICE_LINE in shared/checkin.ts) and one welcome per
 synthetic patient record in data/patients ("Welcome, <name>. <doctor>, <room>.", as buildGreeting says it).
 Writes client/public/voice/kiro/<voice>.mp3, which KiroDialogue plays when the line shows. Kiro's voice is
-"Flicker", a character voice from the ElevenLabs library, picked by Sena over Jessica, which sounded like a
-stock AI assistant. The key is ELEVENLABS_API_KEY from this repo's .env.local or
-~/Desktop/wraith/.env.local; it is never printed. Existing files are kept unless --force. Written by Claude Code.
+AssemblyAI's "aai-annabelle" (young, high, bright), picked by Sena from nine samples after ElevenLabs' Jessica
+sounded like a stock AI assistant. The same AssemblyAI account already transcribes the visit. The key is
+ASSEMBLYAI_API_KEY from this repo's .env.local; it is never printed. Existing files are kept unless --force. Written by Claude Code.
 """
 import json
 import pathlib
@@ -19,16 +19,17 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "client" / "public" / "voice" / "kiro"
-VOICE = "piI8Kku0DcvcL6TTSeQt"  # Flicker: cheerful fairy, a character voice (Sena: Jessica sounded like a stock AI voice)
+KEY_NAME = "ASSEMBLYAI_API_KEY"  # read from .env.local, never printed
+VOICE = "aai-annabelle"  # AssemblyAI library voice: young woman, American, high-pitched
 
 
 def key() -> str:
-    for env in (ROOT / ".env.local", pathlib.Path.home() / "Desktop" / "wraith" / ".env.local"):
-        if env.exists():
-            for line in env.read_text().splitlines():
-                if line.startswith("ELEVENLABS_API_KEY="):
-                    return line.split("=", 1)[1].strip().strip("'\"")
-    sys.exit("ELEVENLABS_API_KEY not found in .env.local")
+    env = ROOT / ".env.local"
+    if env.exists():
+        for line in env.read_text().splitlines():
+            if line.startswith(KEY_NAME + "="):
+                return line.split("=", 1)[1].strip().strip("'\"")
+    sys.exit("ASSEMBLYAI_API_KEY not found in .env.local")
 
 
 def lines() -> dict[str, str]:
@@ -46,17 +47,16 @@ def lines() -> dict[str, str]:
 
 
 def speak(k: str, text: str) -> bytes:
-    body = {"text": text, "model_id": "eleven_multilingual_v2",
-            "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.35}}
+    body = {"text": text, "voice_id": VOICE, "language": "english", "encoding": "mp3",
+            "sample_rate": 44100, "bit_rate": 128000, "stream": False}
     req = urllib.request.Request(
-        f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=mp3_44100_128",
-        data=json.dumps(body).encode(), method="POST",
-        headers={"xi-api-key": k, "Content-Type": "application/json", "Accept": "audio/mpeg"})
+        "https://tts.us.assemblyai.com/v1/speech", data=json.dumps(body).encode(), method="POST",
+        headers={"Authorization": k, "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=120) as r:
             return r.read()
     except urllib.error.HTTPError as e:
-        sys.exit(f"ElevenLabs refused a line ({e.code}): {e.read()[:200].decode(errors='replace').replace(k, '[key]')}")
+        sys.exit(f"AssemblyAI refused a line ({e.code}): {e.read()[:200].decode(errors='replace').replace(k, '[key]')}")
 
 
 def main() -> None:
