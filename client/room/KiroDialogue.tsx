@@ -18,9 +18,26 @@ interface Props {
   onMeetPatients: () => void;
   onTour: () => void;
   reducedMotion: boolean;
-  /** Kiro is speaking (its line is playing, or typing out when there is no audio): the 3D Kiro gestures. */
+  /** Kiro is speaking (its line is playing, or typing out when there is no audio). */
   onTalking?: (talking: boolean) => void;
+  /** A gesture that goes with the words being said (Sena: "point at itself when it says I am Kiro"). */
+  onGesture?: (gesture: KiroGesture) => void;
 }
+
+export type KiroGesture = "open" | "self" | "point" | "palm";
+/** Words that carry a gesture; each fires when the voice (or the typing) reaches them. */
+const CUES: { re: RegExp; g: KiroGesture }[] = [
+  { re: /\bwelcome\b/i, g: "open" },
+  { re: /\bI'm Kiro\b/, g: "self" },
+  { re: /patients are waiting|Pick one/i, g: "point" },
+  { re: /ID card/i, g: "palm" },
+  { re: /choose the patient/i, g: "point" },
+];
+const cuesFor = (text: string) =>
+  CUES.flatMap(({ re, g }) => {
+    const i = text.search(re);
+    return i < 0 ? [] : [{ at: i / Math.max(1, text.length), g }];
+  }).sort((a, b) => a.at - b.at);
 
 type Step = "hello" | "menu" | "patients" | "cards" | "welcome";
 
@@ -42,16 +59,19 @@ function useTypewriter(text: string, reduced: boolean): [string, boolean, () => 
   return [text.slice(0, n), n >= text.length, () => setN(text.length)];
 }
 
-function useVoice(name: string | undefined): boolean {
+function useVoice(name: string | undefined): { playing: boolean; progress: number } {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
   useEffect(() => {
     audio.current?.pause();
     setPlaying(false);
     if (!name || typeof Audio === "undefined") return;
     const a = new Audio(`/voice/kiro/${name}.mp3`);
     audio.current = a;
+    setProgress(0);
     a.addEventListener?.("playing", () => setPlaying(true));
+    a.addEventListener?.("timeupdate", () => { if (a.duration > 0) setProgress(a.currentTime / a.duration); });
     for (const ev of ["ended", "pause", "error"]) a.addEventListener?.(ev, () => setPlaying(false));
     try {
       // play() returns nothing in some environments (jsdom); a missing file or blocked autoplay just leaves the text.
@@ -67,10 +87,10 @@ function useVoice(name: string | undefined): boolean {
       }
     };
   }, [name]);
-  return playing;
+  return { playing, progress };
 }
 
-export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMeetPatients, onTour, reducedMotion, onTalking }: Props) {
+export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMeetPatients, onTour, reducedMotion, onTalking, onGesture }: Props) {
   const [step, setStep] = useState<Step>("hello");
   const result = checkIn.state.result;
   // A scan or a patient pick moves the dialogue to Kiro's welcome for that record.
@@ -80,8 +100,21 @@ export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMe
   const welcome = buildGreeting(checkIn.state);
   const line = step === "welcome" ? { text: welcome, voice: result?.kind === "match" ? `welcome-${result.record.id}` : "choice" } : LINES[step];
   const [shown, done, skip] = useTypewriter(line.text, reducedMotion);
-  const speaking = useVoice(line.voice);
-  const talking = speaking || !done;
+  const voice = useVoice(line.voice);
+  const talking = voice.playing || !done;
+  // Gestures on cue: the voice's progress when it plays, else how far the typing has got.
+  const progress = voice.playing ? voice.progress : shown.length / Math.max(1, line.text.length);
+  const fired = useRef<{ text: string; n: number }>({ text: "", n: 0 });
+  const gestureRef = useRef(onGesture);
+  gestureRef.current = onGesture;
+  useEffect(() => {
+    const cues = cuesFor(line.text);
+    if (fired.current.text !== line.text) fired.current = { text: line.text, n: 0 };
+    while (fired.current.n < cues.length && progress >= cues[fired.current.n]!.at) {
+      gestureRef.current?.(cues[fired.current.n]!.g);
+      fired.current.n++;
+    }
+  }, [line.text, progress]);
   const talkRef = useRef(onTalking);
   talkRef.current = onTalking;
   useEffect(() => {

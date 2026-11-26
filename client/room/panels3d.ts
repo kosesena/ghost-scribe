@@ -16,6 +16,8 @@ export interface Panels3D {
   setShot(shot: ShotName, reducedMotion: boolean): void;
   /** Per frame: billboard the bubbles and warning to the camera and advance the note sheet. */
   tick(nowSec: number, camera: THREE.Camera): void;
+  /** The patient has sat down: the record column projects onto the wall screen (Sena). */
+  setSeated(seated: boolean): void;
   dispose(): void;
 }
 
@@ -71,6 +73,24 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
   recordCol.append(record, profile);
   wallEl.append(transcript, chart, recordCol);
   place(cssScene, wallEl, WALL, v3(WALL.center));
+  // Everything fits on the wall screen (Sena: "everything should fit on the screen at the back"): a column
+  // whose content is taller than the screen is zoomed down to fit (never below 55 %), re-measured whenever
+  // its content changes.
+  const fit = () => {
+    for (const col of [chart, recordCol]) {
+      col.style.zoom = "1";
+      const room = col.clientHeight, need = col.scrollHeight;
+      if (need > room + 1 && room > 0) col.style.zoom = String(Math.max(0.55, room / need));
+    }
+  };
+  let fitQueued = false;
+  const queueFit = () => {
+    if (fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(() => { fitQueued = false; fit(); });
+  };
+  const fitWatch = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(queueFit);
+  fitWatch?.observe(wallEl, { childList: true, subtree: true, characterData: true });
 
   // Floating warning above the desk (billboard).
   const warning = box("room-panel room-warning", WARN);
@@ -181,7 +201,13 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
         applySheet();
       }
     },
+    setSeated(seated: boolean) {
+      if (wallEl.classList.contains("is-seated") === seated) return;
+      wallEl.classList.toggle("is-seated", seated);
+      queueFit();
+    },
     dispose() {
+      fitWatch?.disconnect();
       for (const o of [warningObj, sheetObj, doctorBubble.obj, patientBubble.obj]) o.removeFromParent();
       cssScene.clear();
       gl.remove(sheetBox);

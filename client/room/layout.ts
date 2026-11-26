@@ -149,7 +149,9 @@ export const ENTRANCE_PATH: readonly { x: number; z: number }[] = [
 // Bubbles sit beside the heads and the warning floats over the desk between the people. The people,
 // desk and props stay clear below and between.
 const PLAN = {
-  wall: { x: 140, y: 14, w: 1000, px: { w: 1090, h: 250 }, z: WALL_PANEL_Z },
+  // Wall to wall (Sena: "no scrolling, there is a lot of room, everything can fit"): as wide as the side walls
+  // allow (under 6.8 m) and within the 40 % card budget; columns zoom to fit rather than scroll (panels3d).
+  wall: { x: 56, y: 12, w: 1168, px: { w: 1262, h: 226 }, z: WALL_PANEL_Z },
   bubbleDoctor: { x: 60, y: 258, w: 276, px: { w: 300, h: 112 }, z: -0.2 },
   bubblePatient: { x: 944, y: 258, w: 276, px: { w: 300, h: 112 }, z: -0.2 },
   warning: { x: 466, y: 248, w: 348, px: { w: 378, h: 124 }, z: -0.25 },

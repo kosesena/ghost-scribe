@@ -53,8 +53,10 @@ export interface RoomScene {
   startTour(): void;
   /** Night mode for the 3D scene only (Sena: "a day mode and a night mode, spookier"); panels are unchanged. */
   setNight?(night: boolean): void;
-  /** Kiro is speaking a line: its arms gesture along (Sena). */
+  /** Kiro is speaking a line (a small nod and lifted arms). */
   setKiroTalking?(talking: boolean): void;
+  /** A gesture on a cue word: open arms, a hand to its chest, pointing, a raised palm. */
+  kiroGesture?(gesture: "open" | "self" | "point" | "palm"): void;
   dispose(): void;
 }
 
@@ -180,6 +182,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   };
   let lastInside = false;
   let kiroTalking = false, talkK = 0;
+  let kiroGestureNow: { g: "open" | "self" | "point" | "palm"; t: number } | undefined;
 
   const { group: room, anchors } = buildRoom();
   const codedLobby = buildLobby();
@@ -951,7 +954,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       stairButton.style.display = on ? "" : "none";
       if (on) stairButton.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
     } else stairButton.style.display = "none";
-    applyEntrance(anchors, entrance.sample(now));
+    const es = entrance.sample(now);
+    applyEntrance(anchors, es);
+    panels.setSeated(es.visible && es.sit >= 0.99); // the record projects once the patient has sat down
     panels.tick(now, camera);
     cutaway();
     // Standing in the reception the ceiling stays (Sena: "why can I see upstairs from here"); it lifts only for
@@ -1048,16 +1053,33 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       body.rotation.z = Math.sin(now * 0.9) * 0.06;
       body.rotation.x = Math.min(0.25, kiroVel.length() * 0.08);
     }
-    // Talk pose: while a line plays, the arms lift into open-palm gestures in a speaking rhythm, the two
-    // arms out of step like a person explaining, with a small nod; at rest they hang at the sides.
-    talkK += ((kiroTalking ? 1 : 0) - talkK) * (reduced ? 1 : 0.12);
+    // Arms with a purpose (Sena: "point at itself when it says I am Kiro; the arms should not wave aimlessly"):
+    // at rest they hang at the sides; while Kiro talks they lift a little and stay calm; on a cue word one
+    // gesture plays for about a second and a half (open arms, a hand to its chest, pointing, a raised palm).
+    talkK += ((kiroTalking ? 1 : 0) - talkK) * (reduced ? 1 : 0.1);
     const kiroArms = body.userData.kiroArms as THREE.Group[] | undefined;
-    if (kiroArms) kiroArms.forEach((arm, i) => {
-      const side = i ? 1 : -1;
-      const beat = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(now * (i ? 5.2 : 4.1) + i * 1.9);
-      arm.rotation.z = side * (0.45 + talkK * (0.55 + 0.6 * beat)); // out and up
-      arm.rotation.x = -talkK * (0.35 + 0.45 * beat); // forward, palms toward the listener
-    });
+    if (kiroArms) {
+      const age = kiroGestureNow ? now - kiroGestureNow.t : 99;
+      const w = age < 0.3 ? age / 0.3 : age < 1.3 ? 1 : age < 1.7 ? 1 - (age - 1.3) / 0.4 : 0;
+      const ease = w * w * (3 - 2 * w);
+      kiroArms.forEach((arm, i) => {
+        const side = i ? 1 : -1;
+        // rest, or the calm talking pose
+        let z = side * (0.45 + talkK * 0.2), x = -talkK * 0.15;
+        const g = kiroGestureNow?.g;
+        if (ease > 0 && g) {
+          let gz = z, gx = x;
+          if (g === "open") { gz = side * 1.45; gx = -0.35; } // both arms open: welcome
+          else if (g === "self" && i === 1) { gz = -0.35; gx = -1.35; } // one hand to its own chest
+          else if (g === "point" && i === 0) { gz = side * 1.5; gx = -0.25; } // arm out toward the waiting area
+          else if (g === "palm" && i === 1) { gz = side * 0.35; gx = -2.0; } // palm raised: hold up a card
+          z += (gz - z) * ease;
+          x += (gx - x) * ease;
+        }
+        arm.rotation.z = z;
+        arm.rotation.x = x;
+      });
+    }
     if (!reduced && talkK > 0.01) body.rotation.x += talkK * 0.05 * Math.sin(now * 6.5);
     greeter.rotation.y = Math.atan2(camera.position.x - greeter.position.x, camera.position.z - greeter.position.z);
     if (shotName === "lobby") {
@@ -1148,6 +1170,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     },
     setKiroTalking(on: boolean) {
       kiroTalking = on;
+    },
+    kiroGesture(g) {
+      kiroGestureNow = { g, t: nowSec() };
     },
     setNight(on: boolean) {
       night = on;

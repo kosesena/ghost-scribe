@@ -88,7 +88,7 @@ export const ROOM_CSS = `
 .room-panel li{margin:0 0 3px}
 .room-panel button{font:inherit;color:${INK};background:#fff;border:1px solid #d6d2ca;border-radius:8px;padding:4px 12px;cursor:pointer}
 .room-wall{display:grid;grid-template-columns:1.1fr .85fr 1.25fr;grid-template-rows:minmax(0,1fr);gap:14px;padding:12px 16px;background:rgba(251,249,245,.95)}
-.room-wall>div{min-width:0;overflow:auto}
+.room-wall>div{min-width:0;overflow:hidden} /* no scrolling on the wall screen: columns zoom to fit (panels3d) */
 .room-wall>div:first-child{overflow:hidden;display:flex;flex-direction:column}
 .room-wall .panel-transcript{display:flex;flex-direction:column;flex:1;min-height:0}
 .room-wall .panel-transcript h2{flex:none}
@@ -107,6 +107,9 @@ export const ROOM_CSS = `
 .room-wall{background:linear-gradient(140deg,rgba(255,255,255,.92),rgba(240,236,250,.9));border:1px solid rgba(124,92,214,.18);box-shadow:0 18px 50px rgba(60,40,90,.16),inset 0 1px 0 #fff;gap:16px;padding:16px}
 .room-wall>div:nth-child(2),.room-wall>div:last-child>*{background:rgba(255,255,255,.78);border:1px solid rgba(124,92,214,.12)!important;border-radius:16px;padding:12px 14px!important;box-shadow:0 6px 18px rgba(60,40,90,.07)}
 .room-wall>div:last-child{border-left:0!important;padding-left:0!important}
+.room-wall>div:last-child{opacity:0;transform:translateY(10px) scale(.98);filter:blur(3px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.9,.3,1.1),filter .6s ease}
+.room-wall.is-seated>div:last-child{opacity:1;transform:none;filter:none}
+@media (prefers-reduced-motion: reduce){.room-wall>div:last-child{transition:none}}
 .room-wall h2{display:flex;align-items:center;gap:8px;color:#5b4a8f!important;letter-spacing:.12em}
 .room-wall h2::before{content:"";width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#7c5cd6,${TEAL});box-shadow:0 0 0 4px rgba(124,92,214,.12)}
 .room-wall ul[aria-label]{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
