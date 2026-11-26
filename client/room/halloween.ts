@@ -222,7 +222,7 @@ function hayBale(): THREE.Mesh {
 }
 
 /** The garden pool (Sena: "this doesn't look like a pool", then "no clinic has a flat pool"): a turquoise
- * basin with a black water blade fountain at one end, foam and widening ripples where its water lands, and a
+ * basin with a white water blade fountain on one side, foam and widening ripples where its water lands, and a
  * pumpkin bobbing on the surface. villa.blend: the coping's inner edge runs x -9.07 to -3.93, Blender y -10.27 to -7.73; the pool's
  * stone is a solid slab with its top at 0.345 m, so the water lies on it. */
 function pool(): { g: THREE.Group; update(t: number): void } {
@@ -241,16 +241,16 @@ function pool(): { g: THREE.Group; update(t: number): void } {
   F.rotation.y = -Math.PI / 2; // local +x becomes world +z
   g.add(F);
   // A modern water blade (Sena: "just at one end, something flowing down from above", then
-  // a photo of a matte black fountain: "elegant, like this"): a dark block standing in the pool with a wide
-  // thin sheet of water spilling from a blade halfway up, low black planters with greenery and pink flowers on
+  // a photo of a fountain photo: "elegant, like this", then "not black, white"): a white block standing in the pool with a wide
+  // thin sheet of water spilling from a blade halfway up, low white planters with greenery and pink flowers on
   // either side, and grey pebbles at their feet.
   const blockH = 1.25, blockW = 0.9, blockD = 0.36;
   const bx = 0.03 + blockD / 2; // just inside the coping, standing on the pool's slab
-  const matte = new THREE.MeshStandardMaterial({ color: 0x24272b, roughness: 0.55 });
+  const matte = new THREE.MeshStandardMaterial({ color: 0xf3f1ec, roughness: 0.45 }); // white (Sena: "not black, white")
   const block = new THREE.Mesh(new THREE.BoxGeometry(blockD, blockH, blockW), matte);
   block.position.set(bx, 0.345 + blockH / 2, 0);
   const lipY = 0.345 + 0.78;
-  const lip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.62), new THREE.MeshStandardMaterial({ color: 0x1a1c1f, roughness: 0.3, metalness: 0.4 }));
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.62), new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.25, metalness: 0.6 }));
   lip.position.set(bx + blockD / 2 + 0.05, lipY, 0);
   F.add(block, lip);
   const endX = bx + blockD / 2 - 0.25; // so the arc below starts at the blade's edge
@@ -315,7 +315,7 @@ function pool(): { g: THREE.Group; update(t: number): void } {
   ribbonGeo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   ribbonGeo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   ribbonGeo.setIndex(idx);
-  const ribbon = new THREE.Mesh(ribbonGeo, new THREE.MeshBasicMaterial({ color: 0xe8f8fd, map: sheetTex ?? null, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+  const ribbon = new THREE.Mesh(ribbonGeo, new THREE.MeshBasicMaterial({ color: 0x9fdcee, map: sheetTex ?? null, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
   F.add(ribbon);
   const landX = start.x + 0.45 * tFall;
   const foam = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false }));
