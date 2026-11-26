@@ -245,30 +245,64 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         m.group.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.Material | undefined; if (mm && !Array.isArray(mm) && mm.name === "Glass") mm.depthWrite = false; });
         const roof = m.group.getObjectByName("cutaway_roof");
         if (roof) villaBox = new THREE.Box3().setFromObject(roof).expandByScalar(0.3);
-        // Recessed downlights (Sena: "let's put recessed lights in the ceiling, it looks empty"): a grid over the
-        // ground floor, each placed where a ray up from 3 m meets the ceiling's underside, so none hangs in the
-        // stairwell or outdoors. They are children of the ceiling, so they lift away with it.
+        // Linear light lines in the ground-floor ceiling (Sena: "recessed lights, the ceiling looks empty", then
+        // "no, lit, I wanted the light like a string"): long thin LED strips across the rooms, each with a soft
+        // glow spreading on the ceiling around it. Each row is sampled with rays up from 3 m; a strip runs only
+        // where the ceiling is continuous, so none crosses the stairwell or goes outdoors. They are children of
+        // the ceiling, so they lift away with it.
         if (roof) {
-          const ray = new THREE.Raycaster();
-          const up = new THREE.Vector3(0, 1, 0);
-          const spots: THREE.Vector3[] = [];
-          for (let bx = -9; bx <= 9.01; bx += 2)
-            for (let by = 1.4; by <= 16.5; by += 2) {
+          const ray = new THREE.Raycaster(), down = new THREE.Raycaster();
+          const up = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
+          const isUnder = (o: THREE.Object3D | null, root: THREE.Object3D) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
+          const stripMat = new THREE.MeshBasicMaterial({ color: 0xfffaf0 });
+          let glowMap: THREE.Texture | undefined;
+          if (typeof document !== "undefined") {
+            const cv = document.createElement("canvas");
+            cv.width = 4; cv.height = 64;
+            const x = cv.getContext("2d");
+            if (x) {
+              const gr = x.createLinearGradient(0, 0, 0, 64);
+              gr.addColorStop(0, "rgba(255,244,220,0)");
+              gr.addColorStop(0.5, "rgba(255,244,220,1)");
+              gr.addColorStop(1, "rgba(255,244,220,0)");
+              x.fillStyle = gr; x.fillRect(0, 0, 4, 64);
+              glowMap = new THREE.CanvasTexture(cv);
+            }
+          }
+          const glowMat = new THREE.MeshBasicMaterial({ map: glowMap ?? null, color: 0xfff1d6, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+          const STEP = 0.15;
+          for (const by of [2.2, 5.2, 8.2, 11.2, 14.2]) {
+            let run: THREE.Vector3[] = [];
+            const flush = () => {
+              if (run.length * STEP >= 1.2) {
+                const a = run[0]!, b = run[run.length - 1]!;
+                const len = b.x - a.x - 0.5, cx = (a.x + b.x) / 2, y = a.y;
+                const strip = new THREE.Mesh(new THREE.BoxGeometry(len, 0.012, 0.035), stripMat);
+                strip.position.set(cx, y - 0.008, a.z);
+                const glow = new THREE.Mesh(new THREE.PlaneGeometry(len + 0.3, 0.7), glowMat);
+                glow.rotation.x = Math.PI / 2; // on the ceiling, facing down
+                glow.position.set(cx, y - 0.003, a.z);
+                scene.add(strip, glow);
+                roof.attach(strip);
+                roof.attach(glow);
+              }
+              run = [];
+            };
+            for (let bx = -10.2; bx <= 10.2; bx += STEP) {
               ray.set(new THREE.Vector3(bx, 3.0, VILLA_Z(by)), up);
               ray.far = 0.8;
-              const hit = ray.intersectObject(roof, true)[0];
-              if (hit) spots.push(hit.point.clone());
+              let hit: THREE.Intersection | undefined = ray.intersectObject(roof, true)[0];
+              if (hit) { // an interior wall right under the ceiling breaks the strip, so none runs through a wall
+                down.set(new THREE.Vector3(bx, hit.point.y - 0.02, VILLA_Z(by)), DOWN);
+                down.far = 0.6;
+                if (down.intersectObject(m.group, true).some((h) => !isUnder(h.object, roof))) hit = undefined;
+              }
+              const last = run[run.length - 1];
+              if (hit && (!last || Math.abs(hit.point.y - last.y) < 0.02)) run.push(hit.point.clone());
+              else { flush(); if (hit) run.push(hit.point.clone()); }
             }
-          // Two instanced meshes (trim and lens) in the ceiling's own space: two draw calls for all of them.
-          const toRoof = roof.matrixWorld.clone().invert();
-          const m4 = new THREE.Matrix4(), rot = new THREE.Matrix4().makeRotationX(Math.PI / 2);
-          const trims = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.085, 0.085, 0.01, 28), new THREE.MeshStandardMaterial({ color: 0xd9d7d2, roughness: 0.3, metalness: 0.5 }), spots.length);
-          const lenses = new THREE.InstancedMesh(new THREE.CircleGeometry(0.062, 28), new THREE.MeshBasicMaterial({ color: 0xfff8ea }), spots.length);
-          spots.forEach((p, i) => {
-            trims.setMatrixAt(i, m4.makeTranslation(p.x, p.y - 0.004, p.z).premultiply(toRoof));
-            lenses.setMatrixAt(i, m4.makeTranslation(p.x, p.y - 0.01, p.z).multiply(rot).premultiply(toRoof));
-          });
-          roof.add(trims, lenses);
+            flush();
+          }
         }
         const upperRoof = m.group.getObjectByName("cutaway_upper_roof");
         if (villaBox && upperRoof) villaBox.union(new THREE.Box3().setFromObject(upperRoof));
