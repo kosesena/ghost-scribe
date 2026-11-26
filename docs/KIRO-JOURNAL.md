@@ -266,3 +266,9 @@ repo, and the agent refused to route around the refusal through the shell, askin
 - Kiro loaded the `rule-source-audit` skill and fetched the Lanoxin, Zestril, Plavix and Calan labels from openFDA with `@fetch/fetch`. It wrote `docs/fda-source-check.md` with set_id, effective_time, section and a short quote for each rule.
 - R18 is supported as written. R14 and R16 are supported, but Kiro made their source text match what the label actually says (digoxin AUC and AV-node effects; "lithium toxicity reported", not "raised levels"). Calan is not in openFDA at all: Kiro said so, used a public verapamil label with the same beta-blocker interaction for R20, and left a note to check Calan on DailyMed. Only `source` strings changed; the rule tests (82) passed, and the `block-env-access` PreToolUse hook ran during the session.
 - Sena screen-recorded the session for the video.
+
+## Prompt 36: README in Kiro IDE, and our own hook stopped Kiro (26 Nov)
+- Kiro IDE was asked to write README.md (task 11.4). Our `block-env-access` PreToolUse hook blocked the write, because the README's setup steps name the `.env.local` file.
+- Kiro did not work around it. It said it could split or encode the file name, but that would evade a guard set up on purpose, so it stopped and offered three choices.
+- We chose to fix the guard, not the README: the hook matched `.env` anywhere in the tool input. Kiro rewrote it to block only when a write's target path, or a path in a shell command, is a dotenv file. It then wrote the README on a branch and committed it; Claude Code reviewed it and merged it into main.
+- Recorded on screen for the video (the block, Kiro's answer and the fix).
