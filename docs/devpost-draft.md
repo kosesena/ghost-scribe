@@ -100,7 +100,7 @@ Kiro did not get around it. Its answer, from the journal: it could split or enco
 
 We chose to fix the guard, not the README. Kiro rewrote the hook so it blocks only when a write's target path, or a path in a shell command, is a dotenv file. A dotenv name inside text being written is allowed. Kiro then wrote the README on a branch and committed it. We recorded the block, Kiro's answer and the fix on screen.
 
-<!-- TODO: docs/KIRO-JOURNAL.md says this run was in Kiro IDE. .kiro/prompt-36-kiro-web-readme.txt says it was written for Kiro Web, Autonomous mode. Confirm which surface ran it and make this section and "Kiro IDE, Kiro Crew and Kiro Web" below agree. -->
+This happened in Kiro IDE. The prompt in `.kiro/prompt-36-kiro-web-readme.txt` was first written for Kiro Web, then pasted into the IDE chat.
 
 ### The skill
 
@@ -123,7 +123,7 @@ Only `source` strings changed. Severity, text and drug pairs did not. The rule t
 
 - **Kiro Crew.** A Kiro agent run through Crew, driven by `scripts/kiro-drive.py`, wrote the spec. The project agent `.kiro/agents/ghost-scribe.json` is linked into `~/.kiro/agents`, and Crew loads it. Crew did not see the project's MCP config, so the fetch server was used from the IDE. Our first FDA check attempt in Crew failed for this reason, and nothing was written.
 - **Kiro IDE.** The IDE read `.kiro/` directly: all four hooks, the five steering files and the `fetch` server (connected, one tool). The FDA check and the hook block above happened here.
-- **Kiro Web.** <!-- TODO: confirm. The only repo evidence is .kiro/prompt-36-kiro-web-readme.txt, a Kiro Web prompt in Autonomous mode for the README task, ending "Open a pull request." -->
+- **Kiro Web.** In Autonomous mode, Kiro Web read this repository on GitHub and wrote the first version of this description (`docs/devpost-draft.md`), then opened pull request #1 on its own. We reviewed it, merged it and edited it.
 
 ### Where Kiro did not do the work
 
@@ -143,7 +143,7 @@ The journal is explicit about this. The 3D villa, the dog, the lobby from refere
 
 - A complete path in one repo: ID check-in, live speech, chart, warnings, SOAP note, signature.
 - A rule table where every entry has a public source, three of which were corrected after Kiro read the real labels.
-- A first live visit with a real voice. Sena said she had a sore knee, were thinking of taking ibuprofen and took warfarin. The chart filled and the HIGH ibuprofen + warfarin card appeared.
+- A first live visit with a real voice. Sena said she had a sore knee, was thinking of taking ibuprofen and took warfarin. The chart filled and the HIGH ibuprofen + warfarin card appeared.
 - Three scripted demo visits with golden files, one of them showing a penicillin allergy and a medicine that is `unchecked` because it is not in the dictionary.
 - 488 tests at the last journal entry, including property tests for determinism, symmetry and order independence of the rule check.
 - Safety rules that are enforced by code and checks, not only written in a document.
@@ -169,4 +169,4 @@ Not planned: any use with real patients. Doing that would need real privacy work
 
 ## Built with
 
-TypeScript, React, Vite, three.js, Node, zod, vitest, fast-check, AssemblyAI streaming speech, AssemblyAI LLM Gateway, Kiro (specs, steering, hooks, skills, MCP, IDE, Crew, Web), Claude Code for the 3D scene.
+TypeScript, React, Vite, three.js, Node, zod, vitest, fast-check, AssemblyAI streaming speech, AssemblyAI LLM Gateway, AssemblyAI text-to-speech (Kiro's voice), Kiro (specs, steering, hooks, skills, MCP, IDE, Crew, Web), Claude Code for the 3D scene.
