@@ -74,11 +74,11 @@ export const RULES: Rule[] = [
   r("R13", "digoxin", "amiodarone", "high", "Risk of digoxin toxicity",
     "FDA label: Lanoxin (digoxin) tablets, Drug Interactions (amiodarone raises serum digoxin concentration)"),
   r("R14", "digoxin", "verapamil", "moderate", "Risk of digoxin toxicity and slow heart rate",
-    "FDA label: Lanoxin (digoxin) tablets, Drug Interactions (verapamil raises serum digoxin concentration)"),
+    "FDA label: Lanoxin (digoxin) injection, Drug Interactions 7.2 (verapamil increases digoxin AUC) and 7.3 (calcium channel blockers: additive AV node effects, bradycardia)"),
   r("R15", "lithium", "nsaid", "high", "Risk of lithium toxicity",
     "FDA label: Lithium carbonate tablets and capsules, Warnings and Precautions / Drug Interactions (NSAIDs raise lithium levels)"),
   r("R16", "lithium", "ace_inhibitor", "moderate", "Risk of lithium toxicity",
-    "FDA label: Zestril (lisinopril) tablets, Drug Interactions: Lithium (increased serum lithium levels)"),
+    "FDA label: Zestril (lisinopril) tablets, Drug Interactions 7.5 Lithium (lithium toxicity reported with ACE inhibitors)"),
   r("R17", "methotrexate", "sulfamethoxazole", "high", "Risk of bone marrow suppression",
     "FDA label: Trexall (methotrexate) tablets, Drug Interactions: trimethoprim/sulfamethoxazole",
     "Sulfamethoxazole stands for the co-trimoxazole combination."),
@@ -87,7 +87,7 @@ export const RULES: Rule[] = [
   r("R19", "opioid", "benzodiazepine", "high", "Risk of slowed breathing and sedation",
     "FDA Drug Safety Communication, 31 Aug 2016, and boxed warning in opioid analgesic labels: concomitant use with benzodiazepines"),
   r("R20", "beta_blocker", "verapamil", "high", "Risk of slow heart rate and heart block",
-    "FDA label: Calan (verapamil HCl) tablets, Drug Interactions: Beta-blockers"),
+    "FDA label: Verapamil hydrochloride extended-release capsules (Mylan Institutional), Drug Interactions: Beta-Blockers (excess bradycardia and AV block reported)"),
 ];
 
 export const ALLERGY_CLASSES: AllergyClass[] = [

@@ -6,7 +6,10 @@
       "description": "When a patient record is saved, run the synthetic-data test (every record must have synthetic true).",
       "trigger": "PostFileSave",
       "matcher": "data/patients/.*\\.json$",
-      "action": { "type": "command", "command": "npx vitest run tests/synthetic.test.ts" },
+      "action": {
+        "type": "command",
+        "command": "npx vitest run tests/synthetic.test.ts"
+      },
       "enabled": true
     }
   ]

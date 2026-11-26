@@ -260,3 +260,9 @@ repo, and the agent refused to route around the refusal through the shell, askin
 - A study of kiro.dev (`docs/kiro-rehberi.md`) showed the hooks and the agent were in the old formats (IDE 0.x `.kiro.hook`, CLI 2.x `allowedTools`).
 - **35:** Kiro rewrote the hooks as v1 JSON (`PostFileSave`, plus a `PreToolUse` guard that blocks write and shell calls touching `.env` files), moved the agent to `permissions.rules`, added a `fileMatch` steering file for `shared/rules.ts`, a `manual` demo-check steering file and the `rule-source-audit` skill. A protected-path rule stopped it writing `.kiroignore`; Claude Code added it and removed the old hooks.
 - The agent is linked into `~/.kiro/agents` and Kiro Crew loads it, but Crew lists only its own MCP servers, so the fetch MCP is for the IDE (which reads `.kiro/settings/mcp.json`).
+
+## Prompt 37: FDA source check in Kiro IDE, through the fetch MCP (26 Nov)
+- First run in Kiro IDE (1.x). After trusting the folder and updating, the IDE showed all four v1 hooks, the five workspace steering files and the `fetch` MCP server (connected, 1 tool).
+- Kiro loaded the `rule-source-audit` skill and fetched the Lanoxin, Zestril, Plavix and Calan labels from openFDA with `@fetch/fetch`. It wrote `docs/fda-source-check.md` with set_id, effective_time, section and a short quote for each rule.
+- R18 is supported as written. R14 and R16 are supported, but Kiro made their source text match what the label actually says (digoxin AUC and AV-node effects; "lithium toxicity reported", not "raised levels"). Calan is not in openFDA at all: Kiro said so, used a public verapamil label with the same beta-blocker interaction for R20, and left a note to check Calan on DailyMed. Only `source` strings changed; the rule tests (82) passed, and the `block-env-access` PreToolUse hook ran during the session.
+- Sena screen-recorded the session for the video.
