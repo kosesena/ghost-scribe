@@ -139,3 +139,45 @@ export class MicSource implements AudioSource {
     await h?.close();
   }
 }
+
+/**
+ * A demo file you can hear (Claude Code, Sena 26 Nov: "why can't I hear their voices?"): plays the same WAV
+ * through the speakers while the wrapped source streams it at real time, so the voices match the subtitles.
+ * Stops with the source. Playback is best effort: without Web Audio the demo still runs silently.
+ */
+export class AudibleFileSource implements AudioSource {
+  private ctx: AudioContext | undefined;
+  private node: AudioBufferSourceNode | undefined;
+
+  constructor(
+    private readonly inner: AudioSource,
+    private readonly wav: ArrayBuffer,
+  ) {}
+
+  async start(onFrame: (frame: Uint8Array) => void, onEnd?: () => void): Promise<void> {
+    try {
+      const Ctx = (globalThis as { AudioContext?: typeof AudioContext }).AudioContext;
+      if (Ctx) {
+        this.ctx = new Ctx();
+        const buffer = await this.ctx.decodeAudioData(this.wav.slice(0));
+        this.node = this.ctx.createBufferSource();
+        this.node.buffer = buffer;
+        this.node.connect(this.ctx.destination);
+        this.node.start();
+      }
+    } catch {
+      /* silent demo is still a demo */
+    }
+    return this.inner.start(onFrame, onEnd);
+  }
+
+  async stop(): Promise<void> {
+    try {
+      this.node?.stop();
+      await this.ctx?.close();
+    } catch {
+      /* already stopped */
+    }
+    return this.inner.stop();
+  }
+}

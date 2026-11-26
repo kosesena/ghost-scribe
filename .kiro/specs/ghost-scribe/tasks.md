@@ -502,7 +502,7 @@ parallel with 9.52. Run 9.24 and 9.46 after 9.55.
 
 - [x] 10.1 Write the 3 scripts (see design section 10) with expected events.
   _Requirements: 8.1, 8.4_
-- [ ] 10.2 Produce 3 synthetic WAV files (16 kHz mono) with ElevenLabs TTS, two clearly different voices
+- [x] 10.2 Produce 3 synthetic WAV files (16 kHz mono) with ElevenLabs TTS, two clearly different voices
   (doctor, patient), from the written scripts (`scripts/voice-tour.py` pattern); list how they were made.
   _Requirements: 8.1, 8.9_
 - [x] 10.3 Demo picker (a panel shown in the lobby and in the flat view) and Begin-with-file flow through

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Speaker } from "../shared/schema";
-import { FileSource, MicSource } from "./audio";
+import { AudibleFileSource, FileSource, MicSource } from "./audio";
 import { DemoError, fetchDemoAudio, fetchDemoTurns } from "./demo";
 import { createPipeline } from "./pipeline";
 import { createStore, selectWarnings, type AppState } from "./store";
@@ -47,7 +47,7 @@ function LiveApp() {
     if (demo === undefined) return void (await pipeline.begin({ source: new MicSource() }));
     try {
       const wav = await fetchDemoAudio(demo);
-      await pipeline.begin({ source: new FileSource(wav), demo });
+      await pipeline.begin({ source: new AudibleFileSource(new FileSource(wav), wav), demo }); // heard as well as sent
     } catch (err) {
       fail(err);
     }

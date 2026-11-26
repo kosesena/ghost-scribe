@@ -18,7 +18,7 @@ import wave
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEMOS = ROOT / "data" / "demos"
 RATE = 16000
-PAUSE = b"\x00\x00" * int(RATE * 0.6)  # 0.6 s of silence between turns
+PAUSE = b"\x00\x00" * int(RATE * 1.7)  # 1.7 s between turns: AssemblyAI needs about 1.3 s of silence to close a turn
 
 DOCTOR = "onwK4e9ZLuTAKqWW03F9"  # Daniel: calm, formal British
 PATIENT = {                       # by the patient's record, so the voice fits the person

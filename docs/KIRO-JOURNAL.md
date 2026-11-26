@@ -223,3 +223,11 @@ with `turns.json`, stub-LLM `patches.json` (every quote checked against its turn
 `golden.json`; Begin with a WAV through `FileSource`, a transcript-only replay through the same handler,
 and golden tests that run each demo through the fake socket and the replay. 446 tests. Task 10.2 (audio)
 is Claude Code's: `scripts/demo-voices.py` speaks the scripts with ElevenLabs in two voices.
+
+**26 Nov: task 10.2, demo audio (Claude Code).** `scripts/demo-voices.py` spoke Kiro's three scripts with
+ElevenLabs (doctor Daniel; patient Sarah or Bill by the record). First live run through AssemblyAI: after
+the third turn the rest stayed one endless partial, because the 0.6 s gaps between lines are shorter
+than the silence AssemblyAI needs to close a turn (about 1.3 s). Gaps stretched to 1.7 s in place (no new
+voice credit); second run: Maria's 13 turns split and labelled correctly, record opened by name, chart
+full, HIGH ibuprofen + warfarin and MODERATE ibuprofen + lisinopril, as in the golden file. Demo audio now
+also plays through the speakers in time with the subtitles (`AudibleFileSource`).
