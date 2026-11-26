@@ -16,11 +16,7 @@ You need Node 20 or newer and an AssemblyAI account. The LLM Gateway needs a car
    npm install
    ```
 
-2. Create a file named `.env.local` in the repository root with your key:
-
-   ```
-   ASSEMBLYAI_API_KEY=your-key-here
-   ```
+2. Create a file named `.env.local` in the repository root with one line: the variable name `ASSEMBLYAI_API_KEY`, an equals sign, and your AssemblyAI key (no spaces, no quotes).
 
    `.env.local` is listed in `.gitignore` and must never be committed. This repository has no `.env.example`. The key stays on the server. The browser receives a short-lived streaming token from the server and never sees the key.
 
