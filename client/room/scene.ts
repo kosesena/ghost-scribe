@@ -118,7 +118,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   // water loop whose volume follows the camera's distance to the pool (villa.blend centre x -6.5, y -9.0),
   // full within 3 m and silent beyond 12 m. Browsers only allow sound after a click or key, so it starts on
   // the first one; it pauses with the render loop and stops on dispose.
-  const poolAt = new THREE.Vector3(-6.5, 0.3, VILLA_Z(-9.0));
+  const poolAt = new THREE.Vector3(-6.5, 0.6, VILLA_Z(-8.1)); // the water blade on the pool's house side
   const poolSound = typeof Audio === "undefined" ? undefined : new Audio("/audio/pool.mp3");
   if (poolSound) { poolSound.loop = true; poolSound.volume = 0; }
   let poolArmed = false;
