@@ -6,7 +6,8 @@ Reads the lines from the code so voice and text cannot drift apart: the dialogue
 client/room/KiroDialogue.tsx), the "could not match" line (CHOICE_LINE in shared/checkin.ts) and one welcome per
 synthetic patient record in data/patients ("Welcome, <name>. <doctor>, <room>.", as buildGreeting says it).
 Writes client/public/voice/kiro/<voice>.mp3, which KiroDialogue plays when the line shows. Kiro's voice is
-"Jessica" (the same voice as Kiro in WRAITH). The key is ELEVENLABS_API_KEY from this repo's .env.local or
+"Flicker", a character voice from the ElevenLabs library, picked by Sena over Jessica, which sounded like a
+stock AI assistant. The key is ELEVENLABS_API_KEY from this repo's .env.local or
 ~/Desktop/wraith/.env.local; it is never printed. Existing files are kept unless --force. Written by Claude Code.
 """
 import json
@@ -18,7 +19,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "client" / "public" / "voice" / "kiro"
-VOICE = "cgSgspJ2msm6clMCkdW9"  # Jessica: playful, bright, warm
+VOICE = "piI8Kku0DcvcL6TTSeQt"  # Flicker: cheerful fairy, a character voice (Sena: Jessica sounded like a stock AI voice)
 
 
 def key() -> str:
