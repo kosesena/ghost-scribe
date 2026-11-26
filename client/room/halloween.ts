@@ -184,25 +184,26 @@ function glowTexture(): THREE.Texture | undefined {
   return glowTex;
 }
 
-/** A slim white garden bollard (Sena: "a more elegant white light instead of the lanterns"), visibly lit
- * (Sena: "the lights don't look on"): a warm glowing band under the cap, a halo around it and a soft pool of
- * light on the ground. */
+/** A slim square garden bollard (Sena: "a more elegant white light", "they don't look on", then "these lights
+ * could be more elegant"): a tall narrow white post with a thin warm light slot under a flat cap, a faint halo
+ * and a small soft pool of light on the ground. */
 function bollard(): THREE.Group {
   const g = new THREE.Group();
-  const white = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.35 });
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.4, 20), white);
-  post.position.y = 0.2;
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.07, 20), new THREE.MeshBasicMaterial({ color: 0xffd98a }));
-  band.position.y = 0.435;
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.025, 20), white);
-  cap.position.y = 0.4825;
-  g.add(post, band, cap);
+  const white = new THREE.MeshStandardMaterial({ color: 0xf5f4f1, roughness: 0.3 });
+  const H = 0.6, W = 0.06;
+  const post = new THREE.Mesh(new THREE.BoxGeometry(W, H - 0.07, W), white);
+  post.position.y = (H - 0.07) / 2;
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(W - 0.006, 0.035, W - 0.006), new THREE.MeshBasicMaterial({ color: 0xfff0cf }));
+  slot.position.y = H - 0.07 + 0.0175;
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(W + 0.01, 0.035, W + 0.01), white);
+  cap.position.y = H - 0.0175;
+  g.add(post, slot, cap);
   const tex = glowTexture();
   if (tex) {
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.9 }));
-    halo.scale.set(0.42, 0.42, 1);
-    halo.position.y = 0.435;
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.55 }));
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.45 }));
+    halo.scale.set(0.2, 0.12, 1);
+    halo.position.y = slot.position.y;
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.3 }));
     pool.rotation.x = -Math.PI / 2;
     pool.position.y = 0.012;
     g.add(halo, pool);
