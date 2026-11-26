@@ -194,6 +194,19 @@ export const ROOM_CSS = `
 .room-subtitle span.next{color:rgba(255,255,255,.55)}
 /* Kiro's check-in line reads as Kiro speaking, not a footnote (Claude Code). */
 .room-lobby-overlay [role=status]{font-size:19px;line-height:1.35;color:#2b2140;font-weight:400;margin:6px 0 10px;text-shadow:0 0 14px rgba(167,139,250,.45)}
+/* Visit picker as pills (Sena: "what is Audio for Begin, and it looks bad"). Styling only: the radio
+   inputs stay (keyboard and screen readers), the legend stays for assistive tech, a short caption shows. */
+.room-lobby-overlay .panel-demo{margin:6px 0 10px}
+.room-lobby-overlay .panel-demo>h2{display:none}
+.room-lobby-overlay .panel-demo fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;max-width:560px}
+.room-lobby-overlay .panel-demo legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.room-lobby-overlay .panel-demo fieldset::before{content:"Choose the visit";flex-basis:100%;font:600 11px system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#7c5cd6;margin-bottom:2px}
+.room-lobby-overlay .panel-demo label{display:inline-flex!important;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.78);border:1px solid rgba(124,92,214,.25);font:500 13px system-ui,sans-serif;color:#2b2140;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);text-shadow:none;transition:background .2s,color .2s}
+.room-lobby-overlay .panel-demo label:first-of-type::before{content:"🎙"}
+.room-lobby-overlay .panel-demo label:has(input:checked){background:linear-gradient(135deg,#7c5cd6,#1f7a6e);color:#fff;border-color:transparent;box-shadow:0 6px 18px rgba(80,50,160,.3)}
+.room-lobby-overlay .panel-demo label:has(input:focus-visible){outline:3px solid #7c5cd6;outline-offset:2px}
+.room-lobby-overlay .panel-demo input[type=radio]{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.room-lobby-overlay .panel-demo button{background:none!important;border:0!important;box-shadow:none!important;padding:6px 2px!important;margin-top:4px;color:#5b4a8f!important;font:500 13px system-ui,sans-serif!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .room-tour{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);z-index:4;width:min(560px,92%);padding:18px 22px;border-radius:20px;background:rgba(255,255,255,0.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 40px rgba(40,30,80,0.25);border:1px solid rgba(124,92,214,0.25);font-family:system-ui,sans-serif}
 .room-tour-step{margin:0 0 6px;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#7c5cd6;font-weight:600}
 .room-tour-say{margin:0 0 14px;font-size:18px;line-height:1.4;color:#1c2629}
