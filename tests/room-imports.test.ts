@@ -9,7 +9,7 @@ const SRC = /\.(ts|tsx)$/;
 /** Files allowed to import "three". Everything else must stay free of it. */
 const THREE_ALLOWED = new Set([
   "client/room/scene.ts", "client/room/props.ts", "client/room/panels3d.ts", "client/room/portrait.ts",
-  "client/room/villa.ts", "client/room/crowdDriver.ts", "client/room/halloween.ts",
+  "client/room/villa.ts", "client/room/crowdDriver.ts", "client/room/halloween.ts", "client/room/vehicles.ts",
 ]);
 /** The one file that may load a model, what it may import for that, and the one URL it may name (9.37). */
 const VILLA_FILE = "client/room/villa.ts";

@@ -166,21 +166,18 @@ function cobweb(size: number): THREE.Group {
   return g;
 }
 
-/** A small iron lantern with a warm candle glow, for the edges of the path. */
-function lantern(): THREE.Group {
+/** A slim white garden bollard with a soft glowing band under its cap (Sena: "a more elegant white light
+ * instead of the lanterns"). */
+function bollard(): THREE.Group {
   const g = new THREE.Group();
-  const iron = new THREE.MeshStandardMaterial({ color: 0x1f1b24, roughness: 0.5, metalness: 0.4 });
-  const base = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.16), iron); base.position.y = 0.015;
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.08, 4), iron); roof.position.y = 0.26; roof.rotation.y = Math.PI / 4;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.006, 6, 12), iron); ring.position.y = 0.315;
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.19, 0.12), new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.85 }));
-  glass.position.y = 0.125;
-  g.add(base, glass, roof, ring);
-  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.2, 0.014), iron);
-    bar.position.set(x * 0.065, 0.125, z * 0.065);
-    g.add(bar);
-  }
+  const white = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.35 });
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.4, 20), white);
+  post.position.y = 0.2;
+  const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.041, 0.06, 20), new THREE.MeshBasicMaterial({ color: 0xfff6e0 }));
+  glow.position.y = 0.43;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.025, 20), white);
+  cap.position.y = 0.4725;
+  g.add(post, glow, cap);
   return g;
 }
 
@@ -193,21 +190,6 @@ function hayBale(): THREE.Mesh {
   const b = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xd9b45a, roughness: 1 }));
   b.position.y = 0.21;
   return b;
-}
-
-/** A bat: a small body and two jagged wings that flap. */
-function bat(): THREE.Group {
-  const g = new THREE.Group();
-  const black = new THREE.MeshStandardMaterial({ color: 0x1b1622, roughness: 0.7, side: THREE.DoubleSide });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), black); body.scale.set(1, 0.9, 1.4); g.add(body);
-  for (const side of [-1, 1]) {
-    const sh = new THREE.Shape();
-    sh.moveTo(0, 0.03); sh.lineTo(0.18, 0.08); sh.lineTo(0.34, 0.02); sh.lineTo(0.28, -0.04); sh.lineTo(0.2, 0.0); sh.lineTo(0.13, -0.05); sh.lineTo(0.06, -0.02); sh.closePath();
-    const w = new THREE.Mesh(new THREE.ShapeGeometry(sh), black);
-    w.rotation.x = -Math.PI / 2;
-    const pivot = new THREE.Group(); pivot.scale.x = side; pivot.add(w); g.add(pivot);
-  }
-  return g;
 }
 
 /** The pool's water (Sena: "this doesn't look like a pool"): a tiled blue basin inside the stone coping and
@@ -241,7 +223,7 @@ function pool(): { g: THREE.Group; floats: THREE.Object3D[] } {
 
 export interface Halloween {
   group: THREE.Group;
-  /** Bats circle the roof and flap; call each frame with seconds. */
+  /** The pool floats bob; call each frame with seconds. */
   update(t: number): void;
 }
 
@@ -304,15 +286,15 @@ export function buildHalloween(): Halloween {
   const water = pool();
   g.add(water.g);
   // More of the day's mood (Sena: "the Halloween feel is still missing"), still restrained: flags along the
-  // pergola's front beam, a cobweb in its corner, lanterns lining the path, a hay bale at the gate and a few
-  // bats circling high over the roof.
+  // pergola's front beam, a cobweb in its corner, white bollard lights lining the path, and a hay bale at the gate. (Bats
+  // were tried and dropped: Sena did not want them.)
   g.add(bunting(4.4, 9.6, -7.32, 2.74));
   const web = cobweb(0.5);
   web.position.copy(at(4.36, -7.36, 2.74));
   g.add(web);
   for (const by of [-12.8, -10.4, -8.0, -5.6, -3.2])
     for (const side of [-1, 1]) {
-      const l = lantern();
+      const l = bollard();
       l.position.copy(at(side * 1.3, by, 0.005));
       g.add(l);
     }
@@ -325,22 +307,8 @@ export function buildHalloween(): Halloween {
   baleAt.position.copy(at(-3.1, -13.3, 0));
   baleAt.rotation.y = 0.3;
   g.add(baleAt);
-  const bats = [0, 1, 2, 3].map((i) => {
-    const b = bat();
-    g.add(b);
-    return { b, r: 4.5 + i * 0.9, h: 5.6 + (i % 2) * 0.7, speed: 0.25 + i * 0.05, phase: i * 1.7 };
-  });
-  const centre = at(1, 7, 0);
   const update = (t: number) => {
     water.floats.forEach((f, i) => { f.position.y = (i ? 0.2 : 0.3) + Math.sin(t * 1.4 + i * 2) * 0.015; f.rotation.y = t * 0.05 * (i ? -1 : 1); });
-    for (const k of bats) {
-      const a = t * k.speed + k.phase;
-      k.b.position.set(centre.x + Math.cos(a) * k.r, k.h + Math.sin(t * 1.7 + k.phase) * 0.25, centre.z + Math.sin(a) * k.r);
-      k.b.rotation.y = -a; // nose along the circle
-      const flap = Math.sin(t * 16 + k.phase) * 0.7;
-      (k.b.children[1] as THREE.Object3D).rotation.z = flap;
-      (k.b.children[2] as THREE.Object3D).rotation.z = flap;
-    }
   };
   update(0);
   return { group: g, update };

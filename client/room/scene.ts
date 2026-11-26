@@ -7,6 +7,7 @@ import { applyEntrance, buildLobby, buildRoom, CODED_LOBBY_ANCHORS, crowdPerson,
 import { createCrowd } from "./crowd";
 import { createCrowdDriver } from "./crowdDriver";
 import { buildHalloween } from "./halloween";
+import { buildAmbulanceGlass } from "./vehicles";
 import { createVillaSource, disposeVilla, villaMessage, type VillaState } from "./villa";
 import { createEntrance } from "./entrance";
 import { dragPose, lookPose, walkPose, insideBox, wheelFactor, zoomPose } from "./orbit";
@@ -112,6 +113,22 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   crowdDriver.sync();
   const halloween = buildHalloween(); // Halloween clinic day: pumpkins, lights, lanterns, bats, sweets
   scene.add(halloween.group);
+  scene.add(buildAmbulanceGlass());
+  // Pool sound (Sena: "when we go to the pool, with the camera too, the water should be heard"): a quiet
+  // water loop whose volume follows the camera's distance to the pool (villa.blend centre x -6.5, y -9.0),
+  // full within 3 m and silent beyond 12 m. Browsers only allow sound after a click or key, so it starts on
+  // the first one; it pauses with the render loop and stops on dispose.
+  const poolAt = new THREE.Vector3(-6.5, 0.3, VILLA_Z(-9.0));
+  const poolSound = typeof Audio === "undefined" ? undefined : new Audio("/audio/pool.mp3");
+  if (poolSound) { poolSound.loop = true; poolSound.volume = 0; }
+  let poolArmed = false;
+  const armPool = () => {
+    if (poolArmed || !poolSound) return;
+    poolArmed = true;
+    try { void poolSound.play()?.catch(() => { poolArmed = false; }); } catch { poolArmed = false; }
+  };
+  host.addEventListener("pointerdown", armPool);
+  window.addEventListener("keydown", armPool);
   let shotName: ShotName = opts.shot;
   // Status line for the villa load: polite live region, text only on the lobby shot.
   let villaState: VillaState = { status: "loading" };
@@ -875,6 +892,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     blink(greeter.children[0]!, now, 0);
     for (const gh of gardenGhosts) blink(gh.g.children[0]!, now, gh.phase);
     if (!reduced) halloween.update(now);
+    if (poolSound && poolArmed) {
+      const d = camera.position.distanceTo(poolAt);
+      const v = d <= 3 ? 1 : d >= 12 ? 0 : 1 - (d - 3) / 9;
+      poolSound.volume = Math.min(1, v * v * 0.6);
+    }
     const body = greeter.children[0]!;
     if (reduced) body.position.set(0, 0.35, 0);
     else {
@@ -905,12 +927,14 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const run = () => {
     if (running) return;
     running = true;
+    if (poolSound && poolArmed) { try { void poolSound.play()?.catch(() => undefined); } catch { /* no sound here */ } }
     raf = requestAnimationFrame(frame);
   };
   const pause = () => {
     if (!running) return;
     running = false;
     cancelAnimationFrame(raf);
+    poolSound?.pause();
     opts.onPause?.();
   };
   const onVisibility = () => (document.hidden ? pause() : run());
@@ -1001,6 +1025,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       ruleButton.remove();
       tourCard.remove();
       disposeProps(scene);
+      host.removeEventListener("pointerdown", armPool);
+      window.removeEventListener("keydown", armPool);
+      poolSound?.pause();
       catcher.geometry.dispose();
       (catcher.material as THREE.Material).dispose();
       envTarget.dispose();
