@@ -7,7 +7,7 @@ import { FileSource } from "../client/audio";
 import { DemoError, fetchDemoAudio, fetchDemoTurns } from "../client/demo";
 import { createPipeline } from "../client/pipeline";
 import { createStore } from "../client/store";
-import { DemoPicker, LobbyPanel } from "../client/panels/placeholders";
+import { DemoPicker, LobbyPanel } from "../client/panels";
 import { demoVisitAt } from "../client/room/demoVisit";
 import { FlatView } from "../client/room/FlatView";
 import { fakeApi } from "./fakes/fakeApi";

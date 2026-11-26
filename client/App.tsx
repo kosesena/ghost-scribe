@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { DEMOS } from "../shared/demo";
 import type { Speaker } from "../shared/schema";
 import { AudibleFileSource, FileSource, MicSource } from "./audio";
 import { DemoError, fetchDemoAudio, fetchDemoTurns } from "./demo";
 import { createPipeline } from "./pipeline";
+import { createNoteActions } from "./notes";
+import { ErrorSurface } from "./panels";
 import { createStore, selectWarnings, type AppState } from "./store";
 import { demoVisitAt, type DemoState } from "./room/demoVisit";
 import { ViewHost } from "./room/ViewHost";
@@ -33,10 +36,12 @@ const CONNECTION_TEXT: Record<AppState["connection"], string> = {
 };
 
 function LiveApp() {
-  const [{ store, pipeline }] = useState(() => {
+  const [{ store, pipeline, notes }] = useState(() => {
     const store = createStore();
-    return { store, pipeline: createPipeline({ store }) };
+    return { store, pipeline: createPipeline({ store }), notes: createNoteActions({ store }) };
   });
+  const [signing, setSigning] = useState(false);
+  const [signError, setSignError] = useState<string>();
   const state = useSyncExternalStore(store.subscribe, store.getState);
   // The doctor's choice of audio for Begin: a demo id, or the microphone (Req 8.2, 8.5).
   const [demo, setDemo] = useState<string>();
@@ -67,6 +72,13 @@ function LiveApp() {
   const warnings = useMemo(() => selectWarnings(state), [state.visit]);
   const partial = state.turns.partial ? { speaker: state.turns.partial.speaker, text: state.turns.partial.text } : undefined;
   const problem = state.error ?? state.recordsError;
+  const run = async (job: Promise<string | undefined>) => {
+    setSigning(true);
+    setSignError(undefined);
+    const failed = await job;
+    setSigning(false);
+    setSignError(failed);
+  };
 
   return (
     <main>
@@ -82,8 +94,20 @@ function LiveApp() {
         onLobby={() => pipeline.discard()}
         onAcknowledge={(id) => pipeline.acknowledge(id)}
         onEnterClinic={() => pipeline.enterClinic()}
+        onRemoveItem={(key) => pipeline.removeChartItem(key)}
+        records={state.records}
+        {...(state.choices ? { choices: state.choices } : {})}
+        onChooseRecord={(id) => pipeline.chooseRecord(id)}
+        noteStatus={state.noteStatus}
+        {...(state.noteError ? { noteError: state.noteError } : {})}
+        onTryAgain={() => void pipeline.generateNote()}
+        onEditStatement={(sec, i, text) => notes.edit(sec, i, text)}
+        onSign={() => void run(notes.sign())}
+        onAddAddendum={(text) => void run(notes.addendum(text))}
+        signing={signing}
+        {...(signError ? { signError } : {})}
       />
-      {problem && <p role="alert">{problem}</p>}
+      <ErrorSurface message={problem} connection={state.connection} onUseDemo={() => setDemo(DEMOS[0]?.id)} />
     </main>
   );
 }

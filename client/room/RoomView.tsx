@@ -3,7 +3,7 @@
 // containers that live on the 3D screens, so the store above ViewHost is untouched by a view switch.
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from "react";
 import { createPortal } from "react-dom";
-import { Chart, LobbyPanel, NoteEditor, ProfileCard, RecordPanel, Transcript, WarningBanner, type PanelData } from "../panels/placeholders";
+import { Chart, LobbyPanel, NoteEditor, ProfileCard, RecordPanel, Transcript, WarningBanner, type PanelData } from "../panels";
 import { createFpsMonitor, loadScene, watchContext, type FallbackReason } from "./capability";
 import type { RoomScene } from "./scene";
 import { shotForTarget, snapTranscript, type PanelSlots } from "./slots";

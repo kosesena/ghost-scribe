@@ -131,6 +131,9 @@ export const ROOM_CSS = `
 .panel-warning [role=alert] p{position:relative;padding-left:30px}
 .panel-warning [role=alert] p::before{content:"!";position:absolute;left:0;top:-1px;width:20px;height:20px;border-radius:50%;background:#d93636;color:#fff;font-weight:800;text-align:center;line-height:20px;animation:gs-beat 1.4s ease-in-out infinite}
 .panel-warning button{border-radius:999px!important;border-color:rgba(217,54,54,.4)!important;color:#9b1c1c!important}
+/* One icon, not two: Kiro's severity shape (▲ high, ◆ moderate) sits inside the beating circle. */
+.room-view .panel-warning [role=alert] p::before{display:none}
+.room-view .panel-warning [role=alert] p>span[aria-hidden]:first-child{position:absolute;left:0;top:-1px;width:20px;height:20px;border-radius:50%;background:#d93636;color:#fff!important;font-size:10px;line-height:20px;text-align:center;animation:gs-beat 1.4s ease-in-out infinite}
 @keyframes gs-warn{50%{box-shadow:0 10px 30px rgba(200,40,40,.22),0 0 0 8px rgba(220,60,60,0)}}
 @keyframes gs-beat{50%{transform:scale(1.15)}}
 /* Premium pass (Sena: "no background, like a beating heart and its lines; the type more premium"):

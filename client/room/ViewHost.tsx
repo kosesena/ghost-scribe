@@ -1,14 +1,14 @@
 // Chooses between the room and the flat view (design 12.6; Req 11.13, 11.14). The choice is remembered.
 // Store, pipeline and stream live above this component, so a switch never remounts them.
 import { useCallback, useMemo, useState } from "react";
-import type { PanelData } from "../panels/placeholders";
+import { ProvenanceProvider, type PanelData } from "../panels";
 import { ControlBar, type BarActions, type ViewName } from "./ControlBar";
 import { REASON_TEXT, loadScene, type FallbackReason } from "./capability";
 import { FlatView } from "./FlatView";
 import { RoomView } from "./RoomView";
 import { ROOM_CSS } from "./slots";
 import type { CameraView } from "./shots";
-import { roomViewModel, type PartialTurn } from "./viewModel";
+import { roomViewModel } from "./viewModel";
 
 export const VIEW_KEY = "ghost-scribe.view";
 export type { ViewName };
@@ -30,7 +30,6 @@ function safeStorage(): Storage | undefined {
 }
 
 export interface ViewHostProps extends PanelData, Omit<BarActions, "onBegin"> {
-  partial?: PartialTurn;
   connection?: string;
   /** Test seam: replaces the dynamic scene import. */
   load?: typeof loadScene;
@@ -38,8 +37,8 @@ export interface ViewHostProps extends PanelData, Omit<BarActions, "onBegin"> {
   onEnterClinic?: () => void;
 }
 
-export function ViewHost({ partial, connection = "Connection: demo, no live audio", load, onBegin, onEnd, onSwap, onLobby, onEnterClinic, ...data }: ViewHostProps) {
-  const { visit, warnings } = data;
+export function ViewHost({ connection = "Connection: demo, no live audio", load, onBegin, onEnd, onSwap, onLobby, onEnterClinic, ...data }: ViewHostProps) {
+  const { visit, warnings, partial } = data;
   const [chosen, setChosen] = useState<ViewName>(() => readView());
   const [notice, setNotice] = useState<string>();
   // Low frame rate only offers the flat view (Req 11.16); the other reasons switch to it.
@@ -71,6 +70,7 @@ export function ViewHost({ partial, connection = "Connection: demo, no live audi
   };
 
   return (
+    <ProvenanceProvider>
     <div className="gs-page">
       <style>{ROOM_CSS}</style>
       <ControlBar
@@ -109,5 +109,6 @@ export function ViewHost({ partial, connection = "Connection: demo, no live audi
         <RoomView {...data} onBegin={onBegin} model={model} onFallback={onFallback} {...(cameraRequest ? { cameraRequest } : {})} {...(load ? { load } : {})} {...(onEnterClinic ? { onEnterClinic } : {})} />
       )}
     </div>
+    </ProvenanceProvider>
   );
 }

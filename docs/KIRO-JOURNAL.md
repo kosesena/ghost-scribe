@@ -231,3 +231,10 @@ than the silence AssemblyAI needs to close a turn (about 1.3 s). Gaps stretched 
 voice credit); second run: Maria's 13 turns split and labelled correctly, record opened by name, chart
 full, HIGH ibuprofen + warfarin and MODERATE ibuprofen + lisinopril, as in the golden file. Demo audio now
 also plays through the speakers in time with the subtitles (`AudibleFileSource`).
+
+**26 Nov: Phase 9A, the real panels (`prompt-30`).** Tasks 9.2 to 9.8: Transcript, RecordPanel, Chart
+(items are buttons; clicking one highlights its source turns and back, the provenance links), WarningBanner
+(severity shape, colour and word, a "New" mark, acknowledge), NoteEditor with statement edits, Sign wired
+to `POST /api/notes` (the visit becomes `signed` only after the server accepts) and addenda, and error
+surfaces (mic denied offers a demo visit). It kept every CSS hook the room styling uses; Claude Code put
+its severity shape inside the room's beating warning icon so the card shows one icon, not two. 462 tests.

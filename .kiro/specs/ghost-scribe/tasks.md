@@ -236,22 +236,22 @@ Each task is small and names the requirements it satisfies. Tests cite the requi
 
 - [x] 9.1 React app shell (`App.tsx`, store provider, `Controls`, `StatusBar`): Begin/End controls, connection state, demo label, synthetic-data line, English text. Mount the store, pipeline and stream above the view layer so a view switch never remounts them (see 9.12).
   _Requirements: 1.1, 1.3, 10.3, 10.7, 10.8, 8.6_
-- [ ] 9.2 `Transcript` component: partial turn, final turns, speaker labels, swap control, per-turn status.
+- [x] 9.2 `Transcript` component: partial turn, final turns, speaker labels, swap control, per-turn status.
   _Requirements: 2.5, 2.6, 2.7, 4.12, 4.5_
-- [ ] 9.3 `RecordPanel` component: read-only record, "which patient?" choice, manual change control.
+- [x] 9.3 `RecordPanel` component: read-only record, "which patient?" choice, manual change control.
   _Requirements: 3.3, 3.4, 3.5, 3.9_
-- [ ] 9.4 `Chart` component: sections, "unchecked" badge, remove action, light entry animation for new
+- [x] 9.4 `Chart` component: sections, "unchecked" badge, remove action, light entry animation for new
   items (respect `prefers-reduced-motion`).
   _Requirements: 4.1, 4.10, 4.16, 5.10_
-- [ ] 9.5 Provenance links between chart items and transcript turns, both directions.
+- [x] 9.5 Provenance links between chart items and transcript turns, both directions.
   _Requirements: 5.8, 5.9_
-- [ ] 9.6 `WarningBanner` component: severity icon, colour and label, new-warning mark, acknowledge action, clear on
+- [x] 9.6 `WarningBanner` component: severity icon, colour and label, new-warning mark, acknowledge action, clear on
   cause removal.
   _Requirements: 6.8, 6.10, 6.11, 10.5_
-- [ ] 9.7 `NoteEditor` component: sections, statement editing, Try again, Sign, addendum, patient choice if no record,
+- [x] 9.7 `NoteEditor` component: sections, statement editing, Try again, Sign, addendum, patient choice if no record,
   save-failure message.
   _Requirements: 7.11, 7.13, 7.14, 7.15, 7.17, 7.18_
-- [ ] 9.8 Error surfaces: token failure, wrong model, mic denied, reconnect states.
+- [x] 9.8 Error surfaces: token failure, wrong model, mic denied, reconnect states.
   _Requirements: 2.3, 2.11, 2.12, 9.6_
 - [ ] 9.9 Keyboard and accessible-name pass over every control, with component tests (Testing Library
   queries by role and name), run against the flat view. The room view repeats it in 9.16 to 9.21.

@@ -1,5 +1,5 @@
 // Flat fallback view (Req 11.12, 11.14): the same panels in a plain grid. Never imports three.
-import { LobbyPanel, PanelSet, type PanelData } from "../panels/placeholders";
+import { LobbyPanel, PanelSet, type PanelData } from "../panels";
 
 export function FlatView(props: PanelData) {
   return (
