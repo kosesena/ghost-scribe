@@ -6,6 +6,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { applyEntrance, buildLobby, buildRoom, CODED_LOBBY_ANCHORS, crowdPerson, disposeProps, person, poseCrowdPerson, type RoomAnchors } from "./props";
 import { createCrowd } from "./crowd";
 import { createCrowdDriver } from "./crowdDriver";
+import { buildHalloween } from "./halloween";
 import { createVillaSource, disposeVilla, villaMessage, type VillaState } from "./villa";
 import { createEntrance } from "./entrance";
 import { dragPose, lookPose, walkPose, insideBox, wheelFactor, zoomPose } from "./orbit";
@@ -109,6 +110,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const crowd = createCrowd(CODED_LOBBY_ANCHORS, Math.floor(Math.random() * 2 ** 31), { reduced: opts.reducedMotion });
   const crowdDriver = createCrowdDriver(scene, crowd);
   crowdDriver.sync();
+  scene.add(buildHalloween()); // Halloween clinic day: pumpkins, a light string, sweets for the waiting room
   let shotName: ShotName = opts.shot;
   // Status line for the villa load: polite live region, text only on the lobby shot.
   let villaState: VillaState = { status: "loading" };
