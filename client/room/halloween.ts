@@ -191,16 +191,19 @@ function orbLight(r: number): THREE.Group {
   const g = new THREE.Group();
   const orb = new THREE.Mesh(
     new THREE.SphereGeometry(r, 32, 20),
-    new THREE.MeshStandardMaterial({ color: 0xfbf8f2, emissive: 0xfff1d8, emissiveIntensity: 0.65, roughness: 0.25 }),
+    new THREE.MeshBasicMaterial({ color: 0xfffaf0 }), // lit: full white whatever the daylight (Sena: "switch the white light on")
   );
   orb.position.y = r * 0.92; // sunk a little into the gravel, so it sits rather than balances
   g.add(orb);
   const tex = glowTexture();
   if (tex) {
-    const wash = new THREE.Mesh(new THREE.PlaneGeometry(r * 5, r * 5), new THREE.MeshBasicMaterial({ map: tex, color: 0xfff0d6, transparent: true, depthWrite: false, opacity: 0.3 }));
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xfff6e6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.7 }));
+    halo.scale.set(r * 4.2, r * 4.2, 1);
+    halo.position.y = r * 0.92;
+    const wash = new THREE.Mesh(new THREE.PlaneGeometry(r * 7, r * 7), new THREE.MeshBasicMaterial({ map: tex, color: 0xfff4e2, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
     wash.rotation.x = -Math.PI / 2;
     wash.position.y = 0.03;
-    g.add(wash);
+    g.add(halo, wash);
   }
   return g;
 }
