@@ -1,7 +1,7 @@
 # Drive an interactive `kirocrew chat` (the Kiro agent inside Kiro Crew) through a pty: send one
 # prompt, approve tool calls that stay inside the repository, deny the rest (rm, git push, curl,
 # sudo), and stop once the agent has been idle for four minutes.
-# usage: python3 scripts/kiro-drive.py <prompt.txt> <log.txt> [working dir]
+# usage: [KIRO_AGENT=name] python3 scripts/kiro-drive.py <prompt.txt> <log.txt> [working dir]
 # Keep the prompt under ~1000 characters: the terminal line is cut at 1024.
 import os, pty, sys, time, re, select
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))   # tool calls are approved only inside this repository
@@ -11,7 +11,8 @@ log = open(sys.argv[2], 'w')
 pid, fd = pty.fork()
 if pid == 0:
     os.chdir(CWD)
-    os.execv(os.path.expanduser('~/.local/bin/kirocrew'), ['kirocrew', 'chat'])
+    agent = os.environ.get('KIRO_AGENT')  # e.g. ghost-scribe: the project agent in .kiro/agents, with the fetch MCP server
+    os.execv(os.path.expanduser('~/.local/bin/kirocrew'), ['kirocrew', 'chat'] + (['--agent', agent] if agent else []))
 buf = ''; sent = False; last = time.time(); start = time.time(); recent = ''
 def w(s): os.write(fd, s.encode())
 while True:

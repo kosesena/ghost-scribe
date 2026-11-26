@@ -521,7 +521,7 @@ parallel with 9.52. Run 9.24 and 9.46 after 9.55.
 - [ ] 11.2 Run all three demos end to end in the room view and once in the flat view, starting each from
   outside through Enter the clinic and a check-in; time them against the 3-minute limit.
   _Requirements: 8.4, 10.4, 11.14, 12.5_
-- [ ] 11.3 Steering and hooks: add a test-on-save hook; confirm tests cite requirements.
+- [x] 11.3 Steering and hooks: add a test-on-save hook; confirm tests cite requirements.
   _Requirements: tooling for all [PBT]_
 - [ ] 11.4 README: setup, `.env.local`, running, the HIPAA note, cost estimate, "records and warns only",
   and a statement that the interaction table is for demonstration, not clinical use; the room and flat views,

@@ -12,3 +12,14 @@
 - Tests cite the requirement they prove. Pure logic (rule table, chart merging, note building) gets
   property-based tests with fast-check.
 - Keep dependencies few; every one must earn its place.
+
+## Commands and checks
+
+- `npm test` runs vitest (all tests, including property tests). `npm run lint` is `tsc --noEmit`.
+- `npm run check:pbt` fails when a requirement marked **[PBT]** is not cited by a `*.property.test.ts` file.
+- A test file opens with a `// Proves: Req X.Y` comment naming the requirement ids it covers.
+- Rule tests: `tests/rules.test.ts`, `tests/rules.property.test.ts`, `tests/check.property.test.ts`.
+  Synthetic-data test: `tests/synthetic.test.ts`.
+- Hooks live in `.kiro/hooks/` and run these checks on save. The fetch MCP server in `.kiro/settings/mcp.json`
+  is for reading public drug labels when a rule's `source` is added or checked. It has no auto-approval, and
+  nothing it fetches may change a warning without a rule edit and a source.

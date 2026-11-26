@@ -1,0 +1,9 @@
+{
+  "name": "ghost-scribe",
+  "description": "Ghost Scribe's project agent: works only in this repository, reads the steering files, and has the fetch MCP server from .kiro/settings/mcp.json for checking drug-label sources.",
+  "prompt": "You build Ghost Scribe from its spec in .kiro/specs/ghost-scribe. Follow the steering files. Warnings come only from shared/rules.ts; all data is synthetic; the app records and warns, it never advises. Work only inside this repository and never touch .env.local or git.",
+  "tools": ["fs_read", "fs_write", "execute_bash", "grep", "glob", "code", "web_fetch", "@fetch"],
+  "allowedTools": ["fs_read", "grep", "glob", "@fetch"],
+  "includeMcpJson": true,
+  "resources": ["file://.kiro/steering/**/*.md"]
+}

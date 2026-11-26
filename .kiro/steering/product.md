@@ -13,3 +13,14 @@ ready when the visit ends. Full concept: docs/CONCEPT.md.
   LLM extracts something nobody said, that is a bug.
 - Only synthetic patients and scripted visits. No real patient data anywhere in the repo.
 - All user-facing text is in English.
+
+## Safety rules, stated once
+
+- Warnings come only from `shared/rules.ts` (the rule table, run by `shared/check.ts`). No other file,
+  prompt, or model output may create, change, or suppress a warning.
+- Every rule in the table keeps a public `source` (FDA drug label or standard interaction reference). A rule
+  without a source is not added.
+- Synthetic data only. Every file in `data/patients/` has `"synthetic": true`. No real name, number, or audio.
+- The app records and warns. It never advises: no diagnosis, no treatment, no drug choice, no dose change.
+  Warning text states the risk only.
+- The interaction table is for demonstration, not clinical use.
