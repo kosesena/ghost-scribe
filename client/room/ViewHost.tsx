@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { ProvenanceProvider, type PanelData } from "../panels";
 import type { WaitingId } from "./KiroDialogue";
 import { ControlBar, type BarActions, type ViewName } from "./ControlBar";
-import { REASON_TEXT, loadScene, type FallbackReason } from "./capability";
+import { REASON_QUIP, REASON_TEXT, loadScene, type FallbackReason } from "./capability";
 import { FlatView } from "./FlatView";
 import { RoomView } from "./RoomView";
 import { ROOM_CSS } from "./slots";
@@ -47,6 +47,7 @@ export function ViewHost({ connection = "Connection: demo, no live audio", load,
   const { visit, warnings, partial } = data;
   const [chosen, setChosen] = useState<ViewName>(() => readView());
   const [notice, setNotice] = useState<string>();
+  const [noticeQuip, setNoticeQuip] = useState<string>();
   // Low frame rate only offers the flat view (Req 11.16); the other reasons switch to it.
   const [offerFlat, setOfferFlat] = useState(false);
   // A fallback shows the flat view without overwriting the doctor's stored choice.
@@ -76,6 +77,7 @@ export function ViewHost({ connection = "Connection: demo, no live audio", load,
 
   const onFallback = useCallback((reason: FallbackReason) => {
     setNotice(REASON_TEXT[reason]);
+    setNoticeQuip(REASON_QUIP[reason]);
     if (reason === "low-fps") setOfferFlat(true);
     else setFellBack(true);
   }, []);
@@ -109,7 +111,10 @@ export function ViewHost({ connection = "Connection: demo, no live audio", load,
       />
       {notice && (
         <div className="gs-notice">
-          <span role="status">{notice}</span>
+          <span role="status">
+            {noticeQuip && <span className="gs-quip" style={{ display: "block", fontStyle: "italic", opacity: 0.85 }}>{noticeQuip}</span>}
+            {notice}
+          </span>
           {offerFlat && view === "room" && (
             <>
               {" "}

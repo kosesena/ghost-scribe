@@ -18,6 +18,18 @@ const TITLE: Record<ErrorKind, string | undefined> = {
   other: undefined,
 };
 
+/** Kiro's line above each failure (Sena, from a Kiroween judge: "an error message that makes me laugh, and I
+ * still know what to tap"). A small, kind joke first; the plain message and the way on stay right below it. */
+export const KIRO_QUIP: Record<ErrorKind | "reconnecting", string> = {
+  mic: "Kiro: I'm all ears, but the browser is covering yours.",
+  model: "Kiro: Someone sent the wrong ghost to take the notes.",
+  token: "Kiro: The spirits didn't answer the door. Let's knock again.",
+  lost: "Kiro: Boo, the line went quiet. Nothing you said has vanished.",
+  other: "Kiro: Even ghosts trip over a cable now and then.",
+  reconnecting: "Kiro: Hold on, I'm floating back to the line.",
+};
+const quip = (text: string) => <span className="gs-quip" style={{ display: "block", fontStyle: "italic", opacity: 0.85 }}>{text}</span>;
+
 export function ErrorSurface({
   message, connection, onUseDemo,
 }: {
@@ -32,10 +44,11 @@ export function ErrorSurface({
   return (
     <>
       {reconnecting && (
-        <p role="status">Reconnecting. The transcript so far is kept. Safety checks keep working.</p>
+        <p role="status">{quip(KIRO_QUIP.reconnecting)}Reconnecting. The transcript so far is kept. Safety checks keep working.</p>
       )}
       {message && (
         <div role="alert" data-error={kind}>
+          {quip(KIRO_QUIP[kind])}
           {TITLE[kind] && <strong>{TITLE[kind]}. </strong>}
           {message}
           {kind === "mic" && onUseDemo && (

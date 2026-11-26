@@ -9,6 +9,14 @@ export const REASON_TEXT: Record<FallbackReason, string> = {
   "low-fps": "3D view is running slowly. The flat view may be smoother.",
 };
 
+/** Kiro's line above each 3D fallback notice (see KIRO_QUIP in panels/ErrorSurface.tsx). */
+export const REASON_QUIP: Record<FallbackReason, string> = {
+  "no-webgl": "Kiro: This browser can't see ghosts in 3D.",
+  "scene-error": "Kiro: The haunted house didn't quite materialise.",
+  "context-lost": "Kiro: The lights flickered. Classic haunted house.",
+  "low-fps": "Kiro: My haunted house is a little heavy for this computer.",
+};
+
 export const CONTEXT_RESTORE_MS = 3000;
 export const MIN_FPS = 24;
 export const LOW_FPS_WINDOW_MS = 5000;
