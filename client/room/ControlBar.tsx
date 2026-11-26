@@ -23,6 +23,9 @@ export interface ControlBarProps extends BarActions {
   connection: string;
   /** Camera view buttons (room view only). Omit to hide them. */
   onCameraView?: (view: CameraView | "enter" | "outside" | "overview") => void;
+  /** Day or night in the 3D scene (room view only). Omit to hide the switch. */
+  night?: boolean;
+  onToggleNight?: () => void;
 }
 
 const VIEW_LABELS: readonly { view: CameraView; label: string }[] = [
@@ -32,7 +35,7 @@ const VIEW_LABELS: readonly { view: CameraView; label: string }[] = [
   { view: "corner", label: "Exam corner" },
 ];
 
-export function ControlBar({ state, stage, view, onToggleView, connection, onCameraView, onBegin, onEnd, onSwap, onLobby }: ControlBarProps) {
+export function ControlBar({ state, stage, view, onToggleView, connection, onCameraView, night, onToggleNight, onBegin, onEnd, onSwap, onLobby }: ControlBarProps) {
   const live = state === "listening";
   // Less text in the bar (Sena, 24 Nov: "the top menu is bad, too many words"): the visit controls stay in
   // the bar; going outside or in, the overview, the four camera views and the flat view live in one View
@@ -83,6 +86,11 @@ export function ControlBar({ state, stage, view, onToggleView, connection, onCam
             </div>
           )}
           <div role="group" aria-label="View">
+            {view === "room" && onToggleNight && (
+              <button type="button" aria-pressed={!!night} onClick={pick(onToggleNight)}>
+                {night ? "Day mode" : "Night mode"}
+              </button>
+            )}
             <button type="button" onClick={pick(onToggleView)}>
               {view === "room" ? "Switch to flat view" : "Switch to room view"}
             </button>

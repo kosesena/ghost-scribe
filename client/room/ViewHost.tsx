@@ -12,6 +12,7 @@ import type { CameraView } from "./shots";
 import { roomViewModel } from "./viewModel";
 
 export const VIEW_KEY = "ghost-scribe.view";
+export const NIGHT_KEY = "ghost-scribe.night";
 export type { ViewName };
 
 export function readView(storage: Pick<Storage, "getItem"> | undefined = safeStorage()): ViewName {
@@ -52,6 +53,23 @@ export function ViewHost({ connection = "Connection: demo, no live audio", load,
   const [fellBack, setFellBack] = useState(false);
   const view: ViewName = fellBack ? "flat" : chosen;
   // The camera view is UI state here, not visit state: it never reaches the store or the model.
+  // Day or night in the 3D scene (Sena, 26 Nov): scene only, remembered for this browser.
+  const [night, setNight] = useState<boolean>(() => {
+    try {
+      return safeStorage()?.getItem(NIGHT_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleNight = () =>
+    setNight((n) => {
+      try {
+        safeStorage()?.setItem(NIGHT_KEY, n ? "0" : "1");
+      } catch {
+        /* storage unavailable: the choice lasts for this page only */
+      }
+      return !n;
+    });
   const [cameraRequest, setCameraRequest] = useState<{ view: CameraView | "enter" | "outside" | "overview"; id: number }>();
 
   const model = useMemo(() => roomViewModel({ visit, warnings, ...(partial ? { partial } : {}) }), [visit, warnings, partial]);
@@ -85,6 +103,8 @@ export function ViewHost({ connection = "Connection: demo, no live audio", load,
         onToggleView={() => choose(view === "room" ? "flat" : "room")}
         connection={connection}
         onCameraView={(next) => setCameraRequest((r) => ({ view: next, id: (r?.id ?? 0) + 1 }))}
+        night={night}
+        onToggleNight={toggleNight}
         {...{ onBegin, onEnd, onSwap, onLobby }}
       />
       {notice && (
@@ -112,7 +132,7 @@ export function ViewHost({ connection = "Connection: demo, no live audio", load,
       {view === "flat" ? (
         <FlatView {...data} onBegin={onBegin} />
       ) : (
-        <RoomView {...data} onBegin={onBegin} model={model} onFallback={onFallback} {...(cameraRequest ? { cameraRequest } : {})} {...(load ? { load } : {})} {...(onEnterClinic ? { onEnterClinic } : {})} {...(onPatientChosen ? { onPatientChosen } : {})} {...(chosenPatient ? { chosenPatient } : {})} {...(onBeginChosen ? { onBeginChosen } : {})} />
+        <RoomView {...data} onBegin={onBegin} model={model} night={night} onFallback={onFallback} {...(cameraRequest ? { cameraRequest } : {})} {...(load ? { load } : {})} {...(onEnterClinic ? { onEnterClinic } : {})} {...(onPatientChosen ? { onPatientChosen } : {})} {...(chosenPatient ? { chosenPatient } : {})} {...(onBeginChosen ? { onBeginChosen } : {})} />
       )}
     </div>
     </ProvenanceProvider>

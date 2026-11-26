@@ -23,6 +23,8 @@ export interface RoomViewProps extends PanelData {
   /** The patient picked from the waiting line, once checked in; Begin then plays their recorded visit. */
   chosenPatient?: WaitingId;
   onBeginChosen?: () => void;
+  /** Night mode in the 3D scene only. */
+  night?: boolean;
   onFallback: (reason: FallbackReason) => void;
   /** Test seam: replaces the dynamic scene import. */
   load?: typeof loadScene;
@@ -31,7 +33,7 @@ export interface RoomViewProps extends PanelData {
 export const prefersReducedMotion = (): boolean =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function RoomView({ model, cameraRequest, onFallback, onEnterClinic, onPatientChosen, chosenPatient, onBeginChosen, load = loadScene, ...data }: RoomViewProps) {
+export function RoomView({ model, cameraRequest, night = false, onFallback, onEnterClinic, onPatientChosen, chosenPatient, onBeginChosen, load = loadScene, ...data }: RoomViewProps) {
   const pickRef = useRef(onPatientChosen);
   pickRef.current = onPatientChosen;
   const hostRef = useRef<HTMLDivElement>(null);
@@ -55,6 +57,11 @@ export function RoomView({ model, cameraRequest, onFallback, onEnterClinic, onPa
   }, [inside]);
   const modelRef = useRef(model);
   modelRef.current = model;
+  const nightRef = useRef(night);
+  nightRef.current = night;
+  useEffect(() => {
+    sceneRef.current?.setNight?.(night);
+  }, [night]);
   /** The shot the camera is on or moving to: the model's shot, or the one keyboard focus asked for. */
   const cameraShot = useRef<PoseName>(model.shot);
   const fallbackRef = useRef(onFallback);
@@ -82,6 +89,7 @@ export function RoomView({ model, cameraRequest, onFallback, onEnterClinic, onPa
         });
         sceneRef.current = scene;
         scene.setModel(modelRef.current, reduced);
+        scene.setNight?.(nightRef.current);
         stopContext = watchContext(scene.canvas, () => fallbackRef.current("context-lost"));
         setSlots(scene.slots);
       } catch {

@@ -51,6 +51,8 @@ export interface RoomScene {
   /** Kiro's dialogue: turn to the patients waiting at reception, or start Kiro's tour. */
   lookAtPatients(): void;
   startTour(): void;
+  /** Night mode for the 3D scene only (Sena: "a day mode and a night mode, spookier"); panels are unchanged. */
+  setNight?(night: boolean): void;
   dispose(): void;
 }
 
@@ -87,7 +89,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
 
   // Warm hemisphere fill plus one warm directional light with a soft shadow (12.7). The pendant lamp
   // is an emissive prop, not a light, so only one light casts shadows (11.16).
-  scene.add(new THREE.HemisphereLight(0xfff3e2, 0xb89f80, 1.25)); // a touch brighter: even downlight fill
+  const hemi = new THREE.HemisphereLight(0xfff3e2, 0xb89f80, 1.25); // a touch brighter: even downlight fill
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffdcb0, 1.8);
   sun.position.set(-4, 7, 5);
   sun.castShadow = true;
@@ -102,6 +105,76 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   catcher.position.y = 0.002;
   catcher.receiveShadow = true;
   scene.add(catcher);
+
+  // Night mode (Claude Code, Sena 26 Nov: "this is day mode; let's make a night mode, spookier", agreed as
+  // "eerie but warm": it is still a clinic). Only the 3D scene changes: a navy sky with a haloed moon and
+  // stars, light fog, cool moonlight instead of the sun, warm light in the windows, the garden ghosts glowing.
+  // The orb lights, pumpkins, light string and ceiling strips are lit materials, so they carry the night.
+  // Everything eases over about a second, so switching is a moment in the video. Indoors stays readable.
+  let night = false, nightK = 0;
+  const DAY = { clear: new THREE.Color(0xe7ddcf), sky: 0xfff3e2, ground: 0xb89f80, hemi: 1.25, sun: 1.8, sunColor: new THREE.Color(0xffdcb0), env: 0.5, exposure: 1.05 };
+  const NIGHT = { clear: new THREE.Color(0x121831), sky: 0x6f7fb8, ground: 0x1b1d2a, hemiOut: 0.45, hemiIn: 0.95, sun: 0.6, sunColor: new THREE.Color(0xa9b8ff), env: 0.18, exposure: 1.0 };
+  const skyDay = new THREE.Color(DAY.sky), skyNight = new THREE.Color(NIGHT.sky), grDay = new THREE.Color(DAY.ground), grNight = new THREE.Color(NIGHT.ground);
+  const clearNow = new THREE.Color();
+  const fog = new THREE.Fog(NIGHT.clear.getHex(), 22, 75);
+  const nightSky = new THREE.Group();
+  nightSky.visible = false;
+  const nightMats: THREE.Material[] = [];
+  {
+    const moonAt = new THREE.Vector3(5, 4.5, -55); // relative to the eye: low, just above the roofline in the garden framing (the camera looks down)
+    const moonMat = new THREE.MeshBasicMaterial({ color: 0xf3f0e2, fog: false, transparent: true });
+    const moon = new THREE.Mesh(new THREE.CircleGeometry(2.4, 40), moonMat);
+    moon.position.copy(moonAt);
+    moon.lookAt(0, 2, 10);
+    let haloTex: THREE.Texture | undefined;
+    if (typeof document !== "undefined") {
+      const cv = document.createElement("canvas"); cv.width = cv.height = 128;
+      const x = cv.getContext("2d");
+      if (x) { const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(220,228,255,0.9)"); gr.addColorStop(0.3, "rgba(200,210,255,0.35)"); gr.addColorStop(1, "rgba(200,210,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); haloTex = new THREE.CanvasTexture(cv); }
+    }
+    const haloMat = new THREE.SpriteMaterial({ map: haloTex ?? null, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    const halo = new THREE.Sprite(haloMat);
+    halo.scale.set(16, 16, 1);
+    halo.position.copy(moonAt);
+    const starPos: number[] = [];
+    let seed = 11;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 900; i++) {
+      const a = rnd() * Math.PI * 2, el = rnd() * rnd() * 1.1, r = 70; // denser near the horizon, where the garden framing sees sky // within the camera's 100 m far plane
+      starPos.push(Math.cos(a) * Math.cos(el) * r, Math.sin(el) * r, Math.sin(a) * Math.cos(el) * r);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 2.4, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85 });
+    nightSky.add(new THREE.Points(starGeo, starMat), halo, moon);
+    nightMats.push(moonMat, haloMat, starMat);
+  }
+  scene.add(nightSky);
+  let villaGlass: THREE.MeshStandardMaterial | undefined;
+  const ghostSkins: THREE.MeshPhysicalMaterial[] = [];
+  const applyNight = (inside: boolean, snap: boolean) => {
+    const target = night ? 1 : 0;
+    if (!snap && nightK === target) return;
+    nightK = snap ? target : nightK + (target - nightK) * 0.06;
+    if (Math.abs(nightK - target) < 0.002) nightK = target;
+    const k = nightK;
+    renderer.setClearColor(clearNow.copy(DAY.clear).lerp(NIGHT.clear, k), 1);
+    hemi.color.copy(skyDay).lerp(skyNight, k);
+    hemi.groundColor.copy(grDay).lerp(grNight, k);
+    hemi.intensity = THREE.MathUtils.lerp(DAY.hemi, inside ? NIGHT.hemiIn : NIGHT.hemiOut, k);
+    sun.intensity = THREE.MathUtils.lerp(DAY.sun, NIGHT.sun, k);
+    sun.color.copy(DAY.sunColor).lerp(NIGHT.sunColor, k);
+    scene.environmentIntensity = THREE.MathUtils.lerp(DAY.env, NIGHT.env, k);
+    renderer.toneMappingExposure = THREE.MathUtils.lerp(DAY.exposure, NIGHT.exposure, k);
+    scene.fog = k > 0.01 ? fog : null;
+    fog.near = THREE.MathUtils.lerp(120, 22, k);
+    fog.far = THREE.MathUtils.lerp(200, 75, k);
+    nightSky.visible = k > 0.01;
+    for (const m of nightMats) m.opacity = k;
+    if (villaGlass) { villaGlass.emissive.setHex(0xffb35c); villaGlass.emissiveIntensity = 0.55 * k; }
+    for (const m of ghostSkins) m.emissiveIntensity = 0.22 + 0.9 * k;
+  };
+  let lastInside = false;
 
   const { group: room, anchors } = buildRoom();
   const codedLobby = buildLobby();
@@ -242,7 +315,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         villaRoofs = ["cutaway_roof", "cutaway_upper", "cutaway_upper_roof"].map((n) => m.group.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o);
         m.group.updateMatrixWorld(true);
         // Glass does not write depth, so panes seen through other panes do not flicker (Sena: "the upstairs glass shimmers").
-        m.group.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.Material | undefined; if (mm && !Array.isArray(mm) && mm.name === "Glass") mm.depthWrite = false; });
+        m.group.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.Material | undefined; if (mm && !Array.isArray(mm) && mm.name === "Glass") { mm.depthWrite = false; villaGlass = mm as THREE.MeshStandardMaterial; } });
         const roof = m.group.getObjectByName("cutaway_roof");
         if (roof) villaBox = new THREE.Box3().setFromObject(roof).expandByScalar(0.3);
         // Linear light lines in the ground-floor ceiling (Sena: "recessed lights, the ceiling looks empty", then
@@ -369,6 +442,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
           g.scale.setScalar(sp.size);
           g.position.copy(sp.p).setY(0);
           scene.add(g);
+          const skinMat = g.children[0]!.userData.skin as THREE.MeshPhysicalMaterial | undefined;
+          if (skinMat) ghostSkins.push(skinMat);
           gardenGhosts.push({ g, home: g.position.clone(), phase: Math.random() * 6.28, roam: sp.roam ?? 0, ...(sp.job ? { job: sp.job } : {}), ...(sp.sit !== undefined ? { sit: sp.sit } : {}), leg: 0, wait: 0 });
         }
         for (let i = 1; i <= 20; i++) {
@@ -790,6 +865,10 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const frame = () => {
     raf = requestAnimationFrame(frame);
     const now = nowSec();
+    const insideNow = shotName !== "lobby" || indoors();
+    applyNight(insideNow, insideNow !== lastInside); // the indoor fill switches at once when going in or out
+    if (nightSky.visible) nightSky.position.copy(camera.position); // the sky travels with the eye, like a sky dome
+    lastInside = insideNow;
     const k = reduced ? 1 : 0.1;
     sway.x = reduced ? 0 : sway.x + (sway.tx - sway.x) * k;
     sway.y = reduced ? 0 : sway.y + (sway.ty - sway.y) * k;
@@ -1051,6 +1130,10 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       syncDrawers();
       leanTarget = { doctor: model.activeSpeaker === "doctor" ? 0.07 : 0, patient: model.activeSpeaker === "patient" ? 0.07 : 0 };
     },
+    setNight(on: boolean) {
+      night = on;
+      if (reduced) applyNight(shotName !== "lobby" || indoors(), true);
+    },
     lookAtPatients() {
       if (!indoors()) return;
       glide([[P(-0.2, EYE, VILLA_Z(2.3), 2.8, 1.1, VILLA_Z(2.4)), 1]]);
@@ -1143,6 +1226,7 @@ function buildGardenGhost(kind: GhostKind): THREE.Group {
   lathe.computeVertexNormals();
   const skin = new THREE.MeshPhysicalMaterial({ color: spec.color, emissive: spec.tint, emissiveIntensity: 0.22, roughness: 0.4, clearcoat: 0.5, transparent: true, opacity: 0.93, side: THREE.DoubleSide });
   body.add(new THREE.Mesh(lathe, skin));
+  body.userData.skin = skin; // night mode brightens its glow
   const ink = new THREE.MeshBasicMaterial({ color: 0x2a1b4d });
   const eyeY = spec.top + 0.02, eyeZ = spec.r * 0.9;
   const eyes: THREE.Object3D[] = [];
