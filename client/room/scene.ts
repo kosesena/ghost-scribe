@@ -110,7 +110,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const crowd = createCrowd(CODED_LOBBY_ANCHORS, Math.floor(Math.random() * 2 ** 31), { reduced: opts.reducedMotion });
   const crowdDriver = createCrowdDriver(scene, crowd);
   crowdDriver.sync();
-  scene.add(buildHalloween()); // Halloween clinic day: pumpkins, a light string, sweets for the waiting room
+  const halloween = buildHalloween(); // Halloween clinic day: pumpkins, lights, lanterns, bats, sweets
+  scene.add(halloween.group);
   let shotName: ShotName = opts.shot;
   // Status line for the villa load: polite live region, text only on the lobby shot.
   let villaState: VillaState = { status: "loading" };
@@ -192,7 +193,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const stairPoint = new THREE.Vector3(-2.9, 2.2, VILLA_Z(5.6));
   // No receptionist (Sena, 24 Nov): Kiro, a friendly ghost, greets patients behind the reception desk.
   const greeter = buildGreeter();
-  const gardenGhosts: { g: THREE.Group; home: THREE.Vector3; phase: number; roam: number; job?: GhostJob; leg: number; wait: number; nextLine?: number; hiUntil?: number; hiAgain?: number; to?: number }[] = [];
+  const gardenGhosts: { g: THREE.Group; home: THREE.Vector3; phase: number; roam: number; job?: GhostJob; sit?: number; leg: number; wait: number; nextLine?: number; hiUntil?: number; hiAgain?: number; to?: number }[] = [];
   // The gardener's round (Sena: "not wandering, give them a purpose"): the plants by the door, the olive
   // trees and the cypresses at the gate, from villa.blend (x, Blender y). It stops beside each and waters it.
   const PLANTS: [number, number][] = [[-1.6, -0.8], [-9.0, -3.5], [-2.4, -14.4], [2.4, -14.4], [13.9, -3.0], [1.6, -0.9]];
@@ -277,9 +278,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         m.group.getObjectByName("vet_door")?.getWorldPosition(vetPoint);
         // Ghost town (Sena, 26 Nov: "ghosts and people living happily together"): friendly ghosts in the garden.
         const at = (n: string, dx = 0, dz = 0) => { const v = m.group.getObjectByName(n)?.getWorldPosition(new THREE.Vector3()); return v ? v.add(new THREE.Vector3(dx, 0, dz)) : undefined; };
-        const spots: { p: THREE.Vector3 | undefined; kind: GhostKind; size: number; roam?: number; job?: GhostJob }[] = [
+        const spots: { p: THREE.Vector3 | undefined; kind: GhostKind; size: number; roam?: number; job?: GhostJob; sit?: number }[] = [
           { p: at("bench_2", 0.75, 0.15), kind: "tall", size: 0.95, job: "chat" },   // keeps the patient on the bench company
-          { p: at("path_3", 1.4, 0), kind: "round", size: 1.0, job: "read" },        // reads while waiting for a turn
+          // reads while waiting for a turn, seated at the end of the pool bench (Sena: "the reader should sit,
+          // not stand"); bench_3 seat top 0.455 m, the bench runs x -7.4 to -5.6 and faces the pool
+          { p: at("bench_3", -0.7, 0), kind: "round", size: 0.9, job: "read", sit: 0.455 },
           { p: at("bench_3", 0.9, 0.2), kind: "tiny", size: 0.95 },     // by the pool bench, with a lantern
           { p: at("path_1", -4, 1), kind: "hat", size: 1.05, job: "garden" }, // the gardener: waters every plant in turn
           { p: at("bench_0", -0.75, 0.15), kind: "phone", size: 0.95, job: "book" }, // booking an appointment on the phone
@@ -290,7 +293,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
           g.scale.setScalar(sp.size);
           g.position.copy(sp.p).setY(0);
           scene.add(g);
-          gardenGhosts.push({ g, home: g.position.clone(), phase: Math.random() * 6.28, roam: sp.roam ?? 0, ...(sp.job ? { job: sp.job } : {}), leg: 0, wait: 0 });
+          gardenGhosts.push({ g, home: g.position.clone(), phase: Math.random() * 6.28, roam: sp.roam ?? 0, ...(sp.job ? { job: sp.job } : {}), ...(sp.sit !== undefined ? { sit: sp.sit } : {}), leg: 0, wait: 0 });
         }
         for (let i = 1; i <= 20; i++) {
           const a = m.group.getObjectByName(`rule_${String(i).padStart(2, "0")}`);
@@ -858,7 +861,10 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       if (gh.roam && !reduced) { gh.g.position.set(gh.home.x + Math.cos(t * 0.12) * gh.roam, 0, gh.home.z + Math.sin(t * 0.12) * gh.roam); gh.g.rotation.y = -t * 0.12; }
       else if (gh.job === "garden" && !greeting) { /* the gardener faces where it walks or the plant it waters */ }
       else gh.g.rotation.y = greeting && gh.to !== undefined ? gh.to : Math.atan2(camera.position.x - gh.g.position.x, camera.position.z - gh.g.position.z) * 0.5 + Math.sin(t * 0.4) * 0.3;
-      b.position.set(reduced ? 0 : Math.sin(t * 0.7) * 0.08, reduced ? 0.3 : 0.3 + Math.sin(t * 1.3) * 0.14, 0);
+      if (gh.sit !== undefined) { // seated: the sheet rests on the bench, only a slow breath; faces the pool like the bench
+        b.position.set(0, gh.sit / gh.g.scale.y - (gh.g.userData.hem as number) + (reduced ? 0 : Math.sin(t * 1.1) * 0.008), 0);
+        if (!greeting) gh.g.rotation.y = Math.PI;
+      } else b.position.set(reduced ? 0 : Math.sin(t * 0.7) * 0.08, reduced ? 0.3 : 0.3 + Math.sin(t * 1.3) * 0.14, 0);
       b.rotation.z = reduced ? 0 : Math.sin(t * 0.9) * 0.06;
       const arms = b.userData.arms as THREE.Object3D[] | undefined; // the hat ghost waves while it strolls
       if (arms && !reduced) arms.forEach((a, i) => (a.rotation.z = (i ? -1 : 1) * (0.5 + Math.sin(t * (greeting ? 12 : 3) + i) * (greeting ? 0.7 : 0.4))));
@@ -868,6 +874,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     }
     blink(greeter.children[0]!, now, 0);
     for (const gh of gardenGhosts) blink(gh.g.children[0]!, now, gh.phase);
+    if (!reduced) halloween.update(now);
     const body = greeter.children[0]!;
     if (reduced) body.position.set(0, 0.35, 0);
     else {
@@ -1033,13 +1040,14 @@ type GhostJob = "garden" | "chat" | "read" | "book";
  */
 function buildGardenGhost(kind: GhostKind): THREE.Group {
   const spec = {
-    tall: { color: 0xe6fbf6, tint: 0x5eead4, r: 0.26, top: 2.0, hem: 1.05, waves: 5, eye: "sleepy" },
+    tall: { color: 0xe6fbf6, tint: 0x5eead4, r: 0.26, top: 2.0, hem: 1.05, waves: 5, eye: "bright" }, // open eyes (Sena: the closed ones looked asleep)
     round: { color: 0xfff1f3, tint: 0xfb7185, r: 0.38, top: 1.55, hem: 0.95, waves: 8, eye: "big" },
     tiny: { color: 0xfffbea, tint: 0xfacc15, r: 0.24, top: 1.35, hem: 0.98, waves: 6, eye: "dot" },
     hat: { color: 0xeef2ff, tint: 0x818cf8, r: 0.3, top: 1.75, hem: 1.0, waves: 7, eye: "dot" },
     phone: { color: 0xf0fdf4, tint: 0x4ade80, r: 0.29, top: 1.6, hem: 0.98, waves: 6, eye: "down" },
   }[kind];
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  g.userData.hem = spec.hem; // the bottom of the sheet, so a seated ghost can rest it on a bench
   const pts: THREE.Vector2[] = [];
   for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * spec.r, spec.top + Math.cos(a) * spec.r)); }
   pts.push(new THREE.Vector2(spec.r * 1.04, (spec.top + spec.hem) / 2), new THREE.Vector2(spec.r * 1.08, spec.hem));
@@ -1061,10 +1069,10 @@ function buildGardenGhost(kind: GhostKind): THREE.Group {
       const e = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), ink);
       e.scale.set(1, 0.6, 0.5); e.position.set(sx * spec.r * 0.3, eyeY - 0.05, eyeZ); body.add(e); eyes.push(e);
     } else {
-      const big = spec.eye === "big";
-      const e = new THREE.Mesh(new THREE.SphereGeometry(big ? 0.055 : 0.035, 14, 10), ink);
+      const big = spec.eye === "big", bright = spec.eye === "bright";
+      const e = new THREE.Mesh(new THREE.SphereGeometry(big ? 0.055 : bright ? 0.042 : 0.035, 14, 10), ink);
       e.scale.set(0.85, 1.15, 0.5); e.position.set(sx * spec.r * 0.33, eyeY, eyeZ); body.add(e); eyes.push(e);
-      if (big) { const shine = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); shine.position.set(sx * spec.r * 0.33 + 0.015, eyeY + 0.02, eyeZ + 0.03); body.add(shine); }
+      if (big || bright) { const shine = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); shine.position.set(sx * spec.r * 0.33 + 0.015, eyeY + 0.02, eyeZ + 0.03); body.add(shine); }
     }
   }
   const mat = (c: number) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 });

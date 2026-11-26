@@ -152,7 +152,7 @@ describe("room greeting overlay", () => {
     render(<RoomView visit={idle.visit} warnings={[]} model={model} load={load} onFallback={() => {}} checkIn={{ state: { stage: "inside", scanning: false }, cards: CARDS }} />);
     const dialog = await screen.findByRole("dialog", { name: "Kiro at reception" });
     fireEvent.click(within(dialog).getByRole("status")); // skip the typing
-    fireEvent.click(await within(dialog).findByRole("button", { name: "Nice to meet you" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Happy Halloween, Kiro!" }));
     fireEvent.click(within(dialog).getByRole("status"));
     expect(await within(dialog).findByRole("button", { name: "Meet today's patients" })).toBeTruthy();
     expect(within(dialog).getByRole("button", { name: "Show me around first" })).toBeTruthy();

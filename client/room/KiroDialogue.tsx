@@ -23,7 +23,7 @@ interface Props {
 type Step = "hello" | "menu" | "patients" | "cards" | "welcome";
 
 const LINES: Record<Exclude<Step, "welcome">, { text: string; voice: string }> = {
-  hello: { text: "Welcome to Ghost Scribe Clinic. I'm Kiro. I check you in, and our scribe listens while you see the doctor, so nobody here has to type.", voice: "hello" },
+  hello: { text: "Happy Halloween, and welcome to Ghost Scribe Clinic! It's clinic day in Ghost Town. I'm Kiro. I check you in, and our scribe listens while you see the doctor, so nobody here has to type.", voice: "hello" },
   menu: { text: "What would you like to do?", voice: "menu" },
   patients: { text: "Three patients are waiting. Pick one and I'll check them in.", voice: "patients" },
   cards: { text: "Hold an ID card up to me. Any of these will do.", voice: "cards" },
@@ -76,7 +76,7 @@ export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMe
   useVoice(line.voice);
 
   const choices: { label: string; act: () => void }[] = [];
-  if (step === "hello") choices.push({ label: "Nice to meet you", act: () => setStep("menu") });
+  if (step === "hello") choices.push({ label: "Happy Halloween, Kiro!", act: () => setStep("menu") });
   if (step === "menu") {
     choices.push({ label: "Meet today's patients", act: () => { onMeetPatients(); setStep("patients"); } });
     if (onBeginLive) choices.push({ label: "I'm the patient: use my microphone", act: onBeginLive });
