@@ -134,7 +134,7 @@ The journal is explicit about this. The 3D villa, the dog, the lobby from refere
 
 Devpost asks eight questions about how we used Kiro. Each answer below uses only what the repo shows. Kiro Web wrote this section in Autonomous mode.
 
-**1. Which Kiro apps did you use, and for what?** Kiro Crew ran an agent, driven by `scripts/kiro-drive.py`, that wrote the spec and most of the phase builds. Kiro IDE ran the FDA source check, the README task where our hook blocked the write, and the first version of this description. The repo does not show Kiro CLI being used. This section is the first use of Kiro Web in the repo.
+**1. Which Kiro apps did you use, and for what?** Kiro Crew ran an agent, driven by `scripts/kiro-drive.py`, that wrote the spec. Kiro IDE ran the FDA source check, the README task where our hook blocked the write, and the first version of this description. The repo does not show Kiro CLI being used. This section is the first use of Kiro Web in the repo.
 
 **2. Did you create a custom agent?** Yes. `.kiro/agents/ghost-scribe.json` limits the agent to this repository, loads the steering files and the `rule-source-audit` skill, adds the `fetch` MCP server, denies writes to `.env*` files and denies `git push`. It is linked into `~/.kiro/agents`, and Kiro Crew loads it. Before the link existed, our first FDA check in Crew failed and wrote nothing. The repo does not show the agent being used in the IDE or Web.
 
