@@ -1,3 +1,4 @@
+// Proves: Req 9.2 (the key value never survives redaction of any generated error or log text) [PBT]
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { redact } from "../shared/redact";
