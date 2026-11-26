@@ -3,12 +3,12 @@
   "hooks": [
     {
       "name": "block-env-access",
-      "description": "Blocks write and shell tool calls whose input mentions a .env file (.env, .env.local, .env.*). Kiro passes the event JSON on stdin; a non-zero exit blocks the call and stderr goes to the agent.",
+      "description": "Blocks write tool calls whose target file path is a dotenv file (env, env.local, env.* with a leading dot), and shell tool calls that name a dotenv file as a path. A dotenv file name that only appears inside text being written (for example in the README) is allowed. Kiro passes the event JSON on stdin; a non-zero exit blocks the call and stderr goes to the agent. It also blocks when the event cannot be parsed.",
       "trigger": "PreToolUse",
       "matcher": "write|shell",
       "action": {
         "type": "command",
-        "command": "if grep -Eq '(^|[^A-Za-z0-9_])\\.env([^A-Za-z0-9_]|$)'; then echo 'Blocked: write and shell tools must not touch .env files.' >&2; exit 2; fi"
+        "command": "node -e \"let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{let j;try{j=JSON.parse(s)}catch{j=null}const i=j&&(j.tool_input||j.toolInput||j.input||j.arguments)||{};const isEnv=p=>/^[.]env([.].*)?$/.test(String(p).split(/[\\\\\\/]/).pop());const keys=['path','file_path','filePath','filename','target','targetFile','file'];const paths=keys.map(k=>i[k]).filter(v=>typeof v==='string');const cmd=typeof i.command==='string'?i.command:'';const tokens=cmd.split(/[\\s'\\\"=:<>|;&()]+/).filter(Boolean);if(!j||paths.some(isEnv)||tokens.some(isEnv)){console.error('Blocked: write and shell tools must not touch dotenv files (or the hook could not read the event).');process.exit(2)}})\""
       },
       "timeout": 10,
       "enabled": true
