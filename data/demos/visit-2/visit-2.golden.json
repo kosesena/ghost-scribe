@@ -1,0 +1,63 @@
+{
+  "record": "Tomas Okafor",
+  "chart": {
+    "chiefComplaint": "sore throat for five days",
+    "symptoms": [
+      {
+        "name": "sore throat",
+        "duration": "five days"
+      },
+      {
+        "name": "chills",
+        "duration": "last night"
+      }
+    ],
+    "vitals": [
+      {
+        "kind": "temperature",
+        "value": "38.0"
+      }
+    ],
+    "medications": [
+      {
+        "name": "albuterol",
+        "canonical": "albuterol",
+        "status": "current",
+        "unchecked": false
+      },
+      {
+        "name": "amoxicillin",
+        "canonical": "amoxicillin",
+        "dose": "500 milligrams three times a day for seven days",
+        "status": "dropped",
+        "unchecked": false
+      },
+      {
+        "name": "azithromycin",
+        "dose": "500 milligrams on the first day, then 250 milligrams for four days",
+        "status": "planned",
+        "unchecked": true
+      }
+    ]
+  },
+  "warnings": [],
+  "note": {
+    "subjective": [
+      "Chief complaint: sore throat for five days",
+      "sore throat (five days)",
+      "chills (last night)"
+    ],
+    "objective": [
+      "temperature: 38.0"
+    ],
+    "plan": [
+      "azithromycin 500 milligrams on the first day, then 250 milligrams for four days (planned)"
+    ],
+    "warnings": [
+      {
+        "ruleId": "ALLERGY:penicillins",
+        "stillOnPlan": false
+      }
+    ]
+  }
+}

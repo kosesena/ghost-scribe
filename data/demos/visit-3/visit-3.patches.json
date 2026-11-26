@@ -1,0 +1,79 @@
+{
+  "t3": {
+    "chiefComplaint": {
+      "text": "right knee pain for two weeks",
+      "sourceTurnIds": [
+        "t3"
+      ],
+      "evidence": "My right knee has been sore for two weeks"
+    },
+    "symptoms": [
+      {
+        "name": "right knee pain",
+        "sourceTurnIds": [
+          "t3"
+        ],
+        "evidence": "My right knee has been sore for two weeks",
+        "duration": "two weeks"
+      }
+    ]
+  },
+  "t5": {
+    "symptoms": [
+      {
+        "name": "aches going down stairs",
+        "sourceTurnIds": [
+          "t5"
+        ],
+        "evidence": "It only aches when I go down stairs"
+      }
+    ]
+  },
+  "t7": {
+    "medications": [
+      {
+        "name": "sertraline",
+        "sourceTurnIds": [
+          "t7"
+        ],
+        "evidence": "I'm still taking my sertraline every morning",
+        "status": "current",
+        "unchecked": false
+      }
+    ]
+  },
+  "t8": {
+    "vitals": [
+      {
+        "kind": "bp",
+        "value": "118 over 76",
+        "sourceTurnIds": [
+          "t8"
+        ],
+        "evidence": "Your blood pressure is 118 over 76"
+      },
+      {
+        "kind": "hr",
+        "value": "72",
+        "sourceTurnIds": [
+          "t8"
+        ],
+        "evidence": "your pulse is 72"
+      }
+    ]
+  },
+  "t12": {
+    "medications": [
+      {
+        "name": "naproxen",
+        "sourceTurnIds": [
+          "t12"
+        ],
+        "evidence": "take naproxen, 250 milligrams twice a day, with food",
+        "status": "planned",
+        "unchecked": false,
+        "dose": "250 milligrams twice a day, with food"
+      }
+    ]
+  }
+}

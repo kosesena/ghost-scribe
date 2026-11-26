@@ -45,6 +45,17 @@ import {
 } from "./store";
 import { endVisit, StreamClient, type SocketLike, type StreamEvent } from "./stream";
 
+/** What the pipeline needs from a stream: the live client, or the silent one of the offline replay. */
+type StreamLike = Pick<StreamClient, "start" | "sendAudio" | "updateKeyTerms" | "terminate">;
+
+/** The offline replay has no WebSocket and no token (Req 8.8). */
+const OFFLINE_STREAM: StreamLike = {
+  async start() {},
+  sendAudio() {},
+  updateKeyTerms() {},
+  async terminate() {},
+};
+
 type Sleep = (ms: number) => Promise<void>;
 const realSleep: Sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -220,7 +231,11 @@ export interface Pipeline {
   chooseCheckIn(recordId: string): void;
   /** "Not this patient": detach the check-in result (Req 12.5). */
   notThisPatient(): void;
-  begin(opts: { source: AudioSource; demo?: string }): Promise<boolean>;
+  /**
+   * Start a visit with a microphone or file source, or with `replay`: the stored final turns of a demo, no audio
+   * and no AssemblyAI (Req 8.8). `speed` above 1 plays the replay faster.
+   */
+  begin(opts: { source: AudioSource; demo?: string } | { replay: IncomingTurn[]; speed?: number; demo: string }): Promise<boolean>;
   end(): Promise<void>;
   /** Back to idle after `ended` without signing (Req 1.7). */
   discard(): void;
@@ -244,7 +259,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
   const newVisitId = deps.newVisitId ?? (() => `v${(deps.now?.() ?? new Date()).getTime().toString(36)}`);
   const nowIso = () => (deps.now?.() ?? new Date()).toISOString();
 
-  let stream: StreamClient | undefined;
+  let stream: StreamLike | undefined;
   let source: AudioSource | undefined;
   let starting = false;
   let queue = makeQueue();
@@ -363,7 +378,33 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
 
   // ---------------------------------------------------------------- begin and end
 
-  async function begin(opts: { source: AudioSource; demo?: string }): Promise<boolean> {
+  /** Delivers stored turns to the same handler the stream uses, at their original pace (Req 8.8). */
+  function replaySource(turns: readonly IncomingTurn[], speed = 1): AudioSource {
+    let running = false;
+    return {
+      async start(_onFrame, onEnd) {
+        running = true;
+        void (async () => {
+          let previous = turns[0]?.startMs ?? 0;
+          for (const turn of turns) {
+            await sleep(Math.max(0, turn.startMs - previous) / (speed > 0 ? speed : 1));
+            if (!running) return;
+            previous = turn.startMs;
+            onStreamEvent({ type: "final", turn });
+          }
+          if (running) {
+            running = false;
+            onEnd?.();
+          }
+        })();
+      },
+      async stop() {
+        running = false;
+      },
+    };
+  }
+
+  async function begin(opts: Parameters<Pipeline["begin"]>[0]): Promise<boolean> {
     const s0 = store.getState();
     if (starting || s0.visit.state !== "idle") return false; // a second Begin keeps the visit (Req 1.6)
     if (s0.recordsError) {
@@ -373,20 +414,24 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
     if (!beginAllowed(s0.checkIn)) return false; // only inside the clinic (Req 12.2)
     starting = true;
     const terms = buildKeyTerms(checkedInRecord(s0.checkIn, s0.records)); // 2.9, 12.5
-    const client = new StreamClient({
-      keyTerms: terms,
-      onEvent: onStreamEvent,
-      onStatus: (status, detail) =>
-        store.update((s) => {
-          const { error: _e, ...rest } = s;
-          return { ...rest, connection: status, ...(detail !== undefined ? { error: detail } : {}) };
-        }),
-      ...(deps.connect ? { connect: deps.connect } : {}),
-      fetch: doFetch,
-      sleep,
-      ...(deps.reconnectDelaysMs ? { reconnectDelaysMs: deps.reconnectDelaysMs } : {}),
-      ...(deps.terminateTimeoutMs !== undefined ? { terminateTimeoutMs: deps.terminateTimeoutMs } : {}),
-    });
+    const replay = "replay" in opts;
+    const audio = "replay" in opts ? replaySource(opts.replay, opts.speed) : opts.source;
+    const client: StreamLike = replay
+      ? OFFLINE_STREAM
+      : new StreamClient({
+          keyTerms: terms,
+          onEvent: onStreamEvent,
+          onStatus: (status, detail) =>
+            store.update((s) => {
+              const { error: _e, ...rest } = s;
+              return { ...rest, connection: status, ...(detail !== undefined ? { error: detail } : {}) };
+            }),
+          ...(deps.connect ? { connect: deps.connect } : {}),
+          fetch: doFetch,
+          sleep,
+          ...(deps.reconnectDelaysMs ? { reconnectDelaysMs: deps.reconnectDelaysMs } : {}),
+          ...(deps.terminateTimeoutMs !== undefined ? { terminateTimeoutMs: deps.terminateTimeoutMs } : {}),
+        });
     try {
       try {
         await client.start(); // token, socket, model check: on failure the state stays idle (Req 2.3, 9.6)
@@ -402,7 +447,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
         return false;
       }
       stream = client;
-      source = opts.source;
+      source = audio;
       queue = makeQueue();
       store.update((s) => ({
         ...s,
@@ -414,7 +459,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
         connection: "listening",
       }));
       try {
-        await opts.source.start((frame) => client.sendAudio(frame));
+        await audio.start((frame) => client.sendAudio(frame));
       } catch (err) {
         // Mic denied or absent (Req 2.12): back to idle, with the reason.
         await client.terminate();

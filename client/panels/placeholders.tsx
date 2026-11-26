@@ -2,6 +2,7 @@
 // (Transcript, Chart, RecordPanel, WarningBanner, NoteEditor, DemoPicker). They show the fixture's
 // text with correct roles and names so the flat and room views have something to host.
 // The real panels replace these files; keep the PanelSet props shape when they do.
+import { DEMOS } from "../../shared/demo";
 import type { Visit, Warning } from "../../shared/schema";
 import { PatientProfileCard } from "./PatientProfileCard";
 
@@ -12,6 +13,13 @@ export interface PanelData {
   onAcknowledge?: (warningId: string) => void;
   onSign?: () => void;
   onBegin?: () => void;
+  /** Demo picker wiring (Req 8.2, 8.8). Without it the picker lists the demos but cannot select. */
+  demoPicker?: {
+    selected: string | undefined;
+    onSelect: (id: string | undefined) => void;
+    /** "Transcript only" replay of the selected demo: no audio, no AssemblyAI (Req 8.8). */
+    onReplay: () => void;
+  };
   /** Portrait data URL for the profile card, drawn by the room scene. Never set in the flat view. */
   portraitUrl?: string;
 }
@@ -123,12 +131,42 @@ export function NoteEditor({ visit, onSign }: PanelData) {
   );
 }
 
-export function DemoPicker({ visit }: PanelData) {
+export function DemoPicker({ visit, demoPicker }: PanelData) {
   if (visit.state !== "idle") return null;
+  const picker = demoPicker;
   return (
     <section aria-label="Demo visits" className="panel panel-demo">
       <h2>Demo visits</h2>
-      <p>Visit 1: Maria Lindqvist (placeholder, not selectable yet).</p>
+      <fieldset>
+        <legend>Audio for Begin</legend>
+        <label>
+          <input
+            type="radio"
+            name="demo-visit"
+            checked={picker?.selected === undefined}
+            disabled={!picker}
+            onChange={() => picker?.onSelect(undefined)}
+          />{" "}
+          Live microphone
+        </label>
+        {DEMOS.map((d) => (
+          <label key={d.id} style={{ display: "block" }}>
+            <input
+              type="radio"
+              name="demo-visit"
+              checked={picker?.selected === d.id}
+              disabled={!picker}
+              onChange={() => picker?.onSelect(d.id)}
+            />{" "}
+            {d.title}
+          </label>
+        ))}
+      </fieldset>
+      {picker && (
+        <button type="button" disabled={picker.selected === undefined} onClick={picker.onReplay}>
+          Replay transcript only
+        </button>
+      )}
     </section>
   );
 }

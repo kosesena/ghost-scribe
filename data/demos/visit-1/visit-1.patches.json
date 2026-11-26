@@ -1,0 +1,98 @@
+{
+  "t3": {
+    "chiefComplaint": {
+      "text": "headache and fever for three days",
+      "sourceTurnIds": [
+        "t3"
+      ],
+      "evidence": "a headache and a fever for three days"
+    },
+    "symptoms": [
+      {
+        "name": "headache",
+        "sourceTurnIds": [
+          "t3"
+        ],
+        "evidence": "a headache and a fever for three days",
+        "duration": "three days"
+      },
+      {
+        "name": "fever",
+        "sourceTurnIds": [
+          "t3"
+        ],
+        "evidence": "a headache and a fever for three days",
+        "duration": "three days"
+      }
+    ]
+  },
+  "t7": {
+    "symptoms": [
+      {
+        "name": "cough",
+        "sourceTurnIds": [
+          "t7"
+        ],
+        "evidence": "a little cough"
+      }
+    ]
+  },
+  "t8": {
+    "vitals": [
+      {
+        "kind": "temperature",
+        "value": "38.4 degrees",
+        "sourceTurnIds": [
+          "t8"
+        ],
+        "evidence": "Your temperature is 38.4 degrees"
+      },
+      {
+        "kind": "hr",
+        "value": "88",
+        "sourceTurnIds": [
+          "t8"
+        ],
+        "evidence": "your heart rate is 88"
+      }
+    ]
+  },
+  "t11": {
+    "medications": [
+      {
+        "name": "warfarin",
+        "sourceTurnIds": [
+          "t10",
+          "t11"
+        ],
+        "evidence": "taking your warfarin every day",
+        "status": "current",
+        "unchecked": false,
+        "dose": "five milligrams every evening"
+      },
+      {
+        "name": "lisinopril",
+        "sourceTurnIds": [
+          "t11"
+        ],
+        "evidence": "my lisinopril in the morning",
+        "status": "current",
+        "unchecked": false
+      }
+    ]
+  },
+  "t12": {
+    "medications": [
+      {
+        "name": "ibuprofen",
+        "sourceTurnIds": [
+          "t12"
+        ],
+        "evidence": "start ibuprofen, 400 milligrams every eight hours",
+        "status": "planned",
+        "unchecked": false,
+        "dose": "400 milligrams every eight hours"
+      }
+    ]
+  }
+}

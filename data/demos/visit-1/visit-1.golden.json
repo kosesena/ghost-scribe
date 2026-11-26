@@ -1,0 +1,96 @@
+{
+  "record": "Maria Lindqvist",
+  "chart": {
+    "chiefComplaint": "headache and fever for three days",
+    "symptoms": [
+      {
+        "name": "headache",
+        "duration": "three days"
+      },
+      {
+        "name": "fever",
+        "duration": "three days"
+      },
+      {
+        "name": "cough"
+      }
+    ],
+    "vitals": [
+      {
+        "kind": "temperature",
+        "value": "38.4 degrees"
+      },
+      {
+        "kind": "hr",
+        "value": "88"
+      }
+    ],
+    "medications": [
+      {
+        "name": "warfarin",
+        "canonical": "warfarin",
+        "dose": "five milligrams every evening",
+        "status": "current",
+        "unchecked": false
+      },
+      {
+        "name": "lisinopril",
+        "canonical": "lisinopril",
+        "status": "current",
+        "unchecked": false
+      },
+      {
+        "name": "ibuprofen",
+        "canonical": "ibuprofen",
+        "dose": "400 milligrams every eight hours",
+        "status": "planned",
+        "unchecked": false
+      }
+    ]
+  },
+  "warnings": [
+    {
+      "kind": "interaction",
+      "severity": "high",
+      "ruleId": "R01",
+      "drugs": [
+        "ibuprofen",
+        "warfarin"
+      ]
+    },
+    {
+      "kind": "interaction",
+      "severity": "moderate",
+      "ruleId": "R08",
+      "drugs": [
+        "ibuprofen",
+        "lisinopril"
+      ]
+    }
+  ],
+  "note": {
+    "subjective": [
+      "Chief complaint: headache and fever for three days",
+      "headache (three days)",
+      "fever (three days)",
+      "cough"
+    ],
+    "objective": [
+      "temperature: 38.4 degrees",
+      "hr: 88"
+    ],
+    "plan": [
+      "ibuprofen 400 milligrams every eight hours (planned)"
+    ],
+    "warnings": [
+      {
+        "ruleId": "R01",
+        "stillOnPlan": true
+      },
+      {
+        "ruleId": "R08",
+        "stillOnPlan": true
+      }
+    ]
+  }
+}

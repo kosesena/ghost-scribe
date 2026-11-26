@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Speaker } from "../shared/schema";
-import { MicSource } from "./audio";
+import { FileSource, MicSource } from "./audio";
+import { DemoError, fetchDemoAudio, fetchDemoTurns } from "./demo";
 import { createPipeline } from "./pipeline";
 import { createStore, selectWarnings, type AppState } from "./store";
 import { demoVisitAt, type DemoState } from "./room/demoVisit";
@@ -37,6 +38,28 @@ function LiveApp() {
     return { store, pipeline: createPipeline({ store }) };
   });
   const state = useSyncExternalStore(store.subscribe, store.getState);
+  // The doctor's choice of audio for Begin: a demo id, or the microphone (Req 8.2, 8.5).
+  const [demo, setDemo] = useState<string>();
+  const fail = (err: unknown) =>
+    store.update((s) => ({ ...s, error: err instanceof DemoError ? err.message : "The demo could not start." }));
+  // Only the audio source differs between live and demo; the pipeline cannot tell them apart (Req 8.5).
+  const begin = async () => {
+    if (demo === undefined) return void (await pipeline.begin({ source: new MicSource() }));
+    try {
+      const wav = await fetchDemoAudio(demo);
+      await pipeline.begin({ source: new FileSource(wav), demo });
+    } catch (err) {
+      fail(err);
+    }
+  };
+  const replay = async () => {
+    if (demo === undefined) return;
+    try {
+      await pipeline.begin({ replay: await fetchDemoTurns(demo), demo });
+    } catch (err) {
+      fail(err);
+    }
+  };
   useEffect(() => {
     void pipeline.loadClinic();
   }, [pipeline]);
@@ -52,8 +75,8 @@ function LiveApp() {
         warnings={warnings}
         {...(partial ? { partial } : {})}
         connection={CONNECTION_TEXT[state.connection]}
-        // Begin uses the microphone for now; demo WAV files come in Phase 10.
-        onBegin={() => void pipeline.begin({ source: new MicSource() })}
+        demoPicker={{ selected: demo, onSelect: setDemo, onReplay: () => void replay() }}
+        onBegin={() => void begin()}
         onEnd={() => void pipeline.end()}
         onSwap={() => pipeline.swapSpeakers()}
         onLobby={() => pipeline.discard()}

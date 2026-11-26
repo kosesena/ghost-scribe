@@ -215,3 +215,11 @@ about a week", ibuprofen planned, warfarin 5 mg current), the HIGH ibuprofen + w
 and "See rule R01 in the Rule Room" offered the drawer. One voice was labelled DOCTOR, as designed (the
 first speaker is the doctor; Swap speakers corrects it). Claude Code had wired the missing check-in
 "enter" step so Begin is not refused once inside.
+
+**25-26 Nov: Phase 10, demo mode (`prompt-29`).** Tasks 10.1, 10.3, 10.4, 10.5: three scripted visits in
+`data/demos/` (Maria: ibuprofen, R01 high and R08 moderate; Tomas: amoxicillin and a penicillin allergy,
+stopped for azithromycin, which shows as unchecked; Priya: naproxen with sertraline, R05 moderate), each
+with `turns.json`, stub-LLM `patches.json` (every quote checked against its turn) and a hand-reviewed
+`golden.json`; Begin with a WAV through `FileSource`, a transcript-only replay through the same handler,
+and golden tests that run each demo through the fake socket and the replay. 446 tests. Task 10.2 (audio)
+is Claude Code's: `scripts/demo-voices.py` speaks the scripts with ElevenLabs in two voices.

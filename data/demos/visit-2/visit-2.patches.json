@@ -1,0 +1,95 @@
+{
+  "t3": {
+    "chiefComplaint": {
+      "text": "sore throat for five days",
+      "sourceTurnIds": [
+        "t3"
+      ],
+      "evidence": "a sore throat for five days"
+    },
+    "symptoms": [
+      {
+        "name": "sore throat",
+        "sourceTurnIds": [
+          "t3"
+        ],
+        "evidence": "a sore throat for five days",
+        "duration": "five days"
+      },
+      {
+        "name": "chills",
+        "sourceTurnIds": [
+          "t3"
+        ],
+        "evidence": "I had chills last night",
+        "duration": "last night"
+      }
+    ]
+  },
+  "t4": {
+    "vitals": [
+      {
+        "kind": "temperature",
+        "value": "38.0",
+        "sourceTurnIds": [
+          "t4"
+        ],
+        "evidence": "Your temperature is 38.0"
+      }
+    ]
+  },
+  "t7": {
+    "medications": [
+      {
+        "name": "albuterol",
+        "sourceTurnIds": [
+          "t7"
+        ],
+        "evidence": "my albuterol inhaler",
+        "status": "current",
+        "unchecked": false
+      }
+    ]
+  },
+  "t8": {
+    "medications": [
+      {
+        "name": "amoxicillin",
+        "sourceTurnIds": [
+          "t8"
+        ],
+        "evidence": "I'll prescribe amoxicillin, 500 milligrams three times a day for seven days",
+        "status": "planned",
+        "unchecked": false,
+        "dose": "500 milligrams three times a day for seven days"
+      }
+    ]
+  },
+  "t10": {
+    "medications": [
+      {
+        "name": "amoxicillin",
+        "sourceTurnIds": [
+          "t10"
+        ],
+        "evidence": "I'll stop the amoxicillin",
+        "status": "dropped",
+        "unchecked": false
+      }
+    ]
+  },
+  "t12": {
+    "medications": [
+      {
+        "name": "azithromycin",
+        "sourceTurnIds": [
+          "t12"
+        ],
+        "evidence": "I'll prescribe azithromycin instead, 500 milligrams on the first day, then 250 milligrams for four days",
+        "status": "planned",
+        "unchecked": false,
+        "dose": "500 milligrams on the first day, then 250 milligrams for four days"
+      }
+    ]
+  }
+}

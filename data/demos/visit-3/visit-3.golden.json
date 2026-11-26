@@ -1,0 +1,71 @@
+{
+  "record": "Priya Nandakumar",
+  "chart": {
+    "chiefComplaint": "right knee pain for two weeks",
+    "symptoms": [
+      {
+        "name": "right knee pain",
+        "duration": "two weeks"
+      },
+      {
+        "name": "aches going down stairs"
+      }
+    ],
+    "vitals": [
+      {
+        "kind": "bp",
+        "value": "118 over 76"
+      },
+      {
+        "kind": "hr",
+        "value": "72"
+      }
+    ],
+    "medications": [
+      {
+        "name": "sertraline",
+        "canonical": "sertraline",
+        "status": "current",
+        "unchecked": false
+      },
+      {
+        "name": "naproxen",
+        "canonical": "naproxen",
+        "dose": "250 milligrams twice a day, with food",
+        "status": "planned",
+        "unchecked": false
+      }
+    ]
+  },
+  "warnings": [
+    {
+      "kind": "interaction",
+      "severity": "moderate",
+      "ruleId": "R05",
+      "drugs": [
+        "naproxen",
+        "sertraline"
+      ]
+    }
+  ],
+  "note": {
+    "subjective": [
+      "Chief complaint: right knee pain for two weeks",
+      "right knee pain (two weeks)",
+      "aches going down stairs"
+    ],
+    "objective": [
+      "bp: 118 over 76",
+      "hr: 72"
+    ],
+    "plan": [
+      "naproxen 250 milligrams twice a day, with food (planned)"
+    ],
+    "warnings": [
+      {
+        "ruleId": "R05",
+        "stillOnPlan": true
+      }
+    ]
+  }
+}

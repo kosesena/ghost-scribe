@@ -500,17 +500,17 @@ parallel with 9.52. Run 9.24 and 9.46 after 9.55.
 
 ## Phase 10: Demo mode
 
-- [ ] 10.1 Write the 3 scripts (see design section 10) with expected events.
+- [x] 10.1 Write the 3 scripts (see design section 10) with expected events.
   _Requirements: 8.1, 8.4_
 - [ ] 10.2 Produce 3 synthetic WAV files (16 kHz mono) with ElevenLabs TTS, two clearly different voices
   (doctor, patient), from the written scripts (`scripts/voice-tour.py` pattern); list how they were made.
   _Requirements: 8.1, 8.9_
-- [ ] 10.3 Demo picker (a panel shown in the lobby and in the flat view) and Begin-with-file flow through
+- [x] 10.3 Demo picker (a panel shown in the lobby and in the flat view) and Begin-with-file flow through
   the same pipeline.
   _Requirements: 8.2, 8.5_
-- [ ] 10.4 Golden files per demo and a golden test with the stub LLM; check no chart item lacks a source.
+- [x] 10.4 Golden files per demo and a golden test with the stub LLM; check no chart item lacks a source.
   _Requirements: 8.7, 10.2_
-- [ ] 10.5 Offline "transcript only" replay from `turns.json`.
+- [x] 10.5 Offline "transcript only" replay from `turns.json`.
   _Requirements: 8.8_
 
 ## Phase 11: Checks and finish
