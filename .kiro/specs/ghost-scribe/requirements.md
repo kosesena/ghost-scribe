@@ -647,3 +647,43 @@ and the reason as text. The reason shall be readable text and not rely on the st
 panel was shown shall not be shown again, and a new visit starts with no pills.
 14.5 The existing CSS hooks of the panels (class names and `data-` attributes) shall stay as they are. New
 hooks are `data-guard` on the pill region and `data-reason` on each pill.
+
+## 15. Static hosted demo
+
+**User story:** As a visitor to the hosted site, I want to watch a recorded visit run in my browser with no
+account and no key, so that I can see the chart, the warnings and the note without anything being installed.
+
+15.1 When the client is built with `VITE_STATIC_DEMO=1`, the site shall run without a server: no request goes to
+`/api/token`, no WebSocket opens, and no AssemblyAI or LLM call is made. Without the flag the build and the
+behaviour are those of Phases 1 to 14, and no static demo data, audio or stand-in API is in the bundle.
+15.2 In the static build, the records and the ID cards shall come from `data/patients/` and `data/idcards/`,
+bundled into the client and validated by the same schemas as the server's answers. Every record stays
+`synthetic: true` (10.2).
+15.3 In the static build, `POST /api/extract` shall be answered in the browser from
+`data/demos/visit-N/visit-N.patches.json`, chosen by the demo of the running visit and looked up by the turn id
+of the request. A turn with no stored patch gets an empty patch. The answer passes the same validation and the
+same evidence filter as a live answer (4.4, 4.7, 4.8).
+15.4 In the static build, the visit shall be the stored turns of the chosen demo (`turns.json`) replayed on
+the same clock as the demo audio: a turn is delivered when the audio has reached its `endMs`, and the audio
+is played aloud. If the browser cannot play audio, the replay runs on the wall clock and stays silent.
+15.5 The times in each `turns.json` shall match the demo WAV beside it. The WAV is the speech of each turn
+followed by exactly 1.7 s of digital silence (10.2); the start and end of every turn in `turns.json` shall
+equal the start and end of the matching stretch of speech in the WAV, to the millisecond. A script that writes
+`turns.json` shall read these times from the WAV, and a test shall fail when a file and its WAV disagree.
+**[PBT]** (for any list of speech stretches separated by 1.7 s of silence, measuring the PCM gives back the
+same stretches, in order, with the same start and end.)
+15.6 In the static build the note shall be the note built from the chart (`buildFallbackNote`, 7.12) and no call
+for a written draft shall be made. The note area shall say that the note is built from the chart because this
+is a recorded demo, and shall not offer "Try again".
+15.7 In the static build, signing shall keep the signed note in the browser (the store and the open record's
+past notes) and shall not write a file or call a server. A reload starts again.
+15.8 In the static build the microphone and the live choices shall not be shown: no "Live microphone" option in
+the demo picker, no "use my microphone" choice and no "(microphone)" choice in Kiro's dialogue, and no
+"Replay transcript only" button. A demo is always selected, and Begin starts it.
+15.9 In the static build a small notice shall say that this is a recorded demo with stored audio and
+transcripts, and that nothing is sent anywhere. It is text, readable without colour (10.5).
+15.10 In the static build the warnings shall still come only from `shared/rules.ts` through `shared/check.ts`
+(6.1). Nothing stored in the demo files, and no static demo code, creates, changes or suppresses a warning;
+the golden warnings of 8.7 hold for the static replay.
+15.11 The repo shall contain what Vercel needs to host the build as plain static files (`vercel.json`, a build
+script), and shall contain no `.env.local` value and no key.

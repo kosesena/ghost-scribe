@@ -5,118 +5,118 @@
     "rawSpeakerLabel": "A",
     "text": "Good morning. Please sit down. Who am I seeing today?",
     "startMs": 0,
-    "endMs": 3846
+    "endMs": 3994
   },
   {
     "id": "t1",
     "order": 1,
     "rawSpeakerLabel": "B",
     "text": "Good morning. My name is Tomas Okafor.",
-    "startMs": 4446,
-    "endMs": 7138
+    "startMs": 5694,
+    "endMs": 8341
   },
   {
     "id": "t2",
     "order": 2,
     "rawSpeakerLabel": "A",
     "text": "Thanks, Tomas. What brings you in?",
-    "startMs": 7738,
-    "endMs": 10046
+    "startMs": 10041,
+    "endMs": 12409
   },
   {
     "id": "t3",
     "order": 3,
     "rawSpeakerLabel": "B",
     "text": "I've had a sore throat for five days, and it hurts to swallow. I had chills last night, too.",
-    "startMs": 10646,
-    "endMs": 17954
+    "startMs": 14109,
+    "endMs": 20657
   },
   {
     "id": "t4",
     "order": 4,
     "rawSpeakerLabel": "A",
     "text": "Let me take a look. Your throat is red, and the glands in your neck are swollen. Your temperature is 38.0.",
-    "startMs": 18554,
-    "endMs": 26631
+    "startMs": 22357,
+    "endMs": 30252
   },
   {
     "id": "t5",
     "order": 5,
     "rawSpeakerLabel": "B",
     "text": "That matches how I feel.",
-    "startMs": 27231,
-    "endMs": 29154
+    "startMs": 31952,
+    "endMs": 33578
   },
   {
     "id": "t6",
     "order": 6,
     "rawSpeakerLabel": "A",
     "text": "How is your asthma? Has it been acting up?",
-    "startMs": 29754,
-    "endMs": 33215
+    "startMs": 35278,
+    "endMs": 38064
   },
   {
     "id": "t7",
     "order": 7,
     "rawSpeakerLabel": "B",
     "text": "No, I only use my albuterol inhaler now and then. It's been quiet.",
-    "startMs": 33815,
-    "endMs": 38815
+    "startMs": 39764,
+    "endMs": 44594
   },
   {
     "id": "t8",
     "order": 8,
     "rawSpeakerLabel": "A",
     "text": "Good. I think this needs an antibiotic. I'll prescribe amoxicillin, 500 milligrams three times a day for seven days.",
-    "startMs": 39415,
-    "endMs": 46723
+    "startMs": 46294,
+    "endMs": 55674
   },
   {
     "id": "t9",
     "order": 9,
     "rawSpeakerLabel": "B",
     "text": "Okay, thank you.",
-    "startMs": 47323,
-    "endMs": 48477
+    "startMs": 57374,
+    "endMs": 58535
   },
   {
     "id": "t10",
     "order": 10,
     "rawSpeakerLabel": "A",
     "text": "Wait, the screen has flagged that. Amoxicillin is a penicillin, and your record lists a penicillin allergy. I'll stop the amoxicillin.",
-    "startMs": 49077,
-    "endMs": 57154
+    "startMs": 60235,
+    "endMs": 70963
   },
   {
     "id": "t11",
     "order": 11,
     "rawSpeakerLabel": "B",
     "text": "Right, I got hives from penicillin years ago.",
-    "startMs": 57754,
-    "endMs": 60831
+    "startMs": 72663,
+    "endMs": 75682
   },
   {
     "id": "t12",
     "order": 12,
     "rawSpeakerLabel": "A",
     "text": "Thank you for confirming. I'll prescribe azithromycin instead, 500 milligrams on the first day, then 250 milligrams for four days.",
-    "startMs": 61431,
-    "endMs": 69123
+    "startMs": 77382,
+    "endMs": 87877
   },
   {
     "id": "t13",
     "order": 13,
     "rawSpeakerLabel": "B",
     "text": "That's fine with me.",
-    "startMs": 69723,
-    "endMs": 71262
+    "startMs": 89577,
+    "endMs": 90924
   },
   {
     "id": "t14",
     "order": 14,
     "rawSpeakerLabel": "A",
     "text": "Drink plenty of fluids, and call me if the fever lasts beyond three days.",
-    "startMs": 71862,
-    "endMs": 77246
+    "startMs": 92624,
+    "endMs": 98197
   }
 ]

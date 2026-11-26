@@ -848,3 +848,42 @@ unit tests (card schema and `SYN-` prefix, no-camera and no-network spy, anchors
   `GUARD_MS = 6000` with a timer, and clears on a shorter list (new visit).
 - Reason text: `unsupported-evidence` is "quote not in that turn"; `unknown-turn` and `no-source` are "not said in
   this visit". The region is a plain element with `aria-live="polite"` (no `role`, so the page keeps one status region). The strike-through is on the item text only.
+
+## 16. Static hosted demo (Req 15)
+
+- **Flag.** `client/staticDemo.ts` is the only module that reads data for the static build. `App.tsx` imports
+  it with `if (import.meta.env.VITE_STATIC_DEMO === "1") await import("./staticDemo")`-style dynamic loading, so
+  without the flag Vite removes the branch and the data never enters the bundle. `client/vite-env.d.ts` types
+  `import.meta.env`. Vite's `server.fs.allow` lets the dev server read `data/` above the `client` root.
+- **Data.** `import.meta.glob("../data/{patients,idcards}/*.json", { eager: true })` and the same for
+  `turns.json` and `patches.json`; the WAVs come as hashed asset URLs (`?url`). `staticDemoData()` returns
+  them; `createStaticFetch(data)` takes the data as an argument, so tests pass the real files without the flag.
+- **Fake `/api`.** `createStaticFetch` returns a `fetch`: `GET /api/patients` and `/api/idcards` answer the
+  bundled lists; `POST /api/extract` answers `patches[turnId] ?? {}` for the demo set with `useDemo(id)`;
+  `POST /api/notes` answers 200 with `{ saved: true }` and stores nothing (the pipeline's store already holds the
+  signed note); every other route answers 404. The pipeline is unchanged and cannot tell the answers from a
+  server's (4.4 validation, evidence filter and merge all run).
+- **Note.** `PipelineDeps.chartNoteOnly` makes `generateNote` skip `requestDraft` and set `buildFallbackNote`
+  with `noteStatus: "chart"` (a new value) and no error. `NoteEditor` shows one sentence for it and no
+  "Try again". `assembleNote` is not used.
+- **Clock and audio.** `client/audio/player.ts` `WavPlayer` decodes the WAV into a Web Audio buffer, plays it,
+  and reports `positionMs()` from `AudioContext.currentTime`. With no `AudioContext` or a decode failure it
+  uses the wall clock and plays nothing. `begin({ replay, demo, player })`: the replay source starts the player,
+  and for each turn waits until `positionMs() >= endMs`, then seeks the `AudioClock` to `endMs` and delivers the
+  final turn through the same handler as the stream. Without a player the replay is that of 8.8 (startMs, wall
+  clock). `stop()` stops the player. Because the turns are delivered by the audio's position, the subtitles
+  cannot drift from the voices.
+- **Timings.** `shared/demo.ts` `measureSpeech(pcm)` finds runs of at least 1.6 s of exact-zero samples (the
+  1.7 s pause of `demo-voices.py` is exact zeros; speech from the voice service is never that long) and returns
+  `{ startMs, endMs }` per stretch in between. `withMeasuredTimes(turns, stretches)` replaces the times and
+  throws when the counts differ. `scripts/demo-files.ts` writes `turns.json` from the script text and the WAV;
+  `--check` fails on a mismatch. `scriptToTurns` stays as the estimate for a script without audio.
+- **UI.** `PanelData.recordedDemo` hides "Live microphone" and "Replay transcript only" in `DemoPicker`, and
+  `RoomView` does not pass `onBeginLive` to Kiro's dialogue. `App` renders `RecordedDemoNotice` (a `role="note"`
+  paragraph, fixed at the top left, small text) and selects `visit-1` first so Begin always has a demo.
+- **Hosting.** `npm run build:demo` runs `VITE_STATIC_DEMO=1 vite build`, output `client/dist`; `vercel.json`
+  gives that command and directory. The three WAVs (about 8.6 MB) are part of the output.
+- **Tests.** `tests/static-demo.test.ts` (fake fetch routes; full replay of each demo through the pipeline with
+  a fake player, golden result, no `/api/token`, no WebSocket, fallback note, signing keeps the note, warnings
+  equal the rule table's); `tests/demo-timing.test.ts` (turns.json against the WAV) and
+  `tests/demo-timing.property.test.ts` (15.5); panel tests for 15.8 and 15.9.

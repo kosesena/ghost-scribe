@@ -18,24 +18,26 @@ export function ProfileCard({ visit, portraitUrl }: PanelData) {
   );
 }
 
-export function DemoPicker({ visit, demoPicker }: PanelData) {
+export function DemoPicker({ visit, demoPicker, recordedDemo }: PanelData) {
   if (visit.state !== "idle") return null;
   const picker = demoPicker;
   return (
     <section aria-label="Demo visits" className="panel panel-demo">
       <h2>Demo visits</h2>
       <fieldset>
-        <legend>Audio for Begin</legend>
-        <label>
-          <input
-            type="radio"
-            name="demo-visit"
-            checked={picker?.selected === undefined}
-            disabled={!picker}
-            onChange={() => picker?.onSelect(undefined)}
-          />{" "}
-          Live microphone
-        </label>
+        <legend>{recordedDemo ? "Recorded visit" : "Audio for Begin"}</legend>
+        {!recordedDemo && (
+          <label>
+            <input
+              type="radio"
+              name="demo-visit"
+              checked={picker?.selected === undefined}
+              disabled={!picker}
+              onChange={() => picker?.onSelect(undefined)}
+            />{" "}
+            Live microphone
+          </label>
+        )}
         {DEMOS.map((d) => (
           <label key={d.id} style={{ display: "block" }}>
             <input
@@ -49,7 +51,7 @@ export function DemoPicker({ visit, demoPicker }: PanelData) {
           </label>
         ))}
       </fieldset>
-      {picker && (
+      {picker && !recordedDemo && (
         <button type="button" disabled={picker.selected === undefined} onClick={picker.onReplay}>
           Replay transcript only
         </button>

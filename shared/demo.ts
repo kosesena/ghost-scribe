@@ -61,6 +61,54 @@ export function scriptToTurns(lines: readonly ScriptLine[]): IncomingTurn[] {
   });
 }
 
+/** The pause `scripts/demo-voices.py` puts between turns: exact digital silence (Req 15.5). */
+export const DEMO_PAUSE_MS = 1700;
+const WAV_RATE = 16000;
+/** A run of zero samples this long is a pause. Speech from the voice service never has one. */
+const MIN_PAUSE_SAMPLES = Math.round(WAV_RATE * 1.6);
+
+export interface SpeechStretch {
+  startMs: number;
+  endMs: number;
+}
+
+/**
+ * The stretches of speech in 16 kHz mono 16-bit little-endian PCM: what lies between runs of at least 1.6 s of
+ * exact-zero samples (Req 15.5). Times are rounded to the millisecond.
+ */
+export function measureSpeech(pcm: Uint8Array): SpeechStretch[] {
+  const samples = pcm.length >> 1;
+  const ms = (n: number) => Math.round((n * 1000) / WAV_RATE);
+  const out: SpeechStretch[] = [];
+  let start = 0;
+  let zeros = 0;
+  for (let i = 0; i < samples; i++) {
+    if (pcm[2 * i] === 0 && pcm[2 * i + 1] === 0) {
+      zeros++;
+      continue;
+    }
+    if (zeros >= MIN_PAUSE_SAMPLES) {
+      out.push({ startMs: ms(start), endMs: ms(i - zeros) });
+      start = i;
+    }
+    zeros = 0;
+  }
+  if (zeros >= MIN_PAUSE_SAMPLES) {
+    out.push({ startMs: ms(start), endMs: ms(samples - zeros) });
+  } else if (samples > start) {
+    out.push({ startMs: ms(start), endMs: ms(samples) });
+  }
+  return out;
+}
+
+/** Put the measured start and end on each turn. The counts must agree, or the audio is not this script's. */
+export function withMeasuredTimes(turns: readonly IncomingTurn[], stretches: readonly SpeechStretch[]): IncomingTurn[] {
+  if (turns.length !== stretches.length) {
+    throw new Error(`The audio has ${stretches.length} stretches of speech but the script has ${turns.length} turns.`);
+  }
+  return turns.map((t, i) => ({ ...t, startMs: stretches[i]!.startMs, endMs: stretches[i]!.endMs }));
+}
+
 export const DemoTurnSchema = z.object({
   id: z.string().min(1),
   order: z.number().int().min(0),

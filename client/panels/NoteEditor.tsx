@@ -24,6 +24,9 @@ export function NoteEditor({
       <h2>Note</h2>
       {generating && <p role="status">Writing the note. You can keep reading the transcript and chart.</p>}
       {noteError && !generating && <p role="alert">{noteError}</p>}
+      {noteStatus === "chart" && !generating && (
+        <p role="status">Recorded demo: this note is built from the chart, with no language model. Edit it, then sign.</p>
+      )}
       {noteStatus === "fallback" && !generating && onTryAgain && (
         <button type="button" onClick={onTryAgain}>
           Try again

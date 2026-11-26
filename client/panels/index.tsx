@@ -10,6 +10,7 @@ export { Chart, NoteEditor, RecordPanel, Transcript, WarningBanner, DemoPicker, 
 export { CheckIn, kiroLineFor } from "./CheckIn";
 export { LobbyPanel } from "./Lobby";
 export { ErrorSurface } from "./ErrorSurface";
+export { RecordedDemoNotice } from "./RecordedDemoNotice";
 export { ProvenanceProvider } from "./provenance";
 export type { PanelData } from "./types";
 

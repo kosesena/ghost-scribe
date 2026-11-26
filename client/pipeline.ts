@@ -34,6 +34,7 @@ import {
   stampCaught,
 } from "../shared/visit";
 import type { AudioSource } from "./audio";
+import type { ReplayPlayer } from "./audio/player";
 import { AudioClock, pcmMs } from "./audioClock";
 import {
   INITIAL_STATE,
@@ -223,6 +224,8 @@ export interface PipelineDeps {
   extractionBackoffMs?: number[];
   /** Monotonic wall clock in ms for the audio clock of the replay (Req 13.1); `performance.now` when absent. */
   wallMs?: () => number;
+  /** Static hosted demo (Req 15.6): the note is the one built from the chart; no draft is asked for. */
+  chartNoteOnly?: boolean;
 }
 
 export interface Pipeline {
@@ -239,7 +242,11 @@ export interface Pipeline {
    * Start a visit with a microphone or file source, or with `replay`: the stored final turns of a demo, no audio
    * and no AssemblyAI (Req 8.8). `speed` above 1 plays the replay faster.
    */
-  begin(opts: { source: AudioSource; demo?: string } | { replay: IncomingTurn[]; speed?: number; demo: string }): Promise<boolean>;
+  begin(
+    opts:
+      | { source: AudioSource; demo?: string }
+      | { replay: IncomingTurn[]; speed?: number; demo: string; player?: ReplayPlayer },
+  ): Promise<boolean>;
   end(): Promise<void>;
   /** Back to idle after `ended` without signing (Req 1.7). */
   discard(): void;
@@ -385,12 +392,28 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
   // ---------------------------------------------------------------- begin and end
 
   /** Delivers stored turns to the same handler the stream uses, at their original pace (Req 8.8). */
-  function replaySource(turns: readonly IncomingTurn[], speed = 1): AudioSource {
+  function replaySource(turns: readonly IncomingTurn[], speed = 1, player?: ReplayPlayer): AudioSource {
     let running = false;
     return {
       async start(_onFrame, onEnd) {
         running = true;
         void (async () => {
+          if (player) {
+            // Played aloud: a turn is delivered when the audio has reached its end, as a stream would (Req 15.4).
+            await player.start();
+            for (const turn of turns) {
+              const at = turn.endMs ?? turn.startMs;
+              while (running && player.positionMs() < at) await sleep(Math.max(1, at - player.positionMs()));
+              if (!running) return;
+              clock.seek(at, 1);
+              onStreamEvent({ type: "final", turn });
+            }
+            if (running) {
+              running = false;
+              onEnd?.();
+            }
+            return;
+          }
           let previous = turns[0]?.startMs ?? 0;
           for (const turn of turns) {
             await sleep(Math.max(0, turn.startMs - previous) / (speed > 0 ? speed : 1));
@@ -407,6 +430,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
       },
       async stop() {
         running = false;
+        await player?.stop();
       },
     };
   }
@@ -423,7 +447,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
     const terms = buildKeyTerms(checkedInRecord(s0.checkIn, s0.records)); // 2.9, 12.5
     const replay = "replay" in opts;
     const visitClock = newClock();
-    const audio = "replay" in opts ? replaySource(opts.replay, opts.speed) : opts.source;
+    const audio = "replay" in opts ? replaySource(opts.replay, opts.speed, opts.player) : opts.source;
     const client: StreamLike = replay
       ? OFFLINE_STREAM
       : new StreamClient({
@@ -538,6 +562,10 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
       return { ...rest, noteStatus: "generating" };
     });
     const v = store.getState().visit;
+    if (deps.chartNoteOnly) {
+      store.update((s) => ({ ...setNote(s, buildFallbackNote(s.visit)), noteStatus: "chart" })); // Req 15.6
+      return;
+    }
     const input = buildNoteInput(v.turns, v.chart, v.record, v.warningsShown);
     const draft = await requestDraft(input);
     const current = store.getState();

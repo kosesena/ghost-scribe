@@ -3,10 +3,12 @@ import { DEMOS } from "../shared/demo";
 import type { WaitingId } from "./room/KiroDialogue";
 import type { Speaker } from "../shared/schema";
 import { AudibleFileSource, FileSource, MicSource } from "./audio";
+import { WavPlayer } from "./audio/player";
+import type { StaticApi, StaticDemoData } from "./staticDemo";
 import { DemoError, fetchDemoAudio, fetchDemoTurns } from "./demo";
 import { createPipeline } from "./pipeline";
 import { createNoteActions } from "./notes";
-import { ErrorSurface } from "./panels";
+import { ErrorSurface, RecordedDemoNotice } from "./panels";
 import { createStore, selectWarnings, type AppState } from "./store";
 import { demoVisitAt, type DemoState } from "./room/demoVisit";
 import { ViewHost } from "./room/ViewHost";
@@ -22,9 +24,15 @@ function fixtureState(): DemoState | undefined {
   return q === "idle" || q === "listening" || q === "ended" || q === "signed" ? q : undefined;
 }
 
-export function App() {
+/** The static hosted demo (Req 15): bundled data and a fetch that answers /api from it. Absent in a normal build. */
+export interface StaticDemo {
+  data: StaticDemoData;
+  api: StaticApi;
+}
+
+export function App({ staticDemo }: { staticDemo?: StaticDemo } = {}) {
   const fixture = fixtureState();
-  return fixture ? <FixtureApp initial={fixture} /> : <LiveApp />;
+  return fixture ? <FixtureApp initial={fixture} /> : <LiveApp {...(staticDemo ? { staticDemo } : {})} />;
 }
 
 const CONNECTION_TEXT: Record<AppState["connection"], string> = {
@@ -36,16 +44,21 @@ const CONNECTION_TEXT: Record<AppState["connection"], string> = {
   error: "Connection: error",
 };
 
-function LiveApp() {
+function LiveApp({ staticDemo }: { staticDemo?: StaticDemo }) {
   const [{ store, pipeline, notes }] = useState(() => {
     const store = createStore();
-    return { store, pipeline: createPipeline({ store }), notes: createNoteActions({ store }) };
+    const net = staticDemo ? { fetch: staticDemo.api.fetch } : {};
+    return {
+      store,
+      pipeline: createPipeline({ store, ...net, ...(staticDemo ? { chartNoteOnly: true } : {}) }),
+      notes: createNoteActions({ store, ...net }),
+    };
   });
   const [signing, setSigning] = useState(false);
   const [signError, setSignError] = useState<string>();
   const state = useSyncExternalStore(store.subscribe, store.getState);
   // The doctor's choice of audio for Begin: a demo id, or the microphone (Req 8.2, 8.5).
-  const [demo, setDemo] = useState<string>();
+  const [demo, setDemo] = useState<string | undefined>(staticDemo ? DEMOS[0]?.id : undefined); // a recorded demo always has one chosen
   // Kiro's dialogue (Claude Code, Sena 26 Nov): the waiting patients at reception are the demo visits.
   // Picking one scans their synthetic ID card (the same check-in path) and selects their recording.
   const [chosen, setChosen] = useState<WaitingId>();
@@ -69,6 +82,20 @@ function LiveApp() {
     store.update((s) => ({ ...s, error: err instanceof DemoError ? err.message : "The demo could not start." }));
   // Only the audio source differs between live and demo; the pipeline cannot tell them apart (Req 8.5).
   const begin = async () => {
+    if (staticDemo) {
+      // Recorded demo: the stored turns, delivered as the stored audio plays aloud (Req 15.4).
+      const id = demo ?? DEMOS[0]!.id;
+      try {
+        const res = await fetch(staticDemo.data.audio[id] ?? "");
+        if (!res.ok) throw new DemoError("The audio for this demo is not available.");
+        const wav = await res.arrayBuffer();
+        staticDemo.api.useDemo(id);
+        await pipeline.begin({ replay: staticDemo.data.turns[id] ?? [], demo: id, player: new WavPlayer(wav) });
+      } catch (err) {
+        fail(err instanceof DemoError ? err : new DemoError("The recorded demo could not start."));
+      }
+      return;
+    }
     if (demo === undefined) return void (await pipeline.begin({ source: new MicSource() }));
     try {
       const wav = await fetchDemoAudio(demo);
@@ -108,6 +135,7 @@ function LiveApp() {
         dropped={state.dropped}
         {...(partial ? { partial } : {})}
         connection={CONNECTION_TEXT[state.connection]}
+        {...(staticDemo ? { recordedDemo: true } : {})}
         demoPicker={{ selected: demo, onSelect: setDemo, onReplay: () => void replay() }}
         onBegin={() => void begin()}
         onEnd={() => void pipeline.end()}
@@ -141,6 +169,7 @@ function LiveApp() {
         signing={signing}
         {...(signError ? { signError } : {})}
       />
+      {staticDemo && <RecordedDemoNotice />}
       <ErrorSurface message={problem} connection={state.connection} onUseDemo={() => setDemo(DEMOS[0]?.id)} />
     </main>
   );

@@ -538,3 +538,20 @@ parallel with 9.52. Run 9.24 and 9.46 after 9.55.
   _Requirements: 13.1 to 13.5_
 - [x] 12.2 `GuardPills` in the chart panel from `store.dropped`, 6 s, polite status, reasons, tests.
   _Requirements: 14.1 to 14.5_
+
+## Phase 13: Static hosted demo
+
+- [x] 13.1 `measureSpeech` and `withMeasuredTimes` in `shared/demo.ts`; `scripts/demo-files.ts` reads the WAVs;
+  regenerate `turns.json`; tests that each file matches its WAV, and a property test.
+  _Requirements: 15.4, 15.5_
+- [x] 13.2 `client/staticDemo.ts`: bundled data, `createStaticFetch`, `useDemo`; tests for every route.
+  _Requirements: 15.1 to 15.3, 15.7_
+- [x] 13.3 `WavPlayer`; pipeline replay on the audio clock; `chartNoteOnly` and the note sentence.
+  _Requirements: 15.4, 15.6, 15.10_
+- [x] 13.4 UI: hide the microphone and live choices, the recorded demo notice, `App` wiring behind the flag.
+  _Requirements: 15.1, 15.8, 15.9_
+- [x] 13.5 `build:demo`, `vercel.json`, `vite-env.d.ts`, `server.fs.allow`, README section; build once and
+  check the bundle has no live code path.
+  _Requirements: 15.1, 15.11_
+- [x] 13.6 `npm test`, `npm run lint`, `npm run check:pbt` pass.
+  _Requirements: all of 15_

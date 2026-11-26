@@ -152,7 +152,7 @@ export function RoomView({ model, cameraRequest, night = false, onFallback, onEn
         data.checkIn ? (
           <KiroDialogue
             checkIn={data.checkIn}
-            {...(data.onBegin ? { onBeginLive: data.onBegin } : {})}
+            {...(data.onBegin && !data.recordedDemo ? { onBeginLive: data.onBegin } : {})}
             {...(onBeginChosen ? { onBeginChosen } : {})}
             {...(chosenPatient ? { chosen: chosenPatient } : {})}
             onMeetPatients={() => sceneRef.current?.lookAtPatients()}

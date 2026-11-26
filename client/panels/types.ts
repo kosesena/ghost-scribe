@@ -22,7 +22,7 @@ export interface PanelData {
   choices?: readonly PatientRecord[];
   onChooseRecord?: (recordId: string) => void;
   /** Note state from the store (Req 7.11, 7.12). */
-  noteStatus?: "idle" | "generating" | "ready" | "fallback";
+  noteStatus?: "idle" | "generating" | "ready" | "fallback" | "chart";
   noteError?: string;
   onTryAgain?: () => void;
   onEditStatement?: (section: Section, index: number, text: string) => void;
@@ -33,6 +33,8 @@ export interface PanelData {
   /** Why saving failed (Req 7.18). */
   signError?: string;
   onBegin?: () => void;
+  /** Static hosted demo (Req 15.8): no microphone, no live choices, no transcript-only button. */
+  recordedDemo?: boolean;
   /** Demo picker wiring (Req 8.2, 8.8). Without it the picker lists the demos but cannot select. */
   demoPicker?: {
     selected: string | undefined;

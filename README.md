@@ -108,3 +108,13 @@ Ghost Scribe was built with Kiro, with the safety rules written before any code.
 ## Licence
 
 MIT. See `LICENSE`.
+
+## Static hosted demo (Vercel)
+
+A build with no server and no key: `npm run build:demo` (`VITE_STATIC_DEMO=1`) writes `client/dist`, and
+`vercel.json` points Vercel at it. Patients and ID cards come from `data/`, bundled into the client. The visit is
+the stored `turns.json` of a demo, delivered as its WAV plays aloud; `/api/extract` is answered in the browser from
+`visit-N.patches.json` by turn id; the note is built from the chart; signing keeps the note in the browser. The
+microphone and live choices are hidden and a notice says it is a recorded demo. Warnings still come only from
+`shared/rules.ts`. After you re-record a WAV, run `npx tsx scripts/demo-files.ts` to measure its turn times
+(`--check` fails when a `turns.json` no longer matches its WAV).

@@ -29,7 +29,11 @@ export default defineConfig({
   root: "client",
   plugins: [react(), demoFiles()],
   // Live test: run `npm run server` (port 8787) and `npm run dev`; the browser calls /api on the dev origin.
-  server: { proxy: { "/api": "http://127.0.0.1:8787" } },
+  server: {
+    proxy: { "/api": "http://127.0.0.1:8787" },
+    fs: { allow: [fileURLToPath(new URL(".", import.meta.url))] }, // the static demo build reads data/ above the client root
+  },
+  build: { outDir: "dist", emptyOutDir: true }, // client/dist, which is gitignored
   test: {
     root: ".",
     environment: "node",

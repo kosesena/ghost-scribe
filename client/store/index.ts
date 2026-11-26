@@ -9,7 +9,7 @@ import { EMPTY_TURNS, type TurnsState } from "../../shared/turns";
 import { deriveWarnings, IDLE_VISIT, type AttachState } from "../../shared/visit";
 import type { StreamStatus } from "../stream";
 
-export type NoteStatus = "idle" | "generating" | "ready" | "fallback";
+export type NoteStatus = "idle" | "generating" | "ready" | "fallback" | "chart";
 
 export interface AppState {
   /** The visit. `visit.turns` always mirrors `turns.turns`. */

@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createPipeline, type Pipeline } from "../client/pipeline";
-import { createStore, selectRecord, selectWarnings, type Store } from "../client/store";
+import { createStore } from "../client/store";
 import {
   DEMOS,
   DemoGoldenSchema,
@@ -16,11 +16,11 @@ import {
   DemoTurnsSchema,
   parseScript,
   scriptToTurns,
-  type DemoGolden,
   type DemoInfo,
 } from "../shared/demo";
 import { filterPatch } from "../shared/chart";
 import { FakeServer, tick, turnMsg } from "./fakes/fakeStream";
+import { summarise } from "./fakes/golden";
 import { FakeSource, fakeApi } from "./fakes/fakeApi";
 
 const dir = path.resolve(import.meta.dirname, "../data/demos");
@@ -53,35 +53,6 @@ function setup(d: DemoInfo) {
     extractionBackoffMs: [1, 1, 1],
   });
   return { server, api, store, pipeline, sleeps };
-}
-
-/** The facts the golden file keeps (Req 8.7): names and values, never ids or times. */
-function summarise(store: Store): DemoGolden {
-  const s = store.getState();
-  const { chart, note } = s.visit;
-  const notes = (list: readonly { text: string }[] | undefined) => (list ?? []).map((x) => x.text);
-  return {
-    record: selectRecord(s)?.fullName ?? "",
-    chart: {
-      ...(chart.chiefComplaint ? { chiefComplaint: chart.chiefComplaint.text } : {}),
-      symptoms: chart.symptoms.map((x) => ({ name: x.name, ...(x.duration ? { duration: x.duration } : {}) })),
-      vitals: chart.vitals.map((x) => ({ kind: x.kind, value: x.value })),
-      medications: chart.medications.map((m) => ({
-        name: m.name,
-        ...(m.canonical ? { canonical: m.canonical } : {}),
-        ...(m.dose ? { dose: m.dose } : {}),
-        status: m.status,
-        unchecked: m.unchecked,
-      })),
-    },
-    warnings: selectWarnings(s).map((w) => ({ kind: w.kind, severity: w.severity, ruleId: w.ruleId, drugs: w.drugs })),
-    note: {
-      subjective: notes(note?.subjective),
-      objective: notes(note?.objective),
-      plan: notes(note?.plan),
-      warnings: (note?.warnings ?? []).map((w) => ({ ruleId: w.ruleId, stillOnPlan: w.stillOnPlan ?? false })),
-    },
-  };
 }
 
 /** Plays the script turns through a fake stream, as AssemblyAI would deliver them. */
@@ -125,8 +96,10 @@ describe.each(DEMOS)("demo $id", (d) => {
     expect(seconds).toBeLessThanOrEqual(90);
   });
 
-  it("keeps turns.json in step with the script (Req 8.8)", () => {
-    expect(DemoTurnsSchema.parse(load(d, "turns.json"))).toEqual(scriptToTurns(script(d)));
+  it("keeps turns.json in step with the script: ids, speakers and words; the times come from the WAV (Req 8.8, 15.5)", () => {
+    const words = (ts: readonly { id: string; order: number; rawSpeakerLabel: string; text: string }[]) =>
+      ts.map(({ id, order, rawSpeakerLabel, text }) => ({ id, order, rawSpeakerLabel, text }));
+    expect(words(DemoTurnsSchema.parse(load(d, "turns.json")))).toEqual(words(scriptToTurns(script(d))));
   });
 
   it("has stub answers that quote what was said: nothing is dropped (Req 4.7, 4.8)", () => {
