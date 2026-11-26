@@ -33,7 +33,7 @@ function pumpkin(r: number, color = ORANGE): THREE.Group {
 /** A carved pumpkin: triangle eyes and a zigzag smile that glow warm yellow, facing +z (toward the gate). */
 function jackOLantern(r: number): THREE.Group {
   const g = pumpkin(r);
-  const glow = new THREE.MeshBasicMaterial({ color: 0xffd36b, side: THREE.DoubleSide });
+  const glow = new THREE.MeshBasicMaterial({ color: 0x3b1d0a, side: THREE.DoubleSide }); // dark carving: reads in daylight (Sena: the yellow faded into the orange)
   const face = new THREE.Group();
   face.position.set(0, r * 0.82, r * 1.09); // just in front of the lobe at +z (radius 1.07 r)
   const tri = (cx: number, cy: number, s: number) => {
@@ -142,5 +142,11 @@ export function buildHalloween(): THREE.Group {
   const bowl = candyBowl();
   bowl.position.copy(at(2.1, 2.0, 0.44));
   g.add(bowl);
+  // And outside (Sena: "outside too"): on the pergola bench between the two garden seats (villa.blend
+  // bench_1 and bench_2 at x 7.0 and 8.7, seat top 0.49 m), so the people waiting there can share it.
+  const garden = candyBowl();
+  garden.position.copy(at(7.85, -4.65, 0.49));
+  garden.rotation.y = 0.5;
+  g.add(garden);
   return g;
 }
