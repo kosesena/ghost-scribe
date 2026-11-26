@@ -186,7 +186,21 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const stairPoint = new THREE.Vector3(-2.9, 2.2, VILLA_Z(5.6));
   // No receptionist (Sena, 24 Nov): Kiro, a friendly ghost, greets patients behind the reception desk.
   const greeter = buildGreeter();
-  const gardenGhosts: { g: THREE.Group; home: THREE.Vector3; phase: number; roam: number }[] = [];
+  const gardenGhosts: { g: THREE.Group; home: THREE.Vector3; phase: number; roam: number; hiUntil?: number; hiAgain?: number; to?: number }[] = [];
+  // "Hi!" bubbles (Sena: "when people walk past, say hi and wave"): a ghost greets a passer-by and they answer.
+  const sayBubbles: { s: THREE.Sprite; until: number; follow?: () => THREE.Vector3 | undefined; y: number }[] = [];
+  const say = (text: string, at: THREE.Vector3, y: number, until: number, follow?: () => THREE.Vector3 | undefined) => {
+    if (typeof document === "undefined") return;
+    const c = document.createElement("canvas"); c.width = 256; c.height = 112;
+    const x = c.getContext("2d");
+    if (!x) return;
+    x.fillStyle = "rgba(255,255,255,0.95)"; x.beginPath(); x.roundRect(8, 8, 240, 72, 36); x.fill();
+    x.beginPath(); x.moveTo(110, 78); x.lineTo(128, 104); x.lineTo(146, 78); x.fill();
+    x.fillStyle = "#2b2140"; x.font = "600 44px system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, 128, 46);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false }));
+    sp.scale.set(0.62, 0.27, 1); sp.position.copy(at).setY(y); scene.add(sp);
+    sayBubbles.push({ s: sp, until, ...(follow ? { follow } : {}), y });
+  };
   const upstairs: THREE.Object3D[] = [];
   const villa = createVillaSource((st) => {
     villaState = st;
@@ -253,15 +267,16 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         m.group.getObjectByName("vet_door")?.getWorldPosition(vetPoint);
         // Ghost town (Sena, 26 Nov: "ghosts and people living happily together"): friendly ghosts in the garden.
         const at = (n: string, dx = 0, dz = 0) => { const v = m.group.getObjectByName(n)?.getWorldPosition(new THREE.Vector3()); return v ? v.add(new THREE.Vector3(dx, 0, dz)) : undefined; };
-        const spots: { p: THREE.Vector3 | undefined; tint: number; size: number; roam?: number }[] = [
-          { p: at("bench_2", 0.75, 0.15), tint: 0x5eead4, size: 0.95 },  // chatting with whoever sits on the bench
-          { p: at("path_3", 1.4, 0), tint: 0xfda4af, size: 1.0 },      // greeting people on the path
-          { p: at("bench_3", 0.9, 0.2), tint: 0xfcd34d, size: 0.95 },    // by the pool bench
-          { p: at("path_1", -4, 1), tint: 0xa5b4fc, size: 1.05, roam: 3.2 }, // a slow stroll round the lawn
+        const spots: { p: THREE.Vector3 | undefined; kind: GhostKind; size: number; roam?: number }[] = [
+          { p: at("bench_2", 0.75, 0.15), kind: "tall", size: 0.95 },   // chatting with whoever sits on the bench
+          { p: at("path_3", 1.4, 0), kind: "round", size: 1.0 },        // greeting people on the path
+          { p: at("bench_3", 0.9, 0.2), kind: "tiny", size: 0.95 },     // by the pool bench, with a lantern
+          { p: at("path_1", -4, 1), kind: "hat", size: 1.05, roam: 3.2 }, // a slow stroll round the lawn
+          { p: at("bench_0", -0.75, 0.15), kind: "phone", size: 0.95 }, // texting on the pergola bench
         ];
         for (const sp of spots) {
           if (!sp.p) continue;
-          const g = buildGreeter(sp.tint, false);
+          const g = buildGardenGhost(sp.kind);
           g.scale.setScalar(sp.size);
           g.position.copy(sp.p).setY(0);
           scene.add(g);
@@ -783,14 +798,43 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       if (on) tourButton.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
     } else tourButton.style.display = "none";
     // Kiro floats like the WRAITH ghosts: lifted off the floor, a slow bob and sway, leaning into travel.
+    // A ghost greets the first person walking within 2 m, at most once every 9 s; the person answers.
+    const walkers = crowd.members().filter((m) => m.kind === "person" && m.moving);
+    for (const gh of gardenGhosts) {
+      if (reduced || (gh.hiAgain ?? 0) > now) continue;
+      const near = walkers.find((m) => Math.hypot(m.position.x - gh.g.position.x, m.position.z - gh.g.position.z) < 2);
+      if (!near) continue;
+      gh.hiUntil = now + 2.5; gh.hiAgain = now + 9;
+      gh.to = Math.atan2(near.position.x - gh.g.position.x, near.position.z - gh.g.position.z);
+      say("Hi!", gh.g.position, 2.35 * gh.g.scale.y, now + 2.5);
+      const id = near.id;
+      say("Hi! 👋", new THREE.Vector3(near.position.x, 0, near.position.z), 2.15, now + 2.8, () => {
+        const m = crowd.members().find((o) => o.id === id);
+        return m ? new THREE.Vector3(m.position.x, 0, m.position.z) : undefined;
+      });
+    }
+    for (let i = sayBubbles.length - 1; i >= 0; i--) {
+      const b = sayBubbles[i]!;
+      const p = b.follow?.();
+      if (p) b.s.position.set(p.x, b.y, p.z);
+      if (now > b.until || (b.follow && !p)) { scene.remove(b.s); b.s.material.map?.dispose(); b.s.material.dispose(); sayBubbles.splice(i, 1); }
+    }
     for (const gh of gardenGhosts) {
       const b = gh.g.children[0]!;
       const t = now + gh.phase;
+      const greeting = (gh.hiUntil ?? 0) > now;
       if (gh.roam && !reduced) { gh.g.position.set(gh.home.x + Math.cos(t * 0.12) * gh.roam, 0, gh.home.z + Math.sin(t * 0.12) * gh.roam); gh.g.rotation.y = -t * 0.12; }
-      else gh.g.rotation.y = Math.atan2(camera.position.x - gh.g.position.x, camera.position.z - gh.g.position.z) * 0.5 + Math.sin(t * 0.4) * 0.3;
+      else gh.g.rotation.y = greeting && gh.to !== undefined ? gh.to : Math.atan2(camera.position.x - gh.g.position.x, camera.position.z - gh.g.position.z) * 0.5 + Math.sin(t * 0.4) * 0.3;
       b.position.set(reduced ? 0 : Math.sin(t * 0.7) * 0.08, reduced ? 0.3 : 0.3 + Math.sin(t * 1.3) * 0.14, 0);
       b.rotation.z = reduced ? 0 : Math.sin(t * 0.9) * 0.06;
+      const arms = b.userData.arms as THREE.Object3D[] | undefined; // the hat ghost waves while it strolls
+      if (arms && !reduced) arms.forEach((a, i) => (a.rotation.z = (i ? -1 : 1) * (0.5 + Math.sin(t * (greeting ? 12 : 3) + i) * (greeting ? 0.7 : 0.4))));
+      if (greeting && !arms) b.rotation.z = Math.sin(t * 10) * 0.18; // no arms: a happy wiggle instead of a wave
+      const typing = b.userData.typing as THREE.Object3D[] | undefined; // quick little thumb taps
+      if (typing && !reduced) typing.forEach((a, i) => (a.rotation.x = Math.max(0, Math.sin(t * 14 + i * 1.7)) * 0.12));
     }
+    blink(greeter.children[0]!, now, 0);
+    for (const gh of gardenGhosts) blink(gh.g.children[0]!, now, gh.phase);
     const body = greeter.children[0]!;
     if (reduced) body.position.set(0, 0.35, 0);
     else {
@@ -940,7 +984,119 @@ function buildGreeter(tint = 0x8b5cf6, glow = true): THREE.Group {
   const skin = new THREE.MeshPhysicalMaterial({ color: 0xf4f0ff, emissive: tint, emissiveIntensity: 0.35, roughness: 0.35, clearcoat: 0.6, side: THREE.DoubleSide });
   body.add(new THREE.Mesh(lathe, skin));
   const ink = new THREE.MeshBasicMaterial({ color: 0x2a1b4d });
-  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), ink); e.scale.set(0.8, 1.2, 0.5); e.position.set(sx * 0.1, 1.82, 0.29); body.add(e); }
+  const eyes: THREE.Object3D[] = [];
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), ink); e.scale.set(0.8, 1.2, 0.5); e.position.set(sx * 0.1, 1.82, 0.29); body.add(e); eyes.push(e); }
+  body.userData.eyes = eyes;
   if (glow) { const light = new THREE.PointLight(0xa78bfa, 1.2, 3, 2); light.position.set(0, 1.6, 0.6); body.add(light); } // garden ghosts skip the light (one shadow light rule, 11.16)
   return g;
+}
+
+type GhostKind = "tall" | "round" | "tiny" | "hat" | "phone";
+
+/**
+ * Garden ghosts (Claude Code, Sena 26 Nov: "different from Kiro and from each other"): each has its own
+ * body shape, eyes and one accessory, in a soft colour; none carries Kiro's purple glow.
+ */
+function buildGardenGhost(kind: GhostKind): THREE.Group {
+  const spec = {
+    tall: { color: 0xe6fbf6, tint: 0x5eead4, r: 0.26, top: 2.0, hem: 1.05, waves: 5, eye: "sleepy" },
+    round: { color: 0xfff1f3, tint: 0xfb7185, r: 0.38, top: 1.55, hem: 0.95, waves: 8, eye: "big" },
+    tiny: { color: 0xfffbea, tint: 0xfacc15, r: 0.24, top: 1.35, hem: 0.98, waves: 6, eye: "dot" },
+    hat: { color: 0xeef2ff, tint: 0x818cf8, r: 0.3, top: 1.75, hem: 1.0, waves: 7, eye: "dot" },
+    phone: { color: 0xf0fdf4, tint: 0x4ade80, r: 0.29, top: 1.6, hem: 0.98, waves: 6, eye: "down" },
+  }[kind];
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const pts: THREE.Vector2[] = [];
+  for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * spec.r, spec.top + Math.cos(a) * spec.r)); }
+  pts.push(new THREE.Vector2(spec.r * 1.04, (spec.top + spec.hem) / 2), new THREE.Vector2(spec.r * 1.08, spec.hem));
+  const lathe = new THREE.LatheGeometry(pts, 40);
+  const pos = lathe.attributes.position!;
+  for (let i = 0; i < pos.count; i++) if (pos.getY(i) < spec.hem + 0.01) pos.setY(i, spec.hem + Math.sin(Math.atan2(pos.getZ(i), pos.getX(i)) * spec.waves) * 0.045);
+  lathe.computeVertexNormals();
+  const skin = new THREE.MeshPhysicalMaterial({ color: spec.color, emissive: spec.tint, emissiveIntensity: 0.22, roughness: 0.4, clearcoat: 0.5, transparent: true, opacity: 0.93, side: THREE.DoubleSide });
+  body.add(new THREE.Mesh(lathe, skin));
+  const ink = new THREE.MeshBasicMaterial({ color: 0x2a1b4d });
+  const eyeY = spec.top + 0.02, eyeZ = spec.r * 0.9;
+  const eyes: THREE.Object3D[] = [];
+  body.userData.eyes = eyes;
+  for (const sx of [-1, 1]) {
+    if (spec.eye === "sleepy") {
+      const e = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 12, Math.PI), ink); // closed, smiling eyes
+      e.position.set(sx * spec.r * 0.35, eyeY, eyeZ); e.rotation.z = Math.PI; body.add(e);
+    } else if (spec.eye === "down") { // looking down at the phone
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), ink);
+      e.scale.set(1, 0.6, 0.5); e.position.set(sx * spec.r * 0.3, eyeY - 0.05, eyeZ); body.add(e); eyes.push(e);
+    } else {
+      const big = spec.eye === "big";
+      const e = new THREE.Mesh(new THREE.SphereGeometry(big ? 0.055 : 0.035, 14, 10), ink);
+      e.scale.set(0.85, 1.15, 0.5); e.position.set(sx * spec.r * 0.33, eyeY, eyeZ); body.add(e); eyes.push(e);
+      if (big) { const shine = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); shine.position.set(sx * spec.r * 0.33 + 0.015, eyeY + 0.02, eyeZ + 0.03); body.add(shine); }
+    }
+  }
+  const mat = (c: number) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 });
+  if (kind === "tall") { // a knitted shawl over the shoulders (Sena: "one wears a shawl")
+    const shawlM = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.85, side: THREE.DoubleSide });
+    const drape = new THREE.Mesh(new THREE.CylinderGeometry(spec.r * 1.02, spec.r * 1.32, 0.34, 28, 1, true), shawlM);
+    drape.position.y = spec.top - spec.r * 0.75; body.add(drape);
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), shawlM); knot.position.set(0, spec.top - spec.r * 0.62, spec.r * 1.05); body.add(knot);
+    for (const sx of [-1, 1]) { const end = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.22, 0.02), shawlM); end.position.set(sx * 0.05, spec.top - spec.r * 0.62 - 0.13, spec.r * 1.07); end.rotation.z = sx * 0.25; body.add(end); }
+  }
+  if (kind === "round") { // rosy cheeks and round glasses (Sena: "another one with glasses")
+    for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfda4af })); c.scale.set(1, 0.6, 0.3); c.position.set(sx * spec.r * 0.55, eyeY - 0.08, spec.r * 0.82); body.add(c); }
+    const frameM = mat(0x1f2937);
+    for (const sx of [-1, 1]) { const rim = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.011, 8, 24), frameM); rim.position.set(sx * spec.r * 0.33, eyeY, eyeZ + 0.04); body.add(rim); }
+    const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, spec.r * 0.66 - 0.15, 6), frameM); bridge.rotation.z = Math.PI / 2; bridge.position.set(0, eyeY + 0.02, eyeZ + 0.045); body.add(bridge);
+  }
+  if (kind === "tiny") { // a little lantern on a stick
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.42, 6), mat(0x6b4f2a)); stick.position.set(spec.r + 0.12, spec.hem + 0.25, 0.05); stick.rotation.z = -0.3; body.add(stick);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xfbbf24, emissiveIntensity: 1.4 })); lamp.position.set(spec.r + 0.2, spec.hem + 0.05, 0.05); body.add(lamp);
+  }
+  if (kind === "hat") { // a soft knitted beanie with a pom-pom (Sena did not like the top hat) and two waving arms
+    const knit = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.95 });
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(spec.r * 1.04, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), knit);
+    cap.position.y = spec.top + 0.01; body.add(cap);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(spec.r * 0.93, 0.035, 8, 28), new THREE.MeshStandardMaterial({ color: 0xf0f9ff, roughness: 0.95 }));
+    cuff.rotation.x = Math.PI / 2; cuff.position.y = spec.top + spec.r * 0.33; body.add(cuff);
+    const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.075, 1), new THREE.MeshStandardMaterial({ color: 0xf0f9ff, roughness: 1 }));
+    pom.position.y = spec.top + spec.r * 1.08; body.add(pom);
+    const arms: THREE.Object3D[] = [];
+    for (const sx of [-1, 1]) {
+      const pivot = new THREE.Group(); pivot.position.set(sx * spec.r * 0.95, spec.top - 0.35, 0);
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.16, 4, 8), skin); arm.position.set(sx * 0.09, -0.02, 0); arm.rotation.z = sx * 1.2;
+      pivot.add(arm); body.add(pivot); arms.push(pivot);
+    }
+    body.userData.arms = arms;
+  }
+  if (kind === "phone") { // arms holding a phone, thumbs tapping out a message (Sena)
+    const phone = new THREE.Group(); phone.position.set(0, spec.top - 0.42, spec.r + 0.17); phone.rotation.x = -0.55;
+    phone.add(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.2, 0.014), mat(0x111827)));
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.095, 0.17), new THREE.MeshBasicMaterial({ color: 0x86efac }));
+    screen.position.z = 0.008; phone.add(screen);
+    for (let i = 0; i < 3; i++) { const line = new THREE.Mesh(new THREE.PlaneGeometry(i === 2 ? 0.04 : 0.07, 0.012), new THREE.MeshBasicMaterial({ color: 0x14532d })); line.position.set(-0.01, 0.05 - i * 0.03, 0.009); phone.add(line); }
+    body.add(phone);
+    const arms: THREE.Object3D[] = [];
+    for (const sx of [-1, 1]) {
+      const pivot = new THREE.Group(); pivot.position.set(sx * spec.r * 0.9, spec.top - 0.32, 0.05);
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.2, 4, 8), skin); arm.position.set(-sx * 0.08, -0.06, 0.12); arm.rotation.set(1.1, 0, sx * 0.9);
+      pivot.add(arm); body.add(pivot); arms.push(pivot);
+    }
+    body.userData.typing = arms;
+  }
+  return g;
+}
+
+/**
+ * Blink (Sena, 26 Nov: "eyes that open and close, so they feel alive"): each ghost closes its eyes for
+ * 0.13 s at its own rhythm of about 3 to 5 s, sometimes twice in a row. Off with reduced motion.
+ */
+function blink(body: THREE.Object3D, now: number, phase: number): void {
+  const eyes = body.userData.eyes as THREE.Object3D[] | undefined;
+  if (!eyes?.length) return;
+  const period = 3.2 + (phase % 1.8);
+  const t = (now + phase * 7) % period;
+  const shut = t < 0.13 || (phase % 1 > 0.6 && t > 0.3 && t < 0.42);
+  for (const e of eyes) {
+    const base = (e.userData.openY as number | undefined) ?? (e.userData.openY = e.scale.y);
+    e.scale.y = shut ? base * 0.12 : base;
+  }
 }
