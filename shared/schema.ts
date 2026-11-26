@@ -9,6 +9,8 @@ export const TurnSchema = z.object({
   rawSpeakerLabel: z.string(),
   text: z.string(),
   startMs: z.number(),
+  /** Audio end of the last word on the stream audio clock (Req 13.2). */
+  endMs: z.number().optional(),
   extraction: z.enum(["pending", "done", "failed"]),
 });
 
@@ -100,6 +102,8 @@ export const WarningSchema = z.object({
   ruleId: z.string(),
   risk: z.string(),
   acknowledgedAt: z.string().optional(),
+  /** Ms from the audio end of the turn that named the drug to when the warning was first derived (Req 13.1). */
+  caughtAfterMs: z.number().min(0).optional(),
 });
 
 export const WarningSummarySchema = WarningSchema.pick({
@@ -110,6 +114,7 @@ export const WarningSummarySchema = WarningSchema.pick({
   ruleId: true,
   risk: true,
   acknowledgedAt: true,
+  caughtAfterMs: true,
 }).extend({ stillOnPlan: z.boolean().optional() });
 
 export const NoteSourceSchema = z.union([

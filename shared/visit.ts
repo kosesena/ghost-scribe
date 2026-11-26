@@ -2,6 +2,7 @@
 // warnings (Req 3.7, 6.9 to 6.11). Pure: no I/O, no LLM call. Warnings come from checkMedications only.
 import { EMPTY_CHART } from "./chart";
 import { checkMedications } from "./check";
+import { normalise } from "./drugs";
 import { matchPatients } from "./names";
 import type { Chart, PatientRecord, Visit, Warning } from "./schema";
 
@@ -91,7 +92,7 @@ export function choosePatient(_state: AttachState, record: PatientRecord): Attac
 
 // ---------------------------------------------------------------- derived warnings (4.10)
 
-type WarningInput = Pick<Visit, "chart" | "record" | "acknowledgements">;
+type WarningInput = Pick<Visit, "chart" | "record" | "acknowledgements"> & Partial<Pick<Visit, "warningsShown">>;
 
 /**
  * Medication names for the check: the record's current medications plus the chart's current and planned ones.
@@ -107,10 +108,52 @@ export function medicationsToCheck(chart: Chart, record?: PatientRecord): string
 /** The warnings now shown: `checkMedications` of the current list, with acknowledgement times (Req 6.9, 6.11). */
 export function deriveWarnings(visit: WarningInput): Warning[] {
   const warnings = checkMedications(medicationsToCheck(visit.chart, visit.record), visit.record?.allergies ?? []);
+  const caught = new Map((visit.warningsShown ?? []).map((w) => [w.id, w.caughtAfterMs]));
   return warnings.map((w) => {
     const at = visit.acknowledgements[w.id];
-    return at === undefined ? w : { ...w, acknowledgedAt: at };
+    const ms = caught.get(w.id);
+    return { ...w, ...(at !== undefined ? { acknowledgedAt: at } : {}), ...(ms !== undefined ? { caughtAfterMs: ms } : {}) };
   });
+}
+
+// ---------------------------------------------------------------- time to catch (Req 13)
+
+/** "caught 1.6 s after it was said" (Req 13.5). */
+export function formatCaught(ms: number): string {
+  return `caught ${(Math.max(0, ms) / 1000).toFixed(1)} s after it was said`;
+}
+
+/** Audio end of the first turn that named the drug, or undefined when no turn with an audio end did (Req 13.3). */
+function namedEnd(visit: Pick<Visit, "chart" | "turns">, drug: string): number | undefined {
+  const key = normalise(drug);
+  const order = new Map(visit.turns.map((t) => [t.id, t]));
+  let best: { order: number; endMs: number | undefined } | undefined;
+  for (const m of visit.chart.medications) {
+    if (normalise(m.canonical ?? m.name) !== key) continue;
+    for (const id of m.sourceTurnIds) {
+      const t = order.get(id);
+      if (t && (!best || t.order < best.order)) best = { order: t.order, endMs: t.endMs };
+    }
+  }
+  return best?.endMs;
+}
+
+/**
+ * Set `caughtAfterMs` on each warning that entered `warningsShown` between `before` and `after` (Req 13.1 to
+ * 13.4). `audioMs` is the stream audio clock now. The drug named last decides; none named in a turn with an
+ * audio end means no figure. Warnings already shown keep the value they have.
+ */
+export function stampCaught(before: Visit, after: Visit, audioMs: number): Visit {
+  const known = new Set(before.warningsShown.map((w) => w.id));
+  let changed = false;
+  const warningsShown = after.warningsShown.map((w) => {
+    if (known.has(w.id) || w.caughtAfterMs !== undefined) return w;
+    const ends = w.drugs.map((d) => namedEnd(after, d)).filter((e): e is number => e !== undefined);
+    if (ends.length === 0) return w;
+    changed = true;
+    return { ...w, caughtAfterMs: Math.max(0, Math.round(audioMs - Math.max(...ends))) };
+  });
+  return changed ? { ...after, warningsShown } : after;
 }
 
 /**

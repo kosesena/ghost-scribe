@@ -47,14 +47,16 @@ const PAUSE_MS = 600;
 export function scriptToTurns(lines: readonly ScriptLine[]): IncomingTurn[] {
   let at = 0;
   return lines.map((l, order) => {
+    const speechMs = (l.text.split(/\s+/).length / WORDS_PER_SECOND) * 1000;
     const turn: IncomingTurn = {
       id: `t${order}`,
       order,
       rawSpeakerLabel: l.speaker === "doctor" ? "A" : "B",
       text: l.text,
       startMs: Math.round(at),
+      endMs: Math.round(at + speechMs), // audio end of the last word (Req 13.2)
     };
-    at += (l.text.split(/\s+/).length / WORDS_PER_SECOND) * 1000 + PAUSE_MS;
+    at += speechMs + PAUSE_MS;
     return turn;
   });
 }
@@ -65,6 +67,7 @@ export const DemoTurnSchema = z.object({
   rawSpeakerLabel: z.string().min(1),
   text: z.string().min(1),
   startMs: z.number().min(0),
+  endMs: z.number().min(0).optional(),
 });
 export const DemoTurnsSchema = z.array(DemoTurnSchema).min(1);
 

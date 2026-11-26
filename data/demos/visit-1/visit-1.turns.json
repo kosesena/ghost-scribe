@@ -4,111 +4,127 @@
     "order": 0,
     "rawSpeakerLabel": "A",
     "text": "Good morning. Please have a seat. Can you tell me your name?",
-    "startMs": 0
+    "startMs": 0,
+    "endMs": 4615
   },
   {
     "id": "t1",
     "order": 1,
     "rawSpeakerLabel": "B",
     "text": "Good morning, doctor. I'm Maria Lindqvist.",
-    "startMs": 5215
+    "startMs": 5215,
+    "endMs": 7523
   },
   {
     "id": "t2",
     "order": 2,
     "rawSpeakerLabel": "A",
     "text": "Thank you, Maria. What brings you in today?",
-    "startMs": 8123
+    "startMs": 8123,
+    "endMs": 11200
   },
   {
     "id": "t3",
     "order": 3,
     "rawSpeakerLabel": "B",
     "text": "I've had a headache and a fever for three days now.",
-    "startMs": 11800
+    "startMs": 11800,
+    "endMs": 16031
   },
   {
     "id": "t4",
     "order": 4,
     "rawSpeakerLabel": "A",
     "text": "Is the headache constant, or does it come and go?",
-    "startMs": 16631
+    "startMs": 16631,
+    "endMs": 20477
   },
   {
     "id": "t5",
     "order": 5,
     "rawSpeakerLabel": "B",
     "text": "It's there all day, mostly behind my eyes. I ache all over, too.",
-    "startMs": 21077
+    "startMs": 21077,
+    "endMs": 26077
   },
   {
     "id": "t6",
     "order": 6,
     "rawSpeakerLabel": "A",
     "text": "Any cough, sore throat or trouble breathing?",
-    "startMs": 26677
+    "startMs": 26677,
+    "endMs": 29369
   },
   {
     "id": "t7",
     "order": 7,
     "rawSpeakerLabel": "B",
     "text": "Just a little cough. No trouble breathing.",
-    "startMs": 29969
+    "startMs": 29969,
+    "endMs": 32662
   },
   {
     "id": "t8",
     "order": 8,
     "rawSpeakerLabel": "A",
     "text": "Let me check you. Your temperature is 38.4 degrees and your heart rate is 88.",
-    "startMs": 33262
+    "startMs": 33262,
+    "endMs": 39031
   },
   {
     "id": "t9",
     "order": 9,
     "rawSpeakerLabel": "B",
     "text": "Is that bad?",
-    "startMs": 39631
+    "startMs": 39631,
+    "endMs": 40785
   },
   {
     "id": "t10",
     "order": 10,
     "rawSpeakerLabel": "A",
     "text": "It's a mild fever. Are you still taking your warfarin every day?",
-    "startMs": 41385
+    "startMs": 41385,
+    "endMs": 46000
   },
   {
     "id": "t11",
     "order": 11,
     "rawSpeakerLabel": "B",
     "text": "Yes, five milligrams every evening, and my lisinopril in the morning.",
-    "startMs": 46600
+    "startMs": 46600,
+    "endMs": 50831
   },
   {
     "id": "t12",
     "order": 12,
     "rawSpeakerLabel": "A",
     "text": "Good. For the fever and the headache, I'd like to start ibuprofen, 400 milligrams every eight hours.",
-    "startMs": 51431
+    "startMs": 51431,
+    "endMs": 57969
   },
   {
     "id": "t13",
     "order": 13,
     "rawSpeakerLabel": "B",
     "text": "Okay, I can do that.",
-    "startMs": 58569
+    "startMs": 58569,
+    "endMs": 60492
   },
   {
     "id": "t14",
     "order": 14,
     "rawSpeakerLabel": "A",
     "text": "Drink plenty of fluids and rest. Let's check in again in three days.",
-    "startMs": 61092
+    "startMs": 61092,
+    "endMs": 66092
   },
   {
     "id": "t15",
     "order": 15,
     "rawSpeakerLabel": "B",
     "text": "Thank you, doctor.",
-    "startMs": 66692
+    "startMs": 66692,
+    "endMs": 67846
   }
 ]

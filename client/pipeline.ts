@@ -31,8 +31,10 @@ import {
   reduceVisit,
   setChart,
   setRecord,
+  stampCaught,
 } from "../shared/visit";
 import type { AudioSource } from "./audio";
+import { AudioClock, pcmMs } from "./audioClock";
 import {
   INITIAL_STATE,
   selectAttach,
@@ -219,6 +221,8 @@ export interface PipelineDeps {
   reconnectDelaysMs?: number[];
   terminateTimeoutMs?: number;
   extractionBackoffMs?: number[];
+  /** Monotonic wall clock in ms for the audio clock of the replay (Req 13.1); `performance.now` when absent. */
+  wallMs?: () => number;
 }
 
 export interface Pipeline {
@@ -263,6 +267,8 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
   let source: AudioSource | undefined;
   let starting = false;
   let queue = makeQueue();
+  const newClock = () => new AudioClock(deps.wallMs);
+  let clock = newClock(); // stream audio clock of the running visit (Req 13.1)
 
   function makeQueue(): ExtractionQueue {
     return new ExtractionQueue({
@@ -278,7 +284,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
       onPatch: (patch, dropped) =>
         store.update((s) => {
           const chart = mergeChart(s.visit.chart, patch);
-          const next = withVisit(s, setChart(s.visit, chart));
+          const next = withVisit(s, stampCaught(s.visit, setChart(s.visit, chart), clock.now())); // Req 13.1
           return dropped.length ? { ...next, dropped: [...next.dropped, ...dropped] } : next;
         }),
     });
@@ -338,7 +344,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
     const terms = buildKeyTerms(record);
     store.update((s) => {
       const { choices: _c, ...rest } = s;
-      return { ...withVisit(rest, setRecord(s.visit, record)), keyTerms: terms };
+      return { ...withVisit(rest, stampCaught(s.visit, setRecord(s.visit, record), clock.now())), keyTerms: terms };
     });
     stream?.updateKeyTerms(terms); // no reconnect; the terms are kept for a later one
   }
@@ -390,6 +396,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
             await sleep(Math.max(0, turn.startMs - previous) / (speed > 0 ? speed : 1));
             if (!running) return;
             previous = turn.startMs;
+            if (turn.endMs !== undefined) clock.seek(turn.endMs, speed > 0 ? speed : 1); // the turn is over (Req 13.1)
             onStreamEvent({ type: "final", turn });
           }
           if (running) {
@@ -415,12 +422,14 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
     starting = true;
     const terms = buildKeyTerms(checkedInRecord(s0.checkIn, s0.records)); // 2.9, 12.5
     const replay = "replay" in opts;
+    const visitClock = newClock();
     const audio = "replay" in opts ? replaySource(opts.replay, opts.speed) : opts.source;
     const client: StreamLike = replay
       ? OFFLINE_STREAM
       : new StreamClient({
           keyTerms: terms,
           onEvent: onStreamEvent,
+          clockMs: () => visitClock.now(),
           onStatus: (status, detail) =>
             store.update((s) => {
               const { error: _e, ...rest } = s;
@@ -448,6 +457,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
       }
       stream = client;
       source = audio;
+      clock = visitClock;
       queue = makeQueue();
       store.update((s) => ({
         ...s,
@@ -459,7 +469,10 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
         connection: "listening",
       }));
       try {
-        await audio.start((frame) => client.sendAudio(frame));
+        await audio.start((frame) => {
+          visitClock.addMs(pcmMs(frame.length));
+          client.sendAudio(frame);
+        });
       } catch (err) {
         // Mic denied or absent (Req 2.12): back to idle, with the reason.
         await client.terminate();

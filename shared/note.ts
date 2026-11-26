@@ -1,6 +1,6 @@
 // Note core: pure functions, no LLM call, no I/O (design section 7.2, Req 7.2 to 7.16).
 import { normaliseText } from "./chart";
-import { deriveWarnings } from "./visit";
+import { deriveWarnings, formatCaught } from "./visit";
 import { NoteSchema } from "./schema";
 import type { Chart, Note, NoteStatement, PatientRecord, Turn, Visit, Warning, WarningSummary } from "./schema";
 
@@ -41,6 +41,7 @@ export function summariseWarning(w: Warning, stillOnPlan?: boolean): WarningSumm
     ruleId: w.ruleId,
     risk: w.risk,
     ...(w.acknowledgedAt !== undefined ? { acknowledgedAt: w.acknowledgedAt } : {}),
+    ...(w.caughtAfterMs !== undefined ? { caughtAfterMs: w.caughtAfterMs } : {}),
     ...(stillOnPlan !== undefined ? { stillOnPlan } : {}),
   };
 }
@@ -219,6 +220,7 @@ function bullet(text: string, m: unknown): string {
 }
 function describe(w: WarningSummary): string {
   const parts = [`[${w.severity}] ${w.kind}: ${w.drugs.join(" + ")}. ${w.risk}`];
+  if (w.caughtAfterMs !== undefined) parts.push(formatCaught(w.caughtAfterMs).replace(/^c/, "C"));
   parts.push(w.acknowledgedAt ? `Acknowledged ${w.acknowledgedAt}` : "Not acknowledged");
   if (w.stillOnPlan !== undefined) parts.push(w.stillOnPlan ? "Still on plan at end" : "Not on plan at end");
   return parts.join(" | ");

@@ -824,3 +824,27 @@ is covered by component, unit and manual tests (section 11 of this document), be
 tested core. Section 12 (check-in) marks the matcher, the greeting, the stage and the "check-in never changes
 the visit" rule as property-based; Kiro, the scanner list and the camera moves are covered by component and
 unit tests (card schema and `SYN-` prefix, no-camera and no-network spy, anchors) and the manual 3D check.
+
+## 14. Time to catch (Req 13)
+
+- `Turn` and `IncomingTurn` gain optional `endMs`: the end of the last word. `parseTurn` reads it from the last
+  word of the `Turn` message and adds the audio sent before that connection began, so it is on one clock across
+  reconnects. `scriptToTurns` estimates it from the speaking pace; `turns.json` is regenerated.
+- `client/audioClock.ts`: `AudioClock`, in milliseconds. Live and file audio: `addMs` for every frame handed to
+  the stream (rate 0, the clock is the audio). Replay: `seek(endMs)` at each stored turn and a rate equal to the
+  replay speed against an injected wall clock, so the extraction latency counts.
+- `shared/visit.ts` `stampCaught(before, after, audioMs)` is pure. For each warning in `after.warningsShown` that
+  is not in `before.warningsShown`, it takes the chart medications that match each warning drug, the lowest-order
+  source turn that has `endMs`, the latest of those ends over the drugs, and sets `caughtAfterMs = max(0, audioMs -
+  end)` rounded to the millisecond. No such turn: no field. `deriveWarnings` copies `caughtAfterMs` from
+  `warningsShown`, so the card and the note both read the stored value.
+- `Warning` and `WarningSummary` gain optional `caughtAfterMs`. `formatCaught` gives "caught 1.6 s after it was
+  said". The pipeline calls `stampCaught` where it already calls `setChart` and `setRecord`.
+
+## 15. Visible guard (Req 14)
+
+- `PanelData.dropped` (from `store.dropped`, which already holds `filterPatch` output) feeds a `GuardPills`
+  region inside the chart panel. It remembers how many items it had at mount, shows each later item for
+  `GUARD_MS = 6000` with a timer, and clears on a shorter list (new visit).
+- Reason text: `unsupported-evidence` is "quote not in that turn"; `unknown-turn` and `no-source` are "not said in
+  this visit". The region is a plain element with `aria-live="polite"` (no `role`, so the page keeps one status region). The strike-through is on the item text only.

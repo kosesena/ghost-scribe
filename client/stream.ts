@@ -37,6 +37,8 @@ export interface StreamOptions {
   sleep?: (ms: number) => Promise<void>;
   reconnectDelaysMs?: number[];
   terminateTimeoutMs?: number;
+  /** Audio sent so far, in ms. Each connection times its words from 0, so this is added to put them on one clock (Req 13.2). */
+  clockMs?: () => number;
 }
 
 export class StreamError extends Error {}
@@ -69,17 +71,20 @@ interface TurnMessage {
 }
 
 /** Turn message to an IncomingTurn with the epoch offset applied; undefined if it is malformed. */
-export function parseTurn(msg: TurnMessage, epoch: number): IncomingTurn | undefined {
+export function parseTurn(msg: TurnMessage, epoch: number, clockBaseMs = 0): IncomingTurn | undefined {
   if (typeof msg.turn_order !== "number" || !Number.isInteger(msg.turn_order) || msg.turn_order < 0) return undefined;
   if (typeof msg.transcript !== "string") return undefined;
   const order = msg.turn_order + epoch * EPOCH_STRIDE;
-  const first = Array.isArray(msg.words) ? (msg.words[0] as { start?: unknown } | undefined) : undefined;
+  const words = Array.isArray(msg.words) ? (msg.words as { start?: unknown; end?: unknown }[]) : [];
+  const first = words[0];
+  const lastEnd = words[words.length - 1]?.end;
   return {
     id: `t${order}`,
     order,
     rawSpeakerLabel: typeof msg.speaker_label === "string" && msg.speaker_label !== "" ? msg.speaker_label : "UNKNOWN",
     text: msg.transcript,
     startMs: typeof first?.start === "number" ? first.start : 0,
+    ...(typeof lastEnd === "number" ? { endMs: lastEnd + clockBaseMs } : {}),
   };
 }
 
@@ -177,6 +182,7 @@ export class StreamClient {
     this.epoch += 1;
     const epoch = this.epoch;
     const socket = this.connectFn(buildStreamUrl(token, this.terms));
+    let baseMs = 0;
     this.socket = socket;
     this.open = false;
     await new Promise<void>((resolve, reject) => {
@@ -201,10 +207,11 @@ export class StreamClient {
           }
           begun = true;
           this.open = true;
+          baseMs = this.opts.clockMs?.() ?? 0; // this connection's word times start here
           resolve();
           return;
         }
-        this.handle(msg, epoch);
+        this.handle(msg, epoch, baseMs);
       };
       socket.onclose = () => {
         if (socket !== this.socket) return;
@@ -215,9 +222,9 @@ export class StreamClient {
     });
   }
 
-  private handle(msg: Record<string, unknown>, epoch: number): void {
+  private handle(msg: Record<string, unknown>, epoch: number, baseMs: number): void {
     if (msg.type === "Turn") {
-      const turn = parseTurn(msg as TurnMessage, epoch);
+      const turn = parseTurn(msg as TurnMessage, epoch, baseMs);
       if (turn) this.opts.onEvent({ type: msg.end_of_turn === true ? "final" : "partial", turn });
     } else if (msg.type === "Termination") {
       this.onTermination?.();

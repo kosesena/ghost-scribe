@@ -530,3 +530,11 @@ parallel with 9.52. Run 9.24 and 9.46 after 9.55.
   _Requirements: 9.13, 10.1, 10.10, 12.4, 12.7_
 - [ ] 11.5 Repo audit: no keys, no real data, all records synthetic, licence present.
   _Requirements: 9.12, 9.13_
+
+## Phase 12: Time to catch and visible guard
+
+- [x] 12.1 `endMs` on turns (stream, demo script, `turns.json`), `AudioClock`, `stampCaught`, `caughtAfterMs`
+  on warnings and note summaries, text on the warning card and in the note, tests.
+  _Requirements: 13.1 to 13.5_
+- [x] 12.2 `GuardPills` in the chart panel from `store.dropped`, 6 s, polite status, reasons, tests.
+  _Requirements: 14.1 to 14.5_

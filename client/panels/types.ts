@@ -2,6 +2,7 @@
 // (the static fixture and the component tests pass only what they need).
 import type { CheckInState, IdCard, PatientRecord, Speaker, Visit, Warning } from "../../shared/schema";
 import type { Section } from "../../shared/note";
+import type { DroppedItem } from "../../shared/chart";
 
 export interface PanelData {
   visit: Visit;
@@ -11,6 +12,8 @@ export interface PanelData {
   /** Swap Doctor and Patient labels (Req 2.7). The control bar owns the visible swap control in both views. */
   onSwap?: () => void;
   onAcknowledge?: (warningId: string) => void;
+  /** Items the extraction filter dropped, shown for 6 s as struck-through pills (Req 14.1). */
+  dropped?: readonly DroppedItem[];
   /** Remove a chart item by key (Req 4.16). */
   onRemoveItem?: (key: string) => void;
   /** All synthetic records, for changing the patient and for the note's patient choice. */

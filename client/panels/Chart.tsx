@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import { CHIEF_COMPLAINT_KEY, medicationKey, symptomKey, vitalKey } from "../../shared/chart";
+import { GuardPills } from "./GuardPills";
 import { plainButton, toggle, useProvenance } from "./provenance";
 import type { PanelData } from "./types";
 
@@ -12,7 +13,7 @@ const ENTER_CSS = `@keyframes gs-enter{from{opacity:0;transform:translateY(6px)}
  * The chart view is derived only from the merged chart (Req 5.10). The only state is which keys were there at
  * the first render, so later arrivals can animate; it never feeds back into the chart.
  */
-export function Chart({ visit, onRemoveItem }: PanelData) {
+export function Chart({ visit, onRemoveItem, dropped }: PanelData) {
   const c = visit.chart;
   const { selection, select } = useProvenance();
   const initial = useRef<Set<string> | null>(null);
@@ -65,6 +66,7 @@ export function Chart({ visit, onRemoveItem }: PanelData) {
     <section aria-label="Chart" className="panel panel-chart">
       <style>{ENTER_CSS}</style>
       <h2>Chart</h2>
+      <GuardPills dropped={dropped} />
       {cc ? (
         <p {...rowProps(CHIEF_COMPLAINT_KEY, cc.sourceTurnIds)}>
           {item(CHIEF_COMPLAINT_KEY, cc.sourceTurnIds, `Chief complaint ${cc.text}`, <>Chief complaint: {cc.text}</>)}

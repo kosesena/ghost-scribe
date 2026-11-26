@@ -245,3 +245,11 @@ patient?" choice and Not this patient, inside the room's greeting overlay; Begin
 Checked in a browser: scanning Maria's card gives "Welcome, Maria Lindqvist. Dr. Elin Berg, Room 2."
 The agent left the viewModel part of 9.48 open; the outside and reception camera poses already exist in
 the scene (Claude Code). 473 tests.
+
+**26 Nov: two visible proofs, spec first (`prompt-32`).** Sena's "wow" pick. The agent wrote requirement
+sections 13 and 14, design 14 and 15 and a Phase 12, then: turns carry `endMs` (the audio end of the last
+word, on one clock across reconnects via `client/audioClock.ts`), `stampCaught` sets `caughtAfterMs` once
+when a warning first appears, the card reads "caught 1.6 s after it was said" and the note records it; and
+`GuardPills` shows each item `filterPatch` drops for six seconds, struck through with its reason, in a
+polite live region. 488 tests. The first try stopped at once: the runner refused a search outside the
+repo, and the agent refused to route around the refusal through the shell, asking which way to go instead.

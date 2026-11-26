@@ -10,6 +10,8 @@ export interface IncomingTurn {
   rawSpeakerLabel: string;
   text: string;
   startMs: number;
+  /** Audio end of the last word, on the stream audio clock (Req 13.2). */
+  endMs?: number | undefined;
 }
 
 export interface PartialTurn extends IncomingTurn {
@@ -78,6 +80,7 @@ export function reduceTurns(state: TurnsState, action: TurnAction): TurnsState {
         rawSpeakerLabel: turn.rawSpeakerLabel,
         text: turn.text,
         startMs: turn.startMs,
+        ...(turn.endMs !== undefined ? { endMs: turn.endMs } : {}),
         extraction: "pending",
       };
       const next: TurnsState = { turns: [...state.turns, added].sort(byOrder), swapped: state.swapped };

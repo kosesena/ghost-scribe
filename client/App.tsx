@@ -85,6 +85,7 @@ function LiveApp() {
       <ViewHost
         visit={state.visit}
         warnings={warnings}
+        dropped={state.dropped}
         {...(partial ? { partial } : {})}
         connection={CONNECTION_TEXT[state.connection]}
         demoPicker={{ selected: demo, onSelect: setDemo, onReplay: () => void replay() }}

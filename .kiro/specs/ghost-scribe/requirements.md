@@ -607,3 +607,43 @@ transcript, chart, record, patient profile card, warning, note).
 12.12 The check-in shall change nothing that the system records or warns about after the visit starts. The
 chart, checks and note code shall not know whether the record was opened by check-in or by name (as in 8.5).
 The crowd (11.28) shall stay unlinked from check-in: no crowd figure shall carry record or card data.
+
+## 13. Time to catch
+
+**User story:** As a doctor, I want to see how fast the system caught a warning, so that I can judge how much
+to rely on it.
+
+13.1 The system shall measure, for each warning, the time to catch: the number of milliseconds on the stream
+audio clock from the audio end of the last word of the turn that first named the drug, to the moment the
+warning is first derived (6.9). The audio clock counts the audio sent to the stream, so it is the same for the
+microphone, a demo audio file and the transcript-only replay (8.8, where it follows the stored turn times).
+13.2 A turn's audio end shall be the end time of its last word as the stream reports it, on the same clock
+across reconnects (2.10). A stored demo turn carries the same value as `endMs`.
+13.3 When a warning has two drugs, the system shall use the drug named last, because the warning could not be
+derived before then. A drug that came only from the patient record has no turn, and is ignored. If no drug
+of the warning was named in a turn that has an audio end, the warning has no time to catch and the system
+shall show none, never a guess.
+13.4 The time shall be set once, when the warning first enters the warnings shown, and shall not change when
+the warning is acknowledged, hidden or derived again (6.11).
+13.5 The warning card shall show the time as text, for example "caught 1.6 s after it was said" (one decimal,
+never below 0), and the note's warnings section shall show the same sentence, so that it is part of the
+signed note and survives `parseNote(renderNote(n))` (7.10). The time shall never be sent to the LLM as input
+to a warning: warnings stay a result of the rule table (6.1).
+
+## 14. Visible guard
+
+**User story:** As a doctor, I want to see when the system refuses an extracted item, so that I know the
+guard of 4.7 and 4.8 is working and that nothing was added without a source.
+
+14.1 When the extraction filter drops an item (4.7, 4.8), the chart panel shall show it for 6 seconds as a
+pill with the item's text struck through and the reason beside it. The reason shall be "not said in this
+visit" when the item cites no turn or a turn that is not in the visit, and "quote not in that turn" when the
+quote is not in the cited turn text. Then the pill shall go.
+14.2 A dropped item shall never enter the chart, the note or the warnings; the pill is a view of the debug
+list only.
+14.3 The pills shall be announced through a polite live region (`aria-live="polite"`, not an alert), once per item, with the item
+and the reason as text. The reason shall be readable text and not rely on the strike-through (10.5).
+14.4 With reduced motion (11.15) the pill shall appear and go without animation. Items dropped before the
+panel was shown shall not be shown again, and a new visit starts with no pills.
+14.5 The existing CSS hooks of the panels (class names and `data-` attributes) shall stay as they are. New
+hooks are `data-guard` on the pill region and `data-reason` on each pill.

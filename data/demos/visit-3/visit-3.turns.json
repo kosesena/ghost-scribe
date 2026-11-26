@@ -4,111 +4,127 @@
     "order": 0,
     "rawSpeakerLabel": "A",
     "text": "Hello, come in. Could you tell me your name, please?",
-    "startMs": 0
+    "startMs": 0,
+    "endMs": 3846
   },
   {
     "id": "t1",
     "order": 1,
     "rawSpeakerLabel": "B",
     "text": "Hi, doctor. I'm Priya Nandakumar.",
-    "startMs": 4446
+    "startMs": 4446,
+    "endMs": 6369
   },
   {
     "id": "t2",
     "order": 2,
     "rawSpeakerLabel": "A",
     "text": "Good to see you, Priya. What can I do for you today?",
-    "startMs": 6969
+    "startMs": 6969,
+    "endMs": 11585
   },
   {
     "id": "t3",
     "order": 3,
     "rawSpeakerLabel": "B",
     "text": "My right knee has been sore for two weeks, ever since I started running again.",
-    "startMs": 12185
+    "startMs": 12185,
+    "endMs": 17954
   },
   {
     "id": "t4",
     "order": 4,
     "rawSpeakerLabel": "A",
     "text": "Is it swollen, or does it lock or give way?",
-    "startMs": 18554
+    "startMs": 18554,
+    "endMs": 22400
   },
   {
     "id": "t5",
     "order": 5,
     "rawSpeakerLabel": "B",
     "text": "No swelling and it doesn't lock. It only aches when I go down stairs.",
-    "startMs": 23000
+    "startMs": 23000,
+    "endMs": 28385
   },
   {
     "id": "t6",
     "order": 6,
     "rawSpeakerLabel": "A",
     "text": "Any fever or other symptoms?",
-    "startMs": 28985
+    "startMs": 28985,
+    "endMs": 30908
   },
   {
     "id": "t7",
     "order": 7,
     "rawSpeakerLabel": "B",
     "text": "No, nothing else. My migraines have been quiet this month, and I'm still taking my sertraline every morning.",
-    "startMs": 31508
+    "startMs": 31508,
+    "endMs": 38431
   },
   {
     "id": "t8",
     "order": 8,
     "rawSpeakerLabel": "A",
     "text": "Good. Your blood pressure is 118 over 76 and your pulse is 72.",
-    "startMs": 39031
+    "startMs": 39031,
+    "endMs": 44031
   },
   {
     "id": "t9",
     "order": 9,
     "rawSpeakerLabel": "B",
     "text": "That's good to hear.",
-    "startMs": 44631
+    "startMs": 44631,
+    "endMs": 46169
   },
   {
     "id": "t10",
     "order": 10,
     "rawSpeakerLabel": "A",
     "text": "The knee shows mild tenderness and no instability. This looks like a simple overuse strain.",
-    "startMs": 46769
+    "startMs": 46769,
+    "endMs": 52538
   },
   {
     "id": "t11",
     "order": 11,
     "rawSpeakerLabel": "B",
     "text": "What should I do about it?",
-    "startMs": 53138
+    "startMs": 53138,
+    "endMs": 55446
   },
   {
     "id": "t12",
     "order": 12,
     "rawSpeakerLabel": "A",
     "text": "Rest from running for two weeks, ice the knee, and do the stretches I'll show you. I'd also like you to take naproxen, 250 milligrams twice a day, with food.",
-    "startMs": 56046
+    "startMs": 56046,
+    "endMs": 67585
   },
   {
     "id": "t13",
     "order": 13,
     "rawSpeakerLabel": "B",
     "text": "Okay, I'll start today.",
-    "startMs": 68185
+    "startMs": 68185,
+    "endMs": 69723
   },
   {
     "id": "t14",
     "order": 14,
     "rawSpeakerLabel": "A",
     "text": "Let's meet again in two weeks to see how the knee is doing.",
-    "startMs": 70323
+    "startMs": 70323,
+    "endMs": 75323
   },
   {
     "id": "t15",
     "order": 15,
     "rawSpeakerLabel": "B",
     "text": "Thank you, doctor.",
-    "startMs": 75923
+    "startMs": 75923,
+    "endMs": 77077
   }
 ]

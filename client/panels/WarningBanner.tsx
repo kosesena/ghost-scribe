@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Warning } from "../../shared/schema";
+import { formatCaught } from "../../shared/visit";
 import type { PanelData } from "./types";
 
 export const NEW_MARK_MS = 5000;
@@ -48,6 +49,7 @@ export function WarningBanner({ warnings, onAcknowledge }: Pick<PanelData, "warn
             <p key={w.id} data-severity={w.severity} data-new={fresh.has(w.id) ? "true" : undefined}>
               <span aria-hidden="true" style={{ color: s.color }}>{s.icon} </span>
               <strong style={{ color: s.color }}>{s.label}:</strong> {w.drugs.join(" + ")}. {w.risk}.
+              {w.caughtAfterMs !== undefined && <span data-caught=""> {formatCaught(w.caughtAfterMs)}.</span>}
               {fresh.has(w.id) && <mark> New</mark>}
             </p>
           );
