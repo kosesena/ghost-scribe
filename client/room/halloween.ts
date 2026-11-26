@@ -166,7 +166,7 @@ function cobweb(size: number): THREE.Group {
   return g;
 }
 
-/** A soft radial glow texture, shared by every bollard (white centre fading to nothing). */
+/** A soft radial glow texture, shared by the path lights (white centre fading to nothing). */
 let glowTex: THREE.Texture | undefined;
 function glowTexture(): THREE.Texture | undefined {
   if (glowTex || typeof document === "undefined") return glowTex;
@@ -184,29 +184,59 @@ function glowTexture(): THREE.Texture | undefined {
   return glowTex;
 }
 
-/** A slim square garden bollard (Sena: "a more elegant white light", "they don't look on", then "these lights
- * could be more elegant"): a tall narrow white post with a thin warm light slot under a flat cap, a faint halo
- * and a small soft pool of light on the ground. */
-function bollard(): THREE.Group {
+/** A garden orb light (Sena: "white balls sitting on the ground as the lighting", after bollards and glow
+ * cones that did not convince): a frosted white sphere resting on the gravel, glowing softly from inside, with
+ * a faint warm wash at its foot. */
+function orbLight(r: number): THREE.Group {
   const g = new THREE.Group();
-  const white = new THREE.MeshStandardMaterial({ color: 0xf5f4f1, roughness: 0.3 });
-  const H = 0.6, W = 0.06;
-  const post = new THREE.Mesh(new THREE.BoxGeometry(W, H - 0.07, W), white);
-  post.position.y = (H - 0.07) / 2;
-  const slot = new THREE.Mesh(new THREE.BoxGeometry(W - 0.006, 0.035, W - 0.006), new THREE.MeshBasicMaterial({ color: 0xfff0cf }));
-  slot.position.y = H - 0.07 + 0.0175;
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(W + 0.01, 0.035, W + 0.01), white);
-  cap.position.y = H - 0.0175;
-  g.add(post, slot, cap);
+  const orb = new THREE.Mesh(
+    new THREE.SphereGeometry(r, 32, 20),
+    new THREE.MeshStandardMaterial({ color: 0xfbf8f2, emissive: 0xfff1d8, emissiveIntensity: 0.65, roughness: 0.25 }),
+  );
+  orb.position.y = r * 0.92; // sunk a little into the gravel, so it sits rather than balances
+  g.add(orb);
   const tex = glowTexture();
   if (tex) {
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.45 }));
-    halo.scale.set(0.2, 0.12, 1);
-    halo.position.y = slot.position.y;
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.3 }));
-    pool.rotation.x = -Math.PI / 2;
-    pool.position.y = 0.012;
-    g.add(halo, pool);
+    const wash = new THREE.Mesh(new THREE.PlaneGeometry(r * 5, r * 5), new THREE.MeshBasicMaterial({ map: tex, color: 0xfff0d6, transparent: true, depthWrite: false, opacity: 0.3 }));
+    wash.rotation.x = -Math.PI / 2;
+    wash.position.y = 0.03;
+    g.add(wash);
+  }
+  return g;
+}
+
+/** Gravel beds along both sides of the garden path (Sena: "we could put pebbles along the edges"): a pale
+ * strip with a few hundred pebbles in greys and off-whites, one instanced mesh per side. The orb lights sit
+ * in them. */
+function gravelBeds(): THREE.Group {
+  const g = new THREE.Group();
+  const y0 = -13.9, y1 = -1.4, inner = 1.12, outer = 1.6;
+  const bedMat = new THREE.MeshStandardMaterial({ color: 0xd8d5cf, roughness: 1 });
+  const pebbleGeo = new THREE.IcosahedronGeometry(0.035, 0);
+  const pebbleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+  const tones = [0xbfbcb6, 0xa9aaa8, 0xe3e0da, 0x8f9193, 0xd2cec6];
+  const per = 420;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), e = new THREE.Euler();
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (const side of [-1, 1]) {
+    const bed = new THREE.Mesh(new THREE.PlaneGeometry(outer - inner, y1 - y0), bedMat);
+    bed.rotation.x = -Math.PI / 2;
+    const mid = at(side * (inner + outer) / 2, (y0 + y1) / 2, 0.008);
+    bed.position.copy(mid);
+    g.add(bed);
+    const inst = new THREE.InstancedMesh(pebbleGeo, pebbleMat, per);
+    const col = new THREE.Color();
+    for (let i = 0; i < per; i++) {
+      const p = at(side * (inner + rnd() * (outer - inner)), y0 + rnd() * (y1 - y0), 0.012);
+      const k = 0.6 + rnd() * 0.9;
+      sc.set(k * (1 + rnd() * 0.5), k * 0.45, k);
+      q.setFromEuler(e.set(0, rnd() * Math.PI * 2, 0));
+      m.compose(p, q, sc);
+      inst.setMatrixAt(i, m);
+      inst.setColorAt(i, col.setHex(tones[i % tones.length]!));
+    }
+    g.add(inst);
   }
   return g;
 }
@@ -414,18 +444,19 @@ export function buildHalloween(): Halloween {
   const water = pool();
   g.add(water.g);
   // More of the day's mood (Sena: "the Halloween feel is still missing"), still restrained: flags along the
-  // pergola's front beam, a cobweb in its corner, white bollard lights lining the path, and a hay bale at the gate. (Bats
+  // pergola's front beam, a cobweb in its corner, white orb lights along the path, and a hay bale at the gate. (Bats
   // were tried and dropped: Sena did not want them.)
   g.add(bunting(4.4, 9.6, -7.32, 2.74));
   const web = cobweb(0.5);
   web.position.copy(at(4.36, -7.36, 2.74));
   g.add(web);
-  for (const by of [-12.8, -10.4, -8.0, -5.6, -3.2])
+  for (const [n, by] of [-12.8, -10.4, -8.0, -5.6, -3.2].entries())
     for (const side of [-1, 1]) {
-      const l = bollard();
+      const l = orbLight(n % 2 ? 0.1 : 0.14); // big and small in turn along the path
       l.position.copy(at(side * 1.3, by, 0.005));
       g.add(l);
     }
+  g.add(gravelBeds());
   const bale = hayBale();
   const baleAt = new THREE.Group();
   baleAt.add(bale);
