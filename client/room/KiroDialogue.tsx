@@ -1,0 +1,133 @@
+// Kiro's dialogue at reception (Claude Code, Sena 26 Nov: "start it like a game: we enter the lobby, Kiro
+// talks, then we pick the options"). A game-style box at the bottom: Kiro's line types out, then numbered
+// choices. Nothing advances by itself: every step waits for a click or a number key. The check-in rules stay
+// in shared/checkin.ts; this only presents them. Kiro's spoken lines play from public/voice/kiro/ when present.
+import { useEffect, useRef, useState } from "react";
+import { buildGreeting } from "../../shared/checkin";
+import type { PanelData } from "../panels/types";
+
+export type WaitingId = "p1" | "p2" | "p3";
+
+interface Props {
+  checkIn: NonNullable<PanelData["checkIn"]>;
+  /** Begin the visit with the microphone (the visitor is the patient). */
+  onBeginLive?: () => void;
+  /** Begin the recorded visit of the patient who was checked in from the waiting line. */
+  onBeginChosen?: () => void;
+  chosen?: WaitingId;
+  onMeetPatients: () => void;
+  onTour: () => void;
+  reducedMotion: boolean;
+}
+
+type Step = "hello" | "menu" | "patients" | "cards" | "welcome";
+
+const LINES: Record<Exclude<Step, "welcome">, { text: string; voice: string }> = {
+  hello: { text: "Welcome to Ghost Scribe Clinic. I'm Kiro. I check you in, and our scribe listens while you see the doctor, so nobody here has to type.", voice: "hello" },
+  menu: { text: "What would you like to do?", voice: "menu" },
+  patients: { text: "Three patients are waiting. Pick one and I'll check them in.", voice: "patients" },
+  cards: { text: "Hold an ID card up to me. Any of these will do.", voice: "cards" },
+};
+
+function useTypewriter(text: string, reduced: boolean): [string, boolean, () => void] {
+  const [n, setN] = useState(reduced ? text.length : 0);
+  useEffect(() => {
+    if (reduced) return setN(text.length);
+    setN(0);
+    const t = setInterval(() => setN((i) => (i >= text.length ? i : i + 2)), 22);
+    return () => clearInterval(t);
+  }, [text, reduced]);
+  return [text.slice(0, n), n >= text.length, () => setN(text.length)];
+}
+
+function useVoice(name: string | undefined) {
+  const audio = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    audio.current?.pause();
+    if (!name || typeof Audio === "undefined") return;
+    const a = new Audio(`/voice/kiro/${name}.mp3`);
+    audio.current = a;
+    try {
+      // play() returns nothing in some environments (jsdom); a missing file or blocked autoplay just leaves the text.
+      void a.play()?.catch(() => undefined);
+    } catch {
+      /* no audio here: the text still shows */
+    }
+    return () => {
+      try {
+        a.pause();
+      } catch {
+        /* nothing playing */
+      }
+    };
+  }, [name]);
+}
+
+export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMeetPatients, onTour, reducedMotion }: Props) {
+  const [step, setStep] = useState<Step>("hello");
+  const result = checkIn.state.result;
+  // A scan or a patient pick moves the dialogue to Kiro's welcome for that record.
+  useEffect(() => {
+    if (result) setStep("welcome");
+  }, [result]);
+  const welcome = buildGreeting(checkIn.state);
+  const line = step === "welcome" ? { text: welcome, voice: result?.kind === "match" ? `welcome-${result.record.id}` : "choice" } : LINES[step];
+  const [shown, done, skip] = useTypewriter(line.text, reducedMotion);
+  useVoice(line.voice);
+
+  const choices: { label: string; act: () => void }[] = [];
+  if (step === "hello") choices.push({ label: "Nice to meet you", act: () => setStep("menu") });
+  if (step === "menu") {
+    choices.push({ label: "Meet today's patients", act: () => { onMeetPatients(); setStep("patients"); } });
+    if (onBeginLive) choices.push({ label: "I'm the patient: use my microphone", act: onBeginLive });
+    choices.push({ label: "Show me around first", act: onTour });
+    if (checkIn.cards.length > 0 && !checkIn.cardsError && checkIn.onOpenScan)
+      choices.push({ label: "Scan an ID card", act: () => { checkIn.onOpenScan?.(); setStep("cards"); } });
+  }
+  if (step === "patients" || step === "cards") choices.push({ label: "Back", act: () => setStep("menu") });
+  if (step === "cards")
+    for (const c of checkIn.cards) choices.unshift({ label: c.label, act: () => checkIn.onScanCard?.(c) });
+  if (step === "welcome") {
+    if (result?.kind === "match" && chosen && onBeginChosen) choices.push({ label: "Go to the exam room", act: onBeginChosen });
+    else if (result?.kind === "match" && onBeginLive) choices.push({ label: "Go to the exam room (microphone)", act: onBeginLive });
+    if (result?.kind !== "match" && checkIn.onChoose)
+      for (const r of result?.kind === "ambiguous" ? result.candidates : []) choices.push({ label: r.fullName, act: () => checkIn.onChoose?.(r.id) });
+    choices.push({ label: "Not this patient", act: () => { checkIn.onNotThisPatient?.(); setStep("menu"); } });
+  }
+
+  // Number keys pick a choice, like a game menu; Enter or Space finishes the typing first.
+  const keys = useRef(choices);
+  keys.current = choices;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable]")) return;
+      const i = Number(e.key) - 1;
+      if (i >= 0 && i < keys.current.length) keys.current[i]!.act();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <div className="kiro-dialogue" role="dialog" aria-label="Kiro at reception">
+      <div className="kiro-dialogue-name">Kiro</div>
+      <p className="kiro-dialogue-line" role="status" aria-live="polite" onClick={skip}>
+        <span aria-hidden="true">{shown}</span>
+        <span className="kiro-sr">{line.text}</span>
+        {!done && <span className="kiro-caret" aria-hidden="true" />}
+      </p>
+      {done && (
+        <ol className="kiro-dialogue-choices">
+          {choices.map((c, i) => (
+            <li key={c.label}>
+              <button type="button" onClick={c.act}>
+                <kbd aria-hidden="true">{i + 1}</kbd>
+                {c.label}
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}

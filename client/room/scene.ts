@@ -16,6 +16,8 @@ import type { RoomViewModel, ShotName } from "./viewModel";
 import { BACK_WALL_Z, CSS_SCALE, fovFor } from "./layout";
 import { CAMERA_FOV, INDOOR_FOV, VILLA_Z, SHOTS, holdAt, moveDone, poseAt, startMove, type CameraMove, type CameraView, type Pose, type Approach } from "./shots";
 
+export type WaitingPatientId = "p1" | "p2" | "p3";
+
 export interface SceneOptions {
   shot: ShotName;
   reducedMotion: boolean;
@@ -27,6 +29,8 @@ export interface SceneOptions {
   onEnter?: () => void;
   /** Called when Kiro's tour starts (true) or ends (false), so the greeting can step aside. */
   onTour?: (active: boolean) => void;
+  /** A waiting patient in the reception was clicked: the app checks them in and starts their demo visit. */
+  onPatientChosen?: (id: WaitingPatientId) => void;
 }
 
 export interface RoomScene {
@@ -42,6 +46,9 @@ export interface RoomScene {
   readonly css3d: { scene: THREE.Scene; element: HTMLElement };
   readonly anchors: RoomAnchors;
   readonly canvas: HTMLCanvasElement;
+  /** Kiro's dialogue: turn to the patients waiting at reception, or start Kiro's tour. */
+  lookAtPatients(): void;
+  startTour(): void;
   dispose(): void;
 }
 
@@ -143,6 +150,33 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   doorButton.addEventListener("pointerdown", (e) => e.stopPropagation());
   // Stairs (Sena: "let us climb the stairs"): one button glides up the flight to the upper landing, and
   // back down from there. The flight runs along the left wall behind the reception desk (villa.blend).
+  // The demo visits wait in the reception as people (Sena, 26 Nov: "the scenarios should meet us when we
+  // visit the clinic"): three patients stand in front of Kiro's desk, each with a name card. Clicking one
+  // checks them in with their synthetic ID card and starts their recorded visit.
+  const WAITING: { id: WaitingPatientId; name: string; why: string; at: [number, number]; look: Parameters<typeof person>[0] }[] = [
+    { id: "p1", name: "Maria Lindqvist", why: "Headache and fever", at: [-1.15, 4.3], look: { top: 0xb9a3d6, trousers: 0x3e4b5e, hair: 0xb8b4ad, hairStyle: "bun" } },
+    { id: "p2", name: "Tomas Okafor", why: "Sore throat", at: [0.05, 4.6], look: { top: 0x2f7d74, trousers: 0x2e3440, hair: 0x1b1512, hairStyle: "short" } },
+    { id: "p3", name: "Priya Nandakumar", why: "Knee pain", at: [1.25, 4.3], look: { top: 0xd9a441, trousers: 0x2e3a4f, hair: 0x1f1512, hairStyle: "long" } },
+  ];
+  const waiting: { id: WaitingPatientId; fig: THREE.Group; tag: HTMLButtonElement }[] = [];
+  for (const w of WAITING) {
+    const fig = person(w.look);
+    fig.position.set(w.at[0], 0, VILLA_Z(w.at[1]));
+    fig.visible = false;
+    scene.add(fig);
+    const tag = document.createElement("button");
+    tag.type = "button";
+    tag.className = "room-patient-tag";
+    tag.innerHTML = `<b></b><span></span>`;
+    tag.querySelector("b")!.textContent = w.name;
+    tag.querySelector("span")!.textContent = w.why;
+    tag.setAttribute("aria-label", `Check in ${w.name} (${w.why.toLowerCase()}) and start the recorded visit`);
+    tag.style.display = "none";
+    tag.addEventListener("pointerdown", (e) => e.stopPropagation());
+    tag.addEventListener("click", () => opts.onPatientChosen?.(w.id));
+    host.appendChild(tag);
+    waiting.push({ id: w.id, fig, tag });
+  }
   const stairButton = document.createElement("button");
   stairButton.type = "button";
   stairButton.className = "room-door-button";
@@ -152,6 +186,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const stairPoint = new THREE.Vector3(-2.9, 2.2, VILLA_Z(5.6));
   // No receptionist (Sena, 24 Nov): Kiro, a friendly ghost, greets patients behind the reception desk.
   const greeter = buildGreeter();
+  const gardenGhosts: { g: THREE.Group; home: THREE.Vector3; phase: number; roam: number }[] = [];
   const upstairs: THREE.Object3D[] = [];
   const villa = createVillaSource((st) => {
     villaState = st;
@@ -216,6 +251,22 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         const rec = m.group.getObjectByName("room_reception");
         if (rec) { greeter.position.copy(rec.getWorldPosition(new THREE.Vector3())); greeter.position.x += -0.35; scene.add(greeter); greeterHome.copy(greeter.position); kiroTo.copy(greeterHome); }
         m.group.getObjectByName("vet_door")?.getWorldPosition(vetPoint);
+        // Ghost town (Sena, 26 Nov: "ghosts and people living happily together"): friendly ghosts in the garden.
+        const at = (n: string, dx = 0, dz = 0) => { const v = m.group.getObjectByName(n)?.getWorldPosition(new THREE.Vector3()); return v ? v.add(new THREE.Vector3(dx, 0, dz)) : undefined; };
+        const spots: { p: THREE.Vector3 | undefined; tint: number; size: number; roam?: number }[] = [
+          { p: at("bench_2", 0.75, 0.15), tint: 0x5eead4, size: 0.95 },  // chatting with whoever sits on the bench
+          { p: at("path_3", 1.4, 0), tint: 0xfda4af, size: 1.0 },      // greeting people on the path
+          { p: at("bench_3", 0.9, 0.2), tint: 0xfcd34d, size: 0.95 },    // by the pool bench
+          { p: at("path_1", -4, 1), tint: 0xa5b4fc, size: 1.05, roam: 3.2 }, // a slow stroll round the lawn
+        ];
+        for (const sp of spots) {
+          if (!sp.p) continue;
+          const g = buildGreeter(sp.tint, false);
+          g.scale.setScalar(sp.size);
+          g.position.copy(sp.p).setY(0);
+          scene.add(g);
+          gardenGhosts.push({ g, home: g.position.clone(), phase: Math.random() * 6.28, roam: sp.roam ?? 0 });
+        }
         for (let i = 1; i <= 20; i++) {
           const a = m.group.getObjectByName(`rule_${String(i).padStart(2, "0")}`);
           if (!a) continue;
@@ -691,6 +742,18 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     ruleButton.style.display = showRule ? "" : "none";
     if (!showRule) atRule = false;
     else ruleButton.textContent = atRule ? "Back to the visit" : `See rule ${firstRule} in the Rule Room`;
+    const showWaiting = shotName === "lobby" && !!villaBox && !!opts.onPatientChosen;
+    const tagsOn = showWaiting && tourAt < 0 && indoors() && floorY < 1 && !path && moveDone(move, now);
+    for (const w of waiting) {
+      w.fig.visible = showWaiting;
+      if (w.fig.visible) w.fig.rotation.y = Math.atan2(camera.position.x - w.fig.position.x, camera.position.z - w.fig.position.z) * 0.35; // turn a little towards the visitor
+      if (!tagsOn) { w.tag.style.display = "none"; continue; }
+      projected.copy(w.fig.position).setY(2.05).project(camera);
+      const r = host.getBoundingClientRect();
+      const on = projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.95;
+      w.tag.style.display = on ? "" : "none";
+      if (on) w.tag.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
+    }
     const showStair = tourAt < 0 && indoors() && !!villaBox && !path && moveDone(move, now);
     if (showStair) {
       stairButton.textContent = floorY > 1 ? "Downstairs" : "Upstairs";
@@ -720,6 +783,14 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       if (on) tourButton.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
     } else tourButton.style.display = "none";
     // Kiro floats like the WRAITH ghosts: lifted off the floor, a slow bob and sway, leaning into travel.
+    for (const gh of gardenGhosts) {
+      const b = gh.g.children[0]!;
+      const t = now + gh.phase;
+      if (gh.roam && !reduced) { gh.g.position.set(gh.home.x + Math.cos(t * 0.12) * gh.roam, 0, gh.home.z + Math.sin(t * 0.12) * gh.roam); gh.g.rotation.y = -t * 0.12; }
+      else gh.g.rotation.y = Math.atan2(camera.position.x - gh.g.position.x, camera.position.z - gh.g.position.z) * 0.5 + Math.sin(t * 0.4) * 0.3;
+      b.position.set(reduced ? 0 : Math.sin(t * 0.7) * 0.08, reduced ? 0.3 : 0.3 + Math.sin(t * 1.3) * 0.14, 0);
+      b.rotation.z = reduced ? 0 : Math.sin(t * 0.9) * 0.06;
+    }
     const body = greeter.children[0]!;
     if (reduced) body.position.set(0, 0.35, 0);
     else {
@@ -813,6 +884,13 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       syncDrawers();
       leanTarget = { doctor: model.activeSpeaker === "doctor" ? 0.07 : 0, patient: model.activeSpeaker === "patient" ? 0.07 : 0 };
     },
+    lookAtPatients() {
+      if (!indoors()) return;
+      glide([[P(0.1, EYE, VILLA_Z(1.6), 0.05, 1.25, VILLA_Z(4.6)), 1]]);
+    },
+    startTour() {
+      if (tourAt < 0 && greeterHome.lengthSq() > 0) showStop(0);
+    },
     slots: panels.slots,
     css3d: { scene: cssScene, element: css.domElement },
     anchors,
@@ -834,6 +912,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       statusLine.remove();
       doorButton.remove();
       stairButton.remove();
+      for (const w of waiting) w.tag.remove();
       tourButton.remove();
       ruleButton.remove();
       tourCard.remove();
@@ -849,7 +928,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
 }
 
 /** Kiro the greeter: a soft purple ghost with a wavy hem, two eyes and a glow, built in code (Claude Code). */
-function buildGreeter(): THREE.Group {
+function buildGreeter(tint = 0x8b5cf6, glow = true): THREE.Group {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const pts: THREE.Vector2[] = [];
   for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * 0.32, 1.75 + Math.cos(a) * 0.32)); }
@@ -858,10 +937,10 @@ function buildGreeter(): THREE.Group {
   const pos = lathe.attributes.position!;
   for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 1.13) pos.setY(i, 1.12 + Math.sin(Math.atan2(pos.getZ(i), pos.getX(i)) * 6) * 0.05); // wavy hem
   lathe.computeVertexNormals();
-  const skin = new THREE.MeshPhysicalMaterial({ color: 0xf4f0ff, emissive: 0x8b5cf6, emissiveIntensity: 0.35, roughness: 0.35, clearcoat: 0.6, side: THREE.DoubleSide });
+  const skin = new THREE.MeshPhysicalMaterial({ color: 0xf4f0ff, emissive: tint, emissiveIntensity: 0.35, roughness: 0.35, clearcoat: 0.6, side: THREE.DoubleSide });
   body.add(new THREE.Mesh(lathe, skin));
   const ink = new THREE.MeshBasicMaterial({ color: 0x2a1b4d });
   for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), ink); e.scale.set(0.8, 1.2, 0.5); e.position.set(sx * 0.1, 1.82, 0.29); body.add(e); }
-  const glow = new THREE.PointLight(0xa78bfa, 1.2, 3, 2); glow.position.set(0, 1.6, 0.6); body.add(glow);
+  if (glow) { const light = new THREE.PointLight(0xa78bfa, 1.2, 3, 2); light.position.set(0, 1.6, 0.6); body.add(light); } // garden ghosts skip the light (one shadow light rule, 11.16)
   return g;
 }

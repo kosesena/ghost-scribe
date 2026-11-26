@@ -9,6 +9,7 @@ import type { RoomScene } from "./scene";
 import { shotForTarget, snapTranscript, type PanelSlots } from "./slots";
 import type { PoseName, CameraView, Approach } from "./shots";
 import type { RoomViewModel } from "./viewModel";
+import { KiroDialogue, type WaitingId } from "./KiroDialogue";
 import { Subtitle } from "./Subtitle";
 
 export interface RoomViewProps extends PanelData {
@@ -17,6 +18,11 @@ export interface RoomViewProps extends PanelData {
   cameraRequest?: { view: CameraView | Approach; id: number };
   /** Called once the visitor is inside the villa (door button, zoom in, or "Enter the clinic"): check-in stage. */
   onEnterClinic?: () => void;
+  /** Kiro's dialogue (Claude Code): a waiting patient was picked; the app checks them in with their card. */
+  onPatientChosen?: (id: WaitingId) => void;
+  /** The patient picked from the waiting line, once checked in; Begin then plays their recorded visit. */
+  chosenPatient?: WaitingId;
+  onBeginChosen?: () => void;
   onFallback: (reason: FallbackReason) => void;
   /** Test seam: replaces the dynamic scene import. */
   load?: typeof loadScene;
@@ -25,7 +31,9 @@ export interface RoomViewProps extends PanelData {
 export const prefersReducedMotion = (): boolean =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function RoomView({ model, cameraRequest, onFallback, onEnterClinic, load = loadScene, ...data }: RoomViewProps) {
+export function RoomView({ model, cameraRequest, onFallback, onEnterClinic, onPatientChosen, chosenPatient, onBeginChosen, load = loadScene, ...data }: RoomViewProps) {
+  const pickRef = useRef(onPatientChosen);
+  pickRef.current = onPatientChosen;
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<RoomScene | null>(null);
   const [slots, setSlots] = useState<PanelSlots | null>(null);
@@ -70,6 +78,7 @@ export function RoomView({ model, cameraRequest, onFallback, onEnterClinic, load
           onPause: () => fps.reset(),
           onEnter: () => setInside(true),
           onTour: (active) => setTouring(active),
+          ...(pickRef.current ? { onPatientChosen: (id: WaitingId) => pickRef.current?.(id) } : {}),
         });
         sceneRef.current = scene;
         scene.setModel(modelRef.current, reduced);
@@ -132,9 +141,21 @@ export function RoomView({ model, cameraRequest, onFallback, onEnterClinic, load
       {/* Kiro's greeting floats over the scene in 2D (Claude Code, Sena 24 Nov): no card, no white box. */}
       <Subtitle model={model} reducedMotion={prefersReducedMotion()} />
       {model.shot === "lobby" && inside && !touring && (
-        <div className="room-lobby room-lobby-overlay">
-          <LobbyPanel {...data} />
-        </div>
+        data.checkIn ? (
+          <KiroDialogue
+            checkIn={data.checkIn}
+            {...(data.onBegin ? { onBeginLive: data.onBegin } : {})}
+            {...(onBeginChosen ? { onBeginChosen } : {})}
+            {...(chosenPatient ? { chosen: chosenPatient } : {})}
+            onMeetPatients={() => sceneRef.current?.lookAtPatients()}
+            onTour={() => sceneRef.current?.startTour()}
+            reducedMotion={prefersReducedMotion()}
+          />
+        ) : (
+          <div className="room-lobby room-lobby-overlay">
+            <LobbyPanel {...data} />
+          </div>
+        )
       )}
       {slots && (
         <>

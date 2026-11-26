@@ -144,13 +144,17 @@ describe("Begin and the check-in stage", () => {
 });
 
 describe("room greeting overlay", () => {
-  it("shows the check-in panel next to the demo picker once the visitor is inside", async () => {
+  // Sena, 26 Nov: in the room, reception is a game-style dialogue with Kiro (the flat view keeps the panel).
+  it("shows Kiro's dialogue with numbered choices once the visitor is inside", async () => {
     const scene = { canvas: document.createElement("canvas"), slots: undefined, setModel() {}, setShot() {}, setView() {}, dispose() {}, portrait: () => undefined };
     const load = (async () => ({ ok: true as const, scene: { start: (_h: HTMLElement, o: { onEnter?: () => void }) => { setTimeout(() => o.onEnter?.(), 0); return scene; } } })) as never;
     const model = roomViewModel({ visit: idle.visit, warnings: [] });
     render(<RoomView visit={idle.visit} warnings={[]} model={model} load={load} onFallback={() => {}} checkIn={{ state: { stage: "inside", scanning: false }, cards: CARDS }} />);
-    const overlay = (await screen.findByRole("region", { name: "Check-in" })).closest(".room-lobby-overlay");
-    expect(overlay).toBeTruthy();
-    expect(within(overlay as HTMLElement).getByRole("region", { name: "Demo visits" })).toBeTruthy();
+    const dialog = await screen.findByRole("dialog", { name: "Kiro at reception" });
+    fireEvent.click(within(dialog).getByRole("status")); // skip the typing
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Nice to meet you" }));
+    fireEvent.click(within(dialog).getByRole("status"));
+    expect(await within(dialog).findByRole("button", { name: "Meet today's patients" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Show me around first" })).toBeTruthy();
   });
 });

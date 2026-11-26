@@ -207,6 +207,24 @@ export const ROOM_CSS = `
 .room-lobby-overlay .panel-demo label:has(input:focus-visible){outline:3px solid #7c5cd6;outline-offset:2px}
 .room-lobby-overlay .panel-demo input[type=radio]{position:absolute;opacity:0;width:1px;height:1px;margin:0}
 .room-lobby-overlay .panel-demo button{background:none!important;border:0!important;box-shadow:none!important;padding:6px 2px!important;margin-top:4px;color:#5b4a8f!important;font:500 13px system-ui,sans-serif!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.room-patient-tag{position:absolute;left:0;top:0;z-index:3;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 22px rgba(40,30,80,.2);cursor:pointer;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;white-space:nowrap;transition:transform .15s}
+.room-patient-tag b{font-size:14px;font-weight:600;color:#2b2140}
+.room-patient-tag span{font-size:11px;letter-spacing:.06em;color:#7c5cd6;text-transform:uppercase}
+.room-patient-tag:hover{box-shadow:0 10px 26px rgba(80,50,160,.35);border-color:#7c5cd6}
+.room-patient-tag:focus-visible{outline:3px solid #7c5cd6;outline-offset:2px}
+/* In the room the waiting patients are the demo picker, so the list leaves the greeting (Sena). */
+.room-lobby-overlay .panel-demo{display:none}
+.kiro-dialogue{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);z-index:4;width:min(760px,92%);padding:22px 26px 18px;border-radius:22px;background:linear-gradient(160deg,rgba(28,22,48,.9),rgba(44,30,78,.88));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(167,139,250,.45);box-shadow:0 18px 50px rgba(20,10,40,.45),0 0 0 1px rgba(255,255,255,.04) inset;color:#f3efff;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif}
+.kiro-dialogue-name{position:absolute;top:-14px;left:24px;padding:4px 14px;border-radius:999px;background:linear-gradient(135deg,#a78bfa,#7c5cd6);color:#fff;font:700 12px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;box-shadow:0 0 18px rgba(167,139,250,.7)}
+.kiro-dialogue-line{margin:4px 0 0;font-size:20px;line-height:1.45;min-height:58px;cursor:pointer}
+.kiro-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.kiro-caret{display:inline-block;width:9px;height:18px;margin-left:3px;vertical-align:-2px;background:#a78bfa;animation:kiro-blink .8s steps(1) infinite}
+@keyframes kiro-blink{50%{opacity:0}}
+.kiro-dialogue-choices{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.kiro-dialogue-choices button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px;border-radius:12px;border:1px solid rgba(167,139,250,.28);background:rgba(255,255,255,.06);color:#f3efff;font:500 15px "Avenir Next","Helvetica Neue",system-ui,sans-serif;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.kiro-dialogue-choices button:hover,.kiro-dialogue-choices button:focus-visible{background:rgba(167,139,250,.22);border-color:#a78bfa;transform:translateX(4px);outline:none}
+.kiro-dialogue-choices kbd{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:rgba(167,139,250,.3);color:#fff;font:700 12px system-ui,sans-serif}
+@media (prefers-reduced-motion: reduce){.kiro-caret{animation:none}.kiro-dialogue-choices button{transition:none}}
 .room-tour{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);z-index:4;width:min(560px,92%);padding:18px 22px;border-radius:20px;background:rgba(255,255,255,0.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 40px rgba(40,30,80,0.25);border:1px solid rgba(124,92,214,0.25);font-family:system-ui,sans-serif}
 .room-tour-step{margin:0 0 6px;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#7c5cd6;font-weight:600}
 .room-tour-say{margin:0 0 14px;font-size:18px;line-height:1.4;color:#1c2629}

@@ -157,6 +157,8 @@ function fakeScene(opts: { throws?: boolean; slowFrames?: boolean; portrait?: "f
       css3d: { scene: css, element: host },
       anchors,
       canvas,
+      lookAtPatients: () => {},
+      startTour: () => {},
       dispose: () => p.dispose(),
     };
   };
@@ -302,9 +304,9 @@ describe("room view wiring (9.16 to 9.22)", () => {
     await screen.findByRole("button", { name: "Enter the clinic" });
     expect(screen.queryByRole("button", { name: "Begin visit" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Enter the clinic" }));
-    const lobbyBegin = await screen.findByRole("button", { name: "Begin visit" });
-    expect(lobbyBegin.closest(".room-lobby")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Demo visits" })).toBeTruthy();
+    // Inside, reception is either Kiro's dialogue (with check-in) or the greeting panel (without).
+    const greet = await screen.findByText((_, el) => !!el && (el.matches(".kiro-dialogue") || el.matches(".room-lobby-overlay")));
+    expect(greet).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Begin" }));
     // The visit is listening right after the click: End is enabled, the transcript shows turns.
     expect((screen.getByRole("button", { name: "End visit" }) as HTMLButtonElement).disabled).toBe(false);
