@@ -186,8 +186,15 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const stairPoint = new THREE.Vector3(-2.9, 2.2, VILLA_Z(5.6));
   // No receptionist (Sena, 24 Nov): Kiro, a friendly ghost, greets patients behind the reception desk.
   const greeter = buildGreeter();
-  const gardenGhosts: { g: THREE.Group; home: THREE.Vector3; phase: number; roam: number; hiUntil?: number; hiAgain?: number; to?: number }[] = [];
+  const gardenGhosts: { g: THREE.Group; home: THREE.Vector3; phase: number; roam: number; job?: GhostJob; leg: number; wait: number; nextLine?: number; hiUntil?: number; hiAgain?: number; to?: number }[] = [];
+  // The gardener's round (Sena: "not wandering, give them a purpose"): the plants by the door, the olive
+  // trees and the cypresses at the gate, from villa.blend (x, Blender y). It stops beside each and waters it.
+  const PLANTS: [number, number][] = [[-1.6, -0.8], [-9.0, -3.5], [-2.4, -14.4], [2.4, -14.4], [13.9, -3.0], [1.6, -0.9]];
+  const drops: { m: THREE.Mesh; v: number }[] = [];
+  const dropMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.85 });
+  const dropGeo = new THREE.SphereGeometry(0.025, 6, 4);
   // "Hi!" bubbles (Sena: "when people walk past, say hi and wave"): a ghost greets a passer-by and they answer.
+  let lastJobTick = 0;
   const sayBubbles: { s: THREE.Sprite; until: number; follow?: () => THREE.Vector3 | undefined; y: number }[] = [];
   const say = (text: string, at: THREE.Vector3, y: number, until: number, follow?: () => THREE.Vector3 | undefined) => {
     if (typeof document === "undefined") return;
@@ -267,12 +274,12 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         m.group.getObjectByName("vet_door")?.getWorldPosition(vetPoint);
         // Ghost town (Sena, 26 Nov: "ghosts and people living happily together"): friendly ghosts in the garden.
         const at = (n: string, dx = 0, dz = 0) => { const v = m.group.getObjectByName(n)?.getWorldPosition(new THREE.Vector3()); return v ? v.add(new THREE.Vector3(dx, 0, dz)) : undefined; };
-        const spots: { p: THREE.Vector3 | undefined; kind: GhostKind; size: number; roam?: number }[] = [
-          { p: at("bench_2", 0.75, 0.15), kind: "tall", size: 0.95 },   // chatting with whoever sits on the bench
-          { p: at("path_3", 1.4, 0), kind: "round", size: 1.0 },        // greeting people on the path
+        const spots: { p: THREE.Vector3 | undefined; kind: GhostKind; size: number; roam?: number; job?: GhostJob }[] = [
+          { p: at("bench_2", 0.75, 0.15), kind: "tall", size: 0.95, job: "chat" },   // keeps the patient on the bench company
+          { p: at("path_3", 1.4, 0), kind: "round", size: 1.0, job: "read" },        // reads while waiting for a turn
           { p: at("bench_3", 0.9, 0.2), kind: "tiny", size: 0.95 },     // by the pool bench, with a lantern
-          { p: at("path_1", -4, 1), kind: "hat", size: 1.05, roam: 3.2 }, // a slow stroll round the lawn
-          { p: at("bench_0", -0.75, 0.15), kind: "phone", size: 0.95 }, // texting on the pergola bench
+          { p: at("path_1", -4, 1), kind: "hat", size: 1.05, job: "garden" }, // the gardener: waters every plant in turn
+          { p: at("bench_0", -0.75, 0.15), kind: "phone", size: 0.95, job: "book" }, // booking an appointment on the phone
         ];
         for (const sp of spots) {
           if (!sp.p) continue;
@@ -280,7 +287,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
           g.scale.setScalar(sp.size);
           g.position.copy(sp.p).setY(0);
           scene.add(g);
-          gardenGhosts.push({ g, home: g.position.clone(), phase: Math.random() * 6.28, roam: sp.roam ?? 0 });
+          gardenGhosts.push({ g, home: g.position.clone(), phase: Math.random() * 6.28, roam: sp.roam ?? 0, ...(sp.job ? { job: sp.job } : {}), leg: 0, wait: 0 });
         }
         for (let i = 1; i <= 20; i++) {
           const a = m.group.getObjectByName(`rule_${String(i).padStart(2, "0")}`);
@@ -819,11 +826,42 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       if (p) b.s.position.set(p.x, b.y, p.z);
       if (now > b.until || (b.follow && !p)) { scene.remove(b.s); b.s.material.map?.dispose(); b.s.material.dispose(); sayBubbles.splice(i, 1); }
     }
+    const dt = Math.min(0.1, now - (lastJobTick || now));
+    lastJobTick = now;
+    for (const gh of gardenGhosts) {
+      if (reduced) continue;
+      if (gh.job === "garden") {
+        const [px, py] = PLANTS[gh.leg % PLANTS.length]!;
+        const goal = new THREE.Vector3(px + 0.8, 0, VILLA_Z(py) + 0.6);
+        const d = goal.clone().sub(gh.g.position).setY(0);
+        if (gh.wait > 0) {
+          gh.wait -= dt;
+          gh.g.rotation.y = Math.atan2(px - gh.g.position.x, VILLA_Z(py) - gh.g.position.z);
+          if (Math.random() < 0.5) { // water drops from the can's spout
+            const m = new THREE.Mesh(dropGeo, dropMat);
+            const can = gh.g.children[0]!.userData.spout as THREE.Object3D | undefined;
+            if (can) { can.getWorldPosition(m.position); scene.add(m); drops.push({ m, v: 0 }); }
+          }
+          if (gh.wait <= 0) gh.leg++;
+        } else if (d.length() < 0.08) gh.wait = 3.5;
+        else { const step = Math.min(d.length(), 0.7 * dt); gh.g.position.addScaledVector(d.normalize(), step); gh.g.rotation.y = Math.atan2(d.x, d.z); }
+      } else if (gh.job && now > (gh.nextLine ?? now + gh.phase)) {
+        gh.nextLine = now + 9 + gh.phase;
+        const text = gh.job === "book" ? "📅 Booked!" : gh.job === "chat" ? "…" : gh.job === "read" ? "📖" : "";
+        if (text) say(text, gh.g.position, 2.3 * gh.g.scale.y, now + 2.4);
+      }
+    }
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const dr = drops[i]!;
+      dr.v += 9.8 * dt; dr.m.position.y -= dr.v * dt;
+      if (dr.m.position.y < 0.02) { scene.remove(dr.m); drops.splice(i, 1); }
+    }
     for (const gh of gardenGhosts) {
       const b = gh.g.children[0]!;
       const t = now + gh.phase;
       const greeting = (gh.hiUntil ?? 0) > now;
       if (gh.roam && !reduced) { gh.g.position.set(gh.home.x + Math.cos(t * 0.12) * gh.roam, 0, gh.home.z + Math.sin(t * 0.12) * gh.roam); gh.g.rotation.y = -t * 0.12; }
+      else if (gh.job === "garden" && !greeting) { /* the gardener faces where it walks or the plant it waters */ }
       else gh.g.rotation.y = greeting && gh.to !== undefined ? gh.to : Math.atan2(camera.position.x - gh.g.position.x, camera.position.z - gh.g.position.z) * 0.5 + Math.sin(t * 0.4) * 0.3;
       b.position.set(reduced ? 0 : Math.sin(t * 0.7) * 0.08, reduced ? 0.3 : 0.3 + Math.sin(t * 1.3) * 0.14, 0);
       b.rotation.z = reduced ? 0 : Math.sin(t * 0.9) * 0.06;
@@ -992,6 +1030,7 @@ function buildGreeter(tint = 0x8b5cf6, glow = true): THREE.Group {
 }
 
 type GhostKind = "tall" | "round" | "tiny" | "hat" | "phone";
+type GhostJob = "garden" | "chat" | "read" | "book";
 
 /**
  * Garden ghosts (Claude Code, Sena 26 Nov: "different from Kiro and from each other"): each has its own
@@ -1046,19 +1085,26 @@ function buildGardenGhost(kind: GhostKind): THREE.Group {
     const frameM = mat(0x1f2937);
     for (const sx of [-1, 1]) { const rim = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.011, 8, 24), frameM); rim.position.set(sx * spec.r * 0.33, eyeY, eyeZ + 0.04); body.add(rim); }
     const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, spec.r * 0.66 - 0.15, 6), frameM); bridge.rotation.z = Math.PI / 2; bridge.position.set(0, eyeY + 0.02, eyeZ + 0.045); body.add(bridge);
+    // an open book held low in front: two tilted pages and a coloured cover
+    const book = new THREE.Group(); book.position.set(0, spec.top - 0.5, spec.r + 0.14); book.rotation.x = -0.9; body.add(book);
+    for (const sx of [-1, 1]) { const page = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.006), new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.9 })); page.position.x = sx * 0.062; page.rotation.y = sx * -0.25; book.add(page); }
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.17, 0.004), mat(0x9d174d)); cover.position.z = -0.008; book.add(cover);
   }
   if (kind === "tiny") { // a little lantern on a stick
     const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.42, 6), mat(0x6b4f2a)); stick.position.set(spec.r + 0.12, spec.hem + 0.25, 0.05); stick.rotation.z = -0.3; body.add(stick);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xfbbf24, emissiveIntensity: 1.4 })); lamp.position.set(spec.r + 0.2, spec.hem + 0.05, 0.05); body.add(lamp);
   }
-  if (kind === "hat") { // a soft knitted beanie with a pom-pom (Sena did not like the top hat) and two waving arms
-    const knit = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.95 });
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(spec.r * 1.04, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), knit);
-    cap.position.y = spec.top + 0.01; body.add(cap);
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(spec.r * 0.93, 0.035, 8, 28), new THREE.MeshStandardMaterial({ color: 0xf0f9ff, roughness: 0.95 }));
-    cuff.rotation.x = Math.PI / 2; cuff.position.y = spec.top + spec.r * 0.33; body.add(cuff);
-    const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.075, 1), new THREE.MeshStandardMaterial({ color: 0xf0f9ff, roughness: 1 }));
-    pom.position.y = spec.top + spec.r * 1.08; body.add(pom);
+  if (kind === "hat") { // a Halloween witch hat (Sena, for Kiroween): wide brim, bent cone, orange band
+    const felt = new THREE.MeshStandardMaterial({ color: 0x3b1f5c, roughness: 0.85 });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.025, 32), felt);
+    brim.position.y = spec.top + spec.r * 0.78; body.add(brim);
+    const cone = new THREE.Group(); cone.position.y = spec.top + spec.r * 0.78; body.add(cone);
+    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.17, 0.26, 24), felt); lower.position.y = 0.13; cone.add(lower);
+    const upper = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 24), felt); upper.position.set(0.04, 0.36, 0); upper.rotation.z = -0.45; cone.add(upper);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.172, 0.05, 24), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.6 }));
+    band.position.y = 0.04; cone.add(band);
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.045, 0.01), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.3 }));
+    buckle.position.set(0, 0.04, 0.172); cone.add(buckle);
     const arms: THREE.Object3D[] = [];
     for (const sx of [-1, 1]) {
       const pivot = new THREE.Group(); pivot.position.set(sx * spec.r * 0.95, spec.top - 0.35, 0);
@@ -1066,6 +1112,13 @@ function buildGardenGhost(kind: GhostKind): THREE.Group {
       pivot.add(arm); body.add(pivot); arms.push(pivot);
     }
     body.userData.arms = arms;
+    // a watering can in front: body, handle and a spout the drops fall from
+    const canM = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.5, metalness: 0.2 });
+    const can = new THREE.Group(); can.position.set(spec.r + 0.12, spec.top - 0.62, 0.12); body.add(can);
+    can.add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.16, 16), canM));
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.22, 8), canM); spout.position.set(0, 0.02, 0.13); spout.rotation.x = 1.1; can.add(spout);
+    const tip = new THREE.Object3D(); tip.position.set(0, 0.07, 0.23); can.add(tip);
+    body.userData.spout = tip;
   }
   if (kind === "phone") { // arms holding a phone, thumbs tapping out a message (Sena)
     const phone = new THREE.Group(); phone.position.set(0, spec.top - 0.42, spec.r + 0.17); phone.rotation.x = -0.55;
