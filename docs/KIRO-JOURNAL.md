@@ -276,3 +276,7 @@ repo, and the agent refused to route around the refusal through the shell, askin
 ## The Devpost draft as a pull request, written in Kiro IDE (26 Nov)
 - The prompt was written for Kiro Web, but it was run in Kiro IDE. Kiro read README, this journal, the FDA check and `.kiro/`, wrote `docs/devpost-draft.md` on its own branch and opened pull request #1. It claimed only what the repo shows (Powers not used; the 3D scene not Kiro's work) and left two TODOs where the repo could not tell which surface had run the README task. It noticed the conflict between the prompt file (Kiro Web) and the journal (IDE) and trusted the journal.
 - Claude Code merged it, answered the TODOs and fixed one grammar slip. Recorded on screen. Kiro Web itself is still unused.
+
+## Kiro Web, Autonomous mode: Devpost's eight Kiro questions (26 Nov)
+- First real Kiro Web run: Sena connected GitHub (this repository only) and gave the task in app.kiro.dev with Autonomous on. Kiro Web read the repo in the cloud, wrote "Kiro, question by question" in `docs/devpost-draft.md` (apps, custom agent, hooks, spec, steering, MCP, property tests, powers) and opened pull request #2 in 53 seconds.
+- It flagged its own thin spots: no use of Kiro CLI in the repo, no measured spec-versus-vibe comparison, and only one property-test catch on record. One claim was wrong: it listed 9.2 as covered by a property test, while `npm run check:pbt` reports 9.2 as the one uncited [PBT] requirement. Claude Code merged the PR and corrected that line.
