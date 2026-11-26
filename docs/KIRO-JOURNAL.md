@@ -273,6 +273,6 @@ repo, and the agent refused to route around the refusal through the shell, askin
 - We chose to fix the guard, not the README: the hook matched `.env` anywhere in the tool input. Kiro rewrote it to block only when a write's target path, or a path in a shell command, is a dotenv file. It then wrote the README on a branch and committed it; Claude Code reviewed it and merged it into main.
 - Recorded on screen for the video (the block, Kiro's answer and the fix).
 
-## Kiro Web: the Devpost draft as a pull request (26 Nov)
-- In Kiro Web, Autonomous mode, Kiro read the repository on GitHub and wrote `docs/devpost-draft.md`: inspiration, what it does, how Kiro was used (with quotes from this journal), challenges and lessons. It claimed only what the repo shows (it says Powers were not used and that the 3D scene was not Kiro's work) and left two TODOs where the repo could not tell which Kiro surface had run the README task.
-- It opened pull request #1 on its own. Claude Code reviewed and merged it, answered the TODOs and fixed one grammar slip. Recorded on screen.
+## The Devpost draft as a pull request, written in Kiro IDE (26 Nov)
+- The prompt was written for Kiro Web, but it was run in Kiro IDE. Kiro read README, this journal, the FDA check and `.kiro/`, wrote `docs/devpost-draft.md` on its own branch and opened pull request #1. It claimed only what the repo shows (Powers not used; the 3D scene not Kiro's work) and left two TODOs where the repo could not tell which surface had run the README task. It noticed the conflict between the prompt file (Kiro Web) and the journal (IDE) and trusted the journal.
+- Claude Code merged it, answered the TODOs and fixed one grammar slip. Recorded on screen. Kiro Web itself is still unused.

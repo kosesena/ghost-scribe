@@ -123,7 +123,8 @@ Only `source` strings changed. Severity, text and drug pairs did not. The rule t
 
 - **Kiro Crew.** A Kiro agent run through Crew, driven by `scripts/kiro-drive.py`, wrote the spec. The project agent `.kiro/agents/ghost-scribe.json` is linked into `~/.kiro/agents`, and Crew loads it. Crew did not see the project's MCP config, so the fetch server was used from the IDE. Our first FDA check attempt in Crew failed for this reason, and nothing was written.
 - **Kiro IDE.** The IDE read `.kiro/` directly: all four hooks, the five steering files and the `fetch` server (connected, one tool). The FDA check and the hook block above happened here.
-- **Kiro Web.** In Autonomous mode, Kiro Web read this repository on GitHub and wrote the first version of this description (`docs/devpost-draft.md`), then opened pull request #1 on its own. We reviewed it, merged it and edited it.
+- **This description.** Kiro IDE wrote the first version of this file from the repo (README, journal, FDA check and `.kiro/`), on its own branch, and opened pull request #1. We reviewed it, merged it and edited it.
+- **Kiro Web.** Not used for code in this project yet.
 
 ### Where Kiro did not do the work
 
@@ -169,4 +170,4 @@ Not planned: any use with real patients. Doing that would need real privacy work
 
 ## Built with
 
-TypeScript, React, Vite, three.js, Node, zod, vitest, fast-check, AssemblyAI streaming speech, AssemblyAI LLM Gateway, AssemblyAI text-to-speech (Kiro's voice), Kiro (specs, steering, hooks, skills, MCP, IDE, Crew, Web), Claude Code for the 3D scene.
+TypeScript, React, Vite, three.js, Node, zod, vitest, fast-check, AssemblyAI streaming speech, AssemblyAI LLM Gateway, AssemblyAI text-to-speech (Kiro's voice), Kiro (specs, steering, hooks, skills, MCP, IDE, Crew), Claude Code for the 3D scene.
