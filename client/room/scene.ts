@@ -136,6 +136,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   doorButton.style.display = "none";
   host.appendChild(doorButton);
   const projected = new THREE.Vector3();
+  let doorCheck = 0;
+  let doorSeen = true;
   let enterClinic = () => {};
   doorButton.addEventListener("click", () => enterClinic());
   doorButton.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -670,7 +672,17 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     if (showDoor) {
       projected.copy(doorPoint).project(camera);
       const r = host.getBoundingClientRect();
-      const on = projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.95;
+      // Only when the door can be seen: a wall or a corner of the house in between hides the button (Sena).
+      if (++doorCheck % 8 === 0) {
+        loadBlockers();
+        walkDir.subVectors(doorPoint, camera.position);
+        const far = walkDir.length();
+        ray.set(camera.position, walkDir.normalize());
+        ray.far = far;
+        const hit = ray.intersectObjects(blockers, false).find((h) => shown(h.object));
+        doorSeen = !hit || hit.distance > far - 0.9;
+      }
+      const on = doorSeen && projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.95;
       doorButton.style.display = on ? "" : "none";
       if (on) doorButton.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
     } else doorButton.style.display = "none";
