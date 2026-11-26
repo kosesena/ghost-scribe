@@ -6,6 +6,8 @@ Items marked TODO need Sena's decision before pasting into Devpost.
 
 # Ghost Scribe
 
+**Try it:** https://ghost-scribe-clinic.vercel.app. A static demo with the three recorded visits, no key and no microphone. The live microphone path runs locally (see README).
+
 **A live medical scribe for a Halloween clinic in Ghost Town. Synthetic data only. It records and warns. It is not for clinical use.**
 
 ## Inspiration
