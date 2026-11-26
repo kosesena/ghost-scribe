@@ -10,6 +10,8 @@ export interface CrowdDriver {
   readonly group: THREE.Group;
   /** Place and pose every figure from the scheduler's current list. */
   sync(): void;
+  /** A walking person raises the right arm and waves until `until` (seconds, performance clock). */
+  wave(id: string, until: number): void;
   dispose(): void;
 }
 
@@ -46,6 +48,7 @@ const chats = (a: string, b: string) => (Number(a.slice(1)) * 7 + Number(b.slice
 
 export function createCrowdDriver(parent: THREE.Object3D, crowd: Crowd): CrowdDriver {
   const bubbles = new Map<string, THREE.Sprite>();
+  const waves = new Map<string, number>();
   const group = new THREE.Group();
   group.name = "crowd";
   parent.add(group);
@@ -79,6 +82,15 @@ export function createCrowdDriver(parent: THREE.Object3D, crowd: Crowd): CrowdDr
         const baseHeading = g.rotation.y;
         if (f.kind === "person") {
           poseCrowdPerson(f.fig, seated, m.moving, m.stride);
+          // Waving back at a ghost (Sena 26 Nov: "people wave at the ghost when they say hi"): the right arm
+          // swings up beside the head and rocks; the other arm keeps its walking swing.
+          const arm = (g.userData.arms as { pivots: THREE.Group[] } | undefined)?.pivots[1];
+          if (arm) {
+            const t = performance.now() / 1000;
+            const waving = !seated && (waves.get(m.id) ?? 0) > t;
+            arm.rotation.z = waving ? 2.55 + Math.sin(t * 11) * 0.32 : 0;
+            if (waving) arm.rotation.x = 0;
+          }
           // Seated neighbours (within 2 m) may chat: they turn toward each other and take turns with "…".
           let bubble = bubbles.get(m.id);
           if (!bubble) { bubble = chatSprite(); bubble.position.set(0, 1.85, 0); g.add(bubble); bubbles.set(m.id, bubble); }
@@ -103,7 +115,11 @@ export function createCrowdDriver(parent: THREE.Object3D, crowd: Crowd): CrowdDr
         figures.delete(id);
         bubbles.get(id)?.material.map?.dispose();
         bubbles.delete(id);
+        waves.delete(id);
       }
+    },
+    wave(id, until) {
+      waves.set(id, until);
     },
     dispose() {
       freeGeometry(group);

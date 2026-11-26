@@ -2,6 +2,7 @@
 // Store, pipeline and stream live above this component, so a switch never remounts them.
 import { useCallback, useMemo, useState } from "react";
 import { ProvenanceProvider, type PanelData } from "../panels";
+import type { WaitingId } from "./KiroDialogue";
 import { ControlBar, type BarActions, type ViewName } from "./ControlBar";
 import { REASON_TEXT, loadScene, type FallbackReason } from "./capability";
 import { FlatView } from "./FlatView";
@@ -35,9 +36,13 @@ export interface ViewHostProps extends PanelData, Omit<BarActions, "onBegin"> {
   load?: typeof loadScene;
   /** The visitor walked into the villa: the check-in stage moves inside (Req 12.2). */
   onEnterClinic?: () => void;
+  /** Kiro's dialogue (Claude Code): picking a waiting patient, and beginning their recorded visit. */
+  onPatientChosen?: (id: WaitingId) => void;
+  chosenPatient?: WaitingId;
+  onBeginChosen?: () => void;
 }
 
-export function ViewHost({ connection = "Connection: demo, no live audio", load, onBegin, onEnd, onSwap, onLobby, onEnterClinic, ...data }: ViewHostProps) {
+export function ViewHost({ connection = "Connection: demo, no live audio", load, onBegin, onEnd, onSwap, onLobby, onEnterClinic, onPatientChosen, chosenPatient, onBeginChosen, ...data }: ViewHostProps) {
   const { visit, warnings, partial } = data;
   const [chosen, setChosen] = useState<ViewName>(() => readView());
   const [notice, setNotice] = useState<string>();
@@ -107,7 +112,7 @@ export function ViewHost({ connection = "Connection: demo, no live audio", load,
       {view === "flat" ? (
         <FlatView {...data} onBegin={onBegin} />
       ) : (
-        <RoomView {...data} onBegin={onBegin} model={model} onFallback={onFallback} {...(cameraRequest ? { cameraRequest } : {})} {...(load ? { load } : {})} {...(onEnterClinic ? { onEnterClinic } : {})} />
+        <RoomView {...data} onBegin={onBegin} model={model} onFallback={onFallback} {...(cameraRequest ? { cameraRequest } : {})} {...(load ? { load } : {})} {...(onEnterClinic ? { onEnterClinic } : {})} {...(onPatientChosen ? { onPatientChosen } : {})} {...(chosenPatient ? { chosenPatient } : {})} {...(onBeginChosen ? { onBeginChosen } : {})} />
       )}
     </div>
     </ProvenanceProvider>

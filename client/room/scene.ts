@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { applyEntrance, buildLobby, buildRoom, CODED_LOBBY_ANCHORS, disposeProps, person, type RoomAnchors } from "./props";
+import { applyEntrance, buildLobby, buildRoom, CODED_LOBBY_ANCHORS, crowdPerson, disposeProps, person, poseCrowdPerson, type RoomAnchors } from "./props";
 import { createCrowd } from "./crowd";
 import { createCrowdDriver } from "./crowdDriver";
 import { createVillaSource, disposeVilla, villaMessage, type VillaState } from "./villa";
@@ -153,15 +153,19 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   // The demo visits wait in the reception as people (Sena, 26 Nov: "the scenarios should meet us when we
   // visit the clinic"): three patients stand in front of Kiro's desk, each with a name card. Clicking one
   // checks them in with their synthetic ID card and starts their recorded visit.
-  const WAITING: { id: WaitingPatientId; name: string; why: string; at: [number, number]; look: Parameters<typeof person>[0] }[] = [
-    { id: "p1", name: "Maria Lindqvist", why: "Headache and fever", at: [-1.15, 4.3], look: { top: 0xb9a3d6, trousers: 0x3e4b5e, hair: 0xb8b4ad, hairStyle: "bun" } },
-    { id: "p2", name: "Tomas Okafor", why: "Sore throat", at: [0.05, 4.6], look: { top: 0x2f7d74, trousers: 0x2e3440, hair: 0x1b1512, hairStyle: "short" } },
-    { id: "p3", name: "Priya Nandakumar", why: "Knee pain", at: [1.25, 4.3], look: { top: 0xd9a441, trousers: 0x2e3a4f, hair: 0x1f1512, hairStyle: "long" } },
+  // Two sit in the reception armchairs (villa.blend, x 2.45-3.35, facing the hall), the third stands by them.
+  const WAITING: { id: WaitingPatientId; name: string; why: string; at: [number, number]; seated: boolean; look: Parameters<typeof person>[0] }[] = [
+    { id: "p1", name: "Maria Lindqvist", why: "Headache and fever", at: [2.85, 1.4], seated: true, look: { top: 0xb9a3d6, trousers: 0x3e4b5e, hair: 0xb8b4ad, hairStyle: "bun" } },
+    { id: "p2", name: "Tomas Okafor", why: "Sore throat", at: [2.55, 3.75], seated: false, look: { top: 0x2f7d74, trousers: 0x2e3440, hair: 0x1b1512, hairStyle: "short" } },
+    { id: "p3", name: "Priya Nandakumar", why: "Knee pain", at: [2.85, 2.6], seated: true, look: { top: 0xd9a441, trousers: 0x2e3a4f, hair: 0x1f1512, hairStyle: "long" } },
   ];
-  const waiting: { id: WaitingPatientId; fig: THREE.Group; tag: HTMLButtonElement }[] = [];
+  const waiting: { id: WaitingPatientId; fig: THREE.Group; tag: HTMLButtonElement; head: number }[] = [];
   for (const w of WAITING) {
-    const fig = person(w.look);
+    const f = crowdPerson(w.look);
+    poseCrowdPerson(f, w.seated, false, 0);
+    const fig = f.group;
     fig.position.set(w.at[0], 0, VILLA_Z(w.at[1]));
+    fig.rotation.y = -Math.PI / 2; // facing the hall
     fig.visible = false;
     scene.add(fig);
     const tag = document.createElement("button");
@@ -175,7 +179,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     tag.addEventListener("pointerdown", (e) => e.stopPropagation());
     tag.addEventListener("click", () => opts.onPatientChosen?.(w.id));
     host.appendChild(tag);
-    waiting.push({ id: w.id, fig, tag });
+    waiting.push({ id: w.id, fig, tag, head: w.seated ? 1.75 : 2.05 });
   }
   const stairButton = document.createElement("button");
   stairButton.type = "button";
@@ -190,9 +194,6 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   // The gardener's round (Sena: "not wandering, give them a purpose"): the plants by the door, the olive
   // trees and the cypresses at the gate, from villa.blend (x, Blender y). It stops beside each and waters it.
   const PLANTS: [number, number][] = [[-1.6, -0.8], [-9.0, -3.5], [-2.4, -14.4], [2.4, -14.4], [13.9, -3.0], [1.6, -0.9]];
-  const drops: { m: THREE.Mesh; v: number }[] = [];
-  const dropMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.85 });
-  const dropGeo = new THREE.SphereGeometry(0.025, 6, 4);
   // "Hi!" bubbles (Sena: "when people walk past, say hi and wave"): a ghost greets a passer-by and they answer.
   let lastJobTick = 0;
   const sayBubbles: { s: THREE.Sprite; until: number; follow?: () => THREE.Vector3 | undefined; y: number }[] = [];
@@ -768,9 +769,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     const tagsOn = showWaiting && tourAt < 0 && indoors() && floorY < 1 && !path && moveDone(move, now);
     for (const w of waiting) {
       w.fig.visible = showWaiting;
-      if (w.fig.visible) w.fig.rotation.y = Math.atan2(camera.position.x - w.fig.position.x, camera.position.z - w.fig.position.z) * 0.35; // turn a little towards the visitor
+
       if (!tagsOn) { w.tag.style.display = "none"; continue; }
-      projected.copy(w.fig.position).setY(2.05).project(camera);
+      projected.copy(w.fig.position).setY(w.head).project(camera);
       const r = host.getBoundingClientRect();
       const on = projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.95;
       w.tag.style.display = on ? "" : "none";
@@ -815,6 +816,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       gh.to = Math.atan2(near.position.x - gh.g.position.x, near.position.z - gh.g.position.z);
       say("Hi!", gh.g.position, 2.35 * gh.g.scale.y, now + 2.5);
       const id = near.id;
+      crowdDriver.wave(id, performance.now() / 1000 + 2.6);
       say("Hi! 👋", new THREE.Vector3(near.position.x, 0, near.position.z), 2.15, now + 2.8, () => {
         const m = crowd.members().find((o) => o.id === id);
         return m ? new THREE.Vector3(m.position.x, 0, m.position.z) : undefined;
@@ -837,12 +839,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         if (gh.wait > 0) {
           gh.wait -= dt;
           gh.g.rotation.y = Math.atan2(px - gh.g.position.x, VILLA_Z(py) - gh.g.position.z);
-          if (Math.random() < 0.5) { // water drops from the can's spout
-            const m = new THREE.Mesh(dropGeo, dropMat);
-            const can = gh.g.children[0]!.userData.spout as THREE.Object3D | undefined;
-            if (can) { can.getWorldPosition(m.position); scene.add(m); drops.push({ m, v: 0 }); }
-          }
-          if (gh.wait <= 0) gh.leg++;
+          gh.g.rotation.x = 0.18 * Math.sin(Math.min(1, (3.5 - gh.wait) / 0.4) * Math.PI / 2); // leans over the plant
+          if (gh.wait <= 0) { gh.leg++; gh.g.rotation.x = 0; }
         } else if (d.length() < 0.08) gh.wait = 3.5;
         else { const step = Math.min(d.length(), 0.7 * dt); gh.g.position.addScaledVector(d.normalize(), step); gh.g.rotation.y = Math.atan2(d.x, d.z); }
       } else if (gh.job && now > (gh.nextLine ?? now + gh.phase)) {
@@ -850,11 +848,6 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         const text = gh.job === "book" ? "📅 Booked!" : gh.job === "chat" ? "…" : gh.job === "read" ? "📖" : "";
         if (text) say(text, gh.g.position, 2.3 * gh.g.scale.y, now + 2.4);
       }
-    }
-    for (let i = drops.length - 1; i >= 0; i--) {
-      const dr = drops[i]!;
-      dr.v += 9.8 * dt; dr.m.position.y -= dr.v * dt;
-      if (dr.m.position.y < 0.02) { scene.remove(dr.m); drops.splice(i, 1); }
     }
     for (const gh of gardenGhosts) {
       const b = gh.g.children[0]!;
@@ -968,7 +961,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     },
     lookAtPatients() {
       if (!indoors()) return;
-      glide([[P(0.1, EYE, VILLA_Z(1.6), 0.05, 1.25, VILLA_Z(4.6)), 1]]);
+      glide([[P(-0.2, EYE, VILLA_Z(2.3), 2.8, 1.1, VILLA_Z(2.4)), 1]]);
     },
     startTour() {
       if (tourAt < 0 && greeterHome.lengthSq() > 0) showStop(0);
@@ -1112,13 +1105,6 @@ function buildGardenGhost(kind: GhostKind): THREE.Group {
       pivot.add(arm); body.add(pivot); arms.push(pivot);
     }
     body.userData.arms = arms;
-    // a watering can in front: body, handle and a spout the drops fall from
-    const canM = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.5, metalness: 0.2 });
-    const can = new THREE.Group(); can.position.set(spec.r + 0.12, spec.top - 0.62, 0.12); body.add(can);
-    can.add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.16, 16), canM));
-    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.22, 8), canM); spout.position.set(0, 0.02, 0.13); spout.rotation.x = 1.1; can.add(spout);
-    const tip = new THREE.Object3D(); tip.position.set(0, 0.07, 0.23); can.add(tip);
-    body.userData.spout = tip;
   }
   if (kind === "phone") { // arms holding a phone, thumbs tapping out a message (Sena)
     const phone = new THREE.Group(); phone.position.set(0, spec.top - 0.42, spec.r + 0.17); phone.rotation.x = -0.55;

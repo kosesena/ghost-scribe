@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { DEMOS } from "../shared/demo";
+import type { WaitingId } from "./room/KiroDialogue";
 import type { Speaker } from "../shared/schema";
 import { AudibleFileSource, FileSource, MicSource } from "./audio";
 import { DemoError, fetchDemoAudio, fetchDemoTurns } from "./demo";
@@ -45,6 +46,25 @@ function LiveApp() {
   const state = useSyncExternalStore(store.subscribe, store.getState);
   // The doctor's choice of audio for Begin: a demo id, or the microphone (Req 8.2, 8.5).
   const [demo, setDemo] = useState<string>();
+  // Kiro's dialogue (Claude Code, Sena 26 Nov): the waiting patients at reception are the demo visits.
+  // Picking one scans their synthetic ID card (the same check-in path) and selects their recording.
+  const [chosen, setChosen] = useState<WaitingId>();
+  const WAITING: Record<WaitingId, { record: string; demo: string }> = {
+    p1: { record: "p1-maria-lindqvist", demo: "visit-1" },
+    p2: { record: "p2-tomas-okafor", demo: "visit-2" },
+    p3: { record: "p3-priya-nandakumar", demo: "visit-3" },
+  };
+  const choosePatient = (id: WaitingId) => {
+    const w = WAITING[id];
+    const record = state.records.find((r) => r.id === w.record);
+    const card = record && state.idCards.find((c) => c.idNumber === record.idNumber);
+    setChosen(id);
+    setDemo(w.demo);
+    if (card) {
+      pipeline.openScan();
+      pipeline.scanCard(card);
+    }
+  };
   const fail = (err: unknown) =>
     store.update((s) => ({ ...s, error: err instanceof DemoError ? err.message : "The demo could not start." }));
   // Only the audio source differs between live and demo; the pipeline cannot tell them apart (Req 8.5).
@@ -95,6 +115,9 @@ function LiveApp() {
         onLobby={() => pipeline.discard()}
         onAcknowledge={(id) => pipeline.acknowledge(id)}
         onEnterClinic={() => pipeline.enterClinic()}
+        onPatientChosen={choosePatient}
+        {...(chosen ? { chosenPatient: chosen } : {})}
+        onBeginChosen={() => void begin()}
         checkIn={{
           state: state.checkIn,
           cards: state.idCards,
