@@ -125,18 +125,18 @@ export function buildHalloween(): THREE.Group {
   // Beside the potted plants at the front door, a little toward the path, turned to greet visitors.
   for (const [x, r, turn] of [[-2.15, 0.2, 0.25], [2.15, 0.17, -0.25]] as const) {
     const j = jackOLantern(r);
-    j.position.copy(at(x, -1.0, 0));
+    j.position.copy(at(x, -1.0, 0.06)); // on the front terrace, 6 cm above the lawn (villa.blend V_Stone)
     j.rotation.y = turn;
     g.add(j);
   }
   const small = pumpkin(0.1, 0xf6a13c);
-  small.position.copy(at(-2.45, -1.25, 0));
+  small.position.copy(at(-2.45, -1.25, 0.06));
   g.add(small);
   g.add(lightString(-2.0, 2.0, -2.08, 3.0));
   // At the gate: a pair of pumpkins inside each cypress.
   for (const side of [-1, 1]) {
-    const a = pumpkin(0.16); a.position.copy(at(side * 1.85, -13.7, 0)); a.rotation.y = side; g.add(a);
-    const b = pumpkin(0.1, 0xf6a13c); b.position.copy(at(side * 1.6, -13.45, 0)); g.add(b);
+    const a = pumpkin(0.16); a.position.copy(at(side * 1.85, -13.7, 0.01)); a.rotation.y = side; g.add(a);
+    const b = pumpkin(0.1, 0xf6a13c); b.position.copy(at(side * 1.6, -13.45, 0.01)); g.add(b);
   }
   // Sweets on the reception coffee table in front of the armchairs (top at 0.44 m).
   const bowl = candyBowl();
