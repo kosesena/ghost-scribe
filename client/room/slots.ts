@@ -275,6 +275,28 @@ export const ROOM_CSS = `
 @keyframes gs-warn2{50%{box-shadow:0 18px 50px rgba(120,10,20,.45),0 0 0 10px rgba(255,77,79,0)}}
 /* Subtitle: a drug the rule table warned about turns red as it is said. */
 .room-subtitle span.warned{color:#ff6b6e!important;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+
+/* Dark monitor (Sena, 26 Nov: "yes, dark monitor"): the wall screen becomes a lit clinical display, navy
+   glass with light type, so it reads on video and in night mode. The ECG trace and the pills keep their
+   meaning; only the surface and the colours change. */
+.room-wall{background:radial-gradient(120% 140% at 30% 0%,#1b2440 0%,#0f1528 55%,#0a0f1e 100%)!important;border:1px solid rgba(120,150,255,.22)!important;border-radius:14px!important;box-shadow:0 0 0 6px #1d1f26,0 0 0 7px rgba(255,255,255,.06),0 22px 60px rgba(0,0,0,.45),inset 0 0 40px rgba(60,120,255,.08)!important;color:#e6ecf7}
+.room-wall::before{background:linear-gradient(90deg,rgba(46,230,200,.25) 0%,rgba(46,230,200,.25) 40%,#3dffd8 50%,rgba(46,230,200,.25) 60%,rgba(46,230,200,.25) 100%) 0 0/300% 100%!important;filter:drop-shadow(0 0 4px rgba(61,255,216,.8))!important}
+.room-wall::after{background:linear-gradient(90deg,transparent,rgba(61,255,216,.35),transparent)!important}
+.room-wall>div:last-child{border-left:1px solid rgba(160,190,255,.18)!important}
+.room-wall>div:last-child>*+*{border-top:1px solid rgba(160,190,255,.14)!important}
+.room-wall h2{color:#7fe8d6!important}
+.room-wall h2::before{background:#3dffd8!important;box-shadow:0 0 10px rgba(61,255,216,.9)!important}
+.room-wall .panel-chart>p{color:#ffffff!important}
+.room-wall .panel-record p,.room-wall .panel-profile,.room-wall [class*=profile] *{color:#d6deee!important}
+.room-wall .panel-record p:nth-of-type(4){background:rgba(255,77,79,.18)!important;color:#ff9a9c!important;border:1px solid rgba(255,77,79,.5)}
+.room-wall ul[aria-label] li{background:rgba(255,255,255,.04)!important;color:#f2f5fb!important;border-color:rgba(200,215,255,.35)!important}
+.room-wall ul[aria-label=Symptoms] li{border-color:rgba(167,139,250,.8)!important;box-shadow:0 0 10px rgba(167,139,250,.25)}
+.room-wall ul[aria-label=Vitals] li{border-color:rgba(61,255,216,.75)!important;box-shadow:0 0 10px rgba(61,255,216,.22)}
+.room-wall ul[aria-label=Vitals] li::before{color:#ff5d73!important}
+.room-wall ul[aria-label=Medications] li{border-color:rgba(255,196,94,.75)!important;box-shadow:0 0 10px rgba(255,196,94,.2)}
+.room-wall button{background:rgba(255,255,255,.08)!important;color:#e6ecf7!important;border:1px solid rgba(200,215,255,.3)!important;border-radius:999px!important}
+.room-wall mark{background:#ffd400;color:#1a1300}
+.room-warning,.room-bubble{transition:opacity .35s ease}
 `;
 
 /**

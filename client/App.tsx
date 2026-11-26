@@ -4,6 +4,7 @@ import type { WaitingId } from "./room/KiroDialogue";
 import type { Speaker } from "../shared/schema";
 import { AudibleFileSource, FileSource, MicSource } from "./audio";
 import { WavPlayer } from "./audio/player";
+import { setSubtitleTrack } from "./room/subtitleTrack";
 import type { StaticApi, StaticDemoData } from "./staticDemo";
 import { DemoError, fetchDemoAudio, fetchDemoTurns } from "./demo";
 import { createPipeline } from "./pipeline";
@@ -90,7 +91,10 @@ function LiveApp({ staticDemo }: { staticDemo?: StaticDemo }) {
         if (!res.ok) throw new DemoError("The audio for this demo is not available.");
         const wav = await res.arrayBuffer();
         staticDemo.api.useDemo(id);
-        await pipeline.begin({ replay: staticDemo.data.turns[id] ?? [], demo: id, player: new WavPlayer(wav) });
+        const player = new WavPlayer(wav);
+        const turns = staticDemo.data.turns[id] ?? [];
+        setSubtitleTrack({ turns, positionMs: () => player.positionMs() }); // subtitles follow the audio, not the pipeline
+        await pipeline.begin({ replay: turns, demo: id, player });
       } catch (err) {
         fail(err instanceof DemoError ? err : new DemoError("The recorded demo could not start."));
       }

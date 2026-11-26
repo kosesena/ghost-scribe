@@ -92,6 +92,7 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
   const fitWatch = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(queueFit);
   fitWatch?.observe(wallEl, { childList: true, subtree: true, characterData: true });
 
+  const camPos = new THREE.Vector3(), camDir = new THREE.Vector3(), cardPos = new THREE.Vector3();
   // Floating warning above the desk (billboard).
   const warning = box("room-panel room-warning", WARN);
   const warningObj = place(cssScene, warning, WARN, v3(WARN.center));
@@ -195,6 +196,23 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
       const dt = lastSec === undefined ? 0 : Math.min(0.25, nowSec - lastSec);
       lastSec = nowSec;
       for (const o of [warningObj, doctorBubble.obj, patientBubble.obj]) o.quaternion.copy(camera.quaternion);
+      // Floating cards only from the visit's own view (Sena, 26 Nov: "not like this while turning"): when the
+      // camera orbits close or looks away, the warning and the bubbles fade out instead of filling the screen
+      // edge to edge; they come back as the camera returns. The wall screen and the note stay as they are.
+      camera.getWorldPosition(camPos);
+      camera.getWorldDirection(camDir);
+      for (const [o, el] of [[warningObj, warning], [doctorBubble.obj, doctorBubble.el], [patientBubble.obj, patientBubble.el]] as const) {
+        o.getWorldPosition(cardPos);
+        const to = cardPos.sub(camPos);
+        const d = to.length();
+        const facing = d > 0 ? to.dot(camDir) / d : 1;
+        const show = d > (o === warningObj ? 2.6 : 2.2) && facing > 0.8; // every named view keeps them (checked per shot)
+        if ((el.dataset.away === "1") === show) {
+          el.dataset.away = show ? "0" : "1";
+          el.style.opacity = show ? "" : "0";
+          el.style.pointerEvents = show ? "" : "none";
+        }
+      }
       if (progress !== target) {
         const step = dt / SHEET_RISE_SECONDS;
         progress = target > progress ? Math.min(target, progress + step) : Math.max(target, progress - step);

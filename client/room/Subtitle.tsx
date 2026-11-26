@@ -5,6 +5,7 @@
 // panel already carries the same text for assistive tech.
 import { useEffect, useState } from "react";
 import type { RoomViewModel } from "./viewModel";
+import { lineAt, subtitleTrack } from "./subtitleTrack";
 
 const WORD_MS = 330;
 
@@ -12,7 +13,19 @@ const WORD_MS = 330;
  * link between what was heard and what the rule table caught). */
 const clean = (w: string) => w.toLowerCase().replace(/[^a-z0-9-]/g, "");
 
-export function Subtitle({ model, reducedMotion, warnedDrugs = [] }: { model: RoomViewModel; reducedMotion: boolean; warnedDrugs?: readonly string[] }) {
+export function Subtitle({ model, reducedMotion, warnedDrugs = [], speakerOf }: { model: RoomViewModel; reducedMotion: boolean; warnedDrugs?: readonly string[]; speakerOf?: (rawLabel: string) => "doctor" | "patient" | undefined }) {
+  // Recorded demo: follow the playing audio (subtitleTrack.ts) so each line starts with its voice.
+  const [pos, setPos] = useState<number>();
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      const t = subtitleTrack();
+      setPos(t ? t.positionMs() : undefined);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
   const warned = new Set(warnedDrugs.flatMap((d) => d.toLowerCase().split(/\s+/)).map(clean));
   const who = model.activeSpeaker;
   const line = who ? model.bubbles[who] : undefined;
@@ -30,6 +43,25 @@ export function Subtitle({ model, reducedMotion, warnedDrugs = [] }: { model: Ro
     // the key captures every input that should restart the read-out
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+  const track = subtitleTrack();
+  if (track && pos !== undefined && model.shot !== "lobby" && model.shot !== undefined) {
+    const live = lineAt(track.turns, pos);
+    if (!live) return null;
+    const lw = live.turn.text.split(/\s+/).filter(Boolean);
+    const lwho = speakerOf?.(live.turn.rawSpeakerLabel) ?? (live.turn.rawSpeakerLabel === "A" ? "doctor" : "patient");
+    return (
+      <div className="room-subtitle" aria-hidden="true" data-who={lwho}>
+        <span className="room-subtitle-who">{lwho === "doctor" ? "Doctor" : "Patient"}</span>
+        <p>
+          {lw.map((w, i) => (
+            <span key={i} className={`${i < live.at ? "said" : i === live.at ? "now" : "next"}${warned.has(clean(w)) && i <= live.at ? " warned" : ""}`}>
+              {w}{" "}
+            </span>
+          ))}
+        </p>
+      </div>
+    );
+  }
   if (!line || !who || model.shot === "lobby") return null;
   return (
     <div className="room-subtitle" aria-hidden="true" data-who={who}>

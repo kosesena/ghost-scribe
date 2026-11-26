@@ -147,7 +147,7 @@ export function RoomView({ model, cameraRequest, night = false, onFallback, onEn
     <div className="room-view" data-view="room" onFocusCapture={onFocus}>
       <div ref={hostRef} style={{ position: "absolute", inset: 0, overflow: "hidden" }} />
       {/* Kiro's greeting floats over the scene in 2D (Claude Code, Sena 24 Nov): no card, no white box. */}
-      <Subtitle model={model} reducedMotion={prefersReducedMotion()} warnedDrugs={data.warnings.filter((w) => !w.acknowledgedAt).flatMap((w) => w.drugs)} />
+      <Subtitle model={model} reducedMotion={prefersReducedMotion()} warnedDrugs={data.warnings.filter((w) => !w.acknowledgedAt).flatMap((w) => w.drugs)} speakerOf={(raw) => data.visit.turns.find((t) => t.rawSpeakerLabel === raw)?.speaker} />
       {model.shot === "lobby" && inside && !touring && (
         data.checkIn ? (
           <KiroDialogue
