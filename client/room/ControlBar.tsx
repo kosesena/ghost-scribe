@@ -16,6 +16,8 @@ export interface BarActions {
 
 export interface ControlBarProps extends BarActions {
   state: Visit["state"];
+  /** Check-in stage. Begin is hidden while `outside` (Req 12.2); omit for no gating. */
+  stage?: "outside" | "inside";
   view: ViewName;
   onToggleView: () => void;
   connection: string;
@@ -30,7 +32,7 @@ const VIEW_LABELS: readonly { view: CameraView; label: string }[] = [
   { view: "corner", label: "Exam corner" },
 ];
 
-export function ControlBar({ state, view, onToggleView, connection, onCameraView, onBegin, onEnd, onSwap, onLobby }: ControlBarProps) {
+export function ControlBar({ state, stage, view, onToggleView, connection, onCameraView, onBegin, onEnd, onSwap, onLobby }: ControlBarProps) {
   const live = state === "listening";
   // Less text in the bar (Sena, 24 Nov: "the top menu is bad, too many words"): the visit controls stay in
   // the bar; going outside or in, the overview, the four camera views and the flat view live in one View
@@ -45,9 +47,11 @@ export function ControlBar({ state, view, onToggleView, connection, onCameraView
       <h1>Ghost Scribe</h1>
       <span className="gs-tag">Demo</span>
       <div role="group" aria-label="Visit controls" className="gs-visit">
-        <button type="button" className="gs-primary" disabled={live || state === "ended" || !onBegin} onClick={onBegin}>
-          Begin
-        </button>
+        {stage !== "outside" && (
+          <button type="button" className="gs-primary" disabled={live || state === "ended" || !onBegin} onClick={onBegin}>
+            Begin
+          </button>
+        )}
         <button type="button" disabled={!live || !onEnd} onClick={onEnd}>
           End visit
         </button>

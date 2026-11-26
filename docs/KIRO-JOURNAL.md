@@ -238,3 +238,10 @@ also plays through the speakers in time with the subtitles (`AudibleFileSource`)
 to `POST /api/notes` (the visit becomes `signed` only after the server accepts) and addenda, and error
 surfaces (mic denied offers a demo visit). It kept every CSS hook the room styling uses; Claude Code put
 its severity shape inside the room's beating warning icon so the card shows one icon, not two. 462 tests.
+
+**26 Nov: Phase 9B, check-in panel (`prompt-31`).** Task 9.47 and most of 9.48: `client/panels/CheckIn.tsx`
+with Kiro's line in a polite status region, Scan ID card listing the six synthetic cards, the "which
+patient?" choice and Not this patient, inside the room's greeting overlay; Begin hidden while outside.
+Checked in a browser: scanning Maria's card gives "Welcome, Maria Lindqvist. Dr. Elin Berg, Room 2."
+The agent left the viewModel part of 9.48 open; the outside and reception camera poses already exist in
+the scene (Claude Code). 473 tests.

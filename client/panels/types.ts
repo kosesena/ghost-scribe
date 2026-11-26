@@ -1,6 +1,6 @@
 // Props shared by every panel. All actions are optional so a panel renders read-only without them
 // (the static fixture and the component tests pass only what they need).
-import type { PatientRecord, Speaker, Visit, Warning } from "../../shared/schema";
+import type { CheckInState, IdCard, PatientRecord, Speaker, Visit, Warning } from "../../shared/schema";
 import type { Section } from "../../shared/note";
 
 export interface PanelData {
@@ -36,6 +36,18 @@ export interface PanelData {
     onSelect: (id: string | undefined) => void;
     /** "Transcript only" replay of the selected demo: no audio, no AssemblyAI (Req 8.8). */
     onReplay: () => void;
+  };
+  /** Check-in at reception (Req 12). Without it no check-in panel shows and Begin is not gated. */
+  checkIn?: {
+    state: CheckInState;
+    cards: readonly IdCard[];
+    /** Set when the cards failed to load: Scan ID card is hidden (Req 12.9). */
+    cardsError?: string;
+    onEnter?: () => void;
+    onOpenScan?: () => void;
+    onScanCard?: (card: IdCard) => void;
+    onChoose?: (recordId: string) => void;
+    onNotThisPatient?: () => void;
   };
   /** Portrait data URL for the profile card, drawn by the room scene. Never set in the flat view. */
   portraitUrl?: string;

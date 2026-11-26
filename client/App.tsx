@@ -94,6 +94,16 @@ function LiveApp() {
         onLobby={() => pipeline.discard()}
         onAcknowledge={(id) => pipeline.acknowledge(id)}
         onEnterClinic={() => pipeline.enterClinic()}
+        checkIn={{
+          state: state.checkIn,
+          cards: state.idCards,
+          ...(state.idCardsError ? { cardsError: state.idCardsError } : {}),
+          onEnter: () => pipeline.enterClinic(),
+          onOpenScan: () => pipeline.openScan(),
+          onScanCard: (card) => pipeline.scanCard(card),
+          onChoose: (id) => pipeline.chooseCheckIn(id),
+          onNotThisPatient: () => pipeline.notThisPatient(),
+        }}
         onRemoveItem={(key) => pipeline.removeChartItem(key)}
         records={state.records}
         {...(state.choices ? { choices: state.choices } : {})}

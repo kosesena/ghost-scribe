@@ -75,6 +75,7 @@ export function ViewHost({ connection = "Connection: demo, no live audio", load,
       <style>{ROOM_CSS}</style>
       <ControlBar
         state={visit.state}
+        {...(data.checkIn ? { stage: data.checkIn.state.stage } : {})}
         view={view}
         onToggleView={() => choose(view === "room" ? "flat" : "room")}
         connection={connection}

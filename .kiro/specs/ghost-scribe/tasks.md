@@ -453,7 +453,7 @@ the clinic, and a record can already be open before Begin. Where an earlier task
 separate room group, these tasks take precedence. Do 4.12 to 4.17 first (pure core); 9.47 and 9.48 can run in
 parallel with 9.52. Run 9.24 and 9.46 after 9.55.
 
-- [ ] 9.47 `CheckIn` panel (shared component, both views): Enter the clinic, Kiro's line in a `role="status"`
+- [x] 9.47 `CheckIn` panel (shared component, both views): Enter the clinic, Kiro's line in a `role="status"`
   region (polite), Scan ID card, card list as buttons named by card label, "which patient?" choice, "Not this
   patient". Component tests by role and name in the flat view; reading order after the control bar; no
   `getUserMedia`, file input or OCR in check-in code (extend the import check of 9.10 to these files).

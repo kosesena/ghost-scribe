@@ -7,6 +7,7 @@ import type { PanelData } from "./types";
 import { WarningBanner } from "./WarningBanner";
 
 export { Chart, NoteEditor, RecordPanel, Transcript, WarningBanner, DemoPicker, ProfileCard };
+export { CheckIn, kiroLineFor } from "./CheckIn";
 export { LobbyPanel } from "./Lobby";
 export { ErrorSurface } from "./ErrorSurface";
 export { ProvenanceProvider } from "./provenance";

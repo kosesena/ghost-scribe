@@ -1,4 +1,5 @@
 import { DEMOS } from "../../shared/demo";
+import { CheckIn } from "./CheckIn";
 import { PatientProfileCard } from "./PatientProfileCard";
 import type { PanelData } from "./types";
 
@@ -65,8 +66,9 @@ export function LobbyPanel(props: PanelData) {
       <p className="lobby-eyebrow">Ghost Scribe Clinic</p>
       <h2>Welcome. I'm Kiro.</h2>
       <p className="lobby-line">Your doctor is expecting you.</p>
+      <CheckIn {...props} />
       <DemoPicker {...props} />
-      {props.onBegin && (
+      {props.onBegin && props.checkIn?.state.stage !== "outside" && (
         <button type="button" onClick={props.onBegin}>
           Begin visit
         </button>
