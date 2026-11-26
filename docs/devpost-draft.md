@@ -130,6 +130,26 @@ Only `source` strings changed. Severity, text and drug pairs did not. The rule t
 
 The journal is explicit about this. The 3D villa, the dog, the lobby from reference photos, the tour and the night mode were built by Claude Code, not Kiro. The demo audio script (ElevenLabs voices) was Claude Code's too. We did not count those as Kiro usage. We split the work: behaviour with tests went to Kiro, and cosmetic props went elsewhere.
 
+## Kiro, question by question
+
+Devpost asks eight questions about how we used Kiro. Each answer below uses only what the repo shows. Kiro Web wrote this section in Autonomous mode.
+
+**1. Which Kiro apps did you use, and for what?** Kiro Crew ran an agent, driven by `scripts/kiro-drive.py`, that wrote the spec. Kiro IDE ran the FDA source check, the README task where our hook blocked the write, and the first version of this description. The repo does not show Kiro CLI being used. This section is the first use of Kiro Web in the repo.
+
+**2. Did you create a custom agent?** Yes. `.kiro/agents/ghost-scribe.json` limits the agent to this repository, loads the steering files and the `rule-source-audit` skill, adds the `fetch` MCP server, denies writes to `.env*` files and denies `git push`. It is linked into `~/.kiro/agents`, and Kiro Crew loads it. Before the link existed, our first FDA check in Crew failed and wrote nothing. The repo does not show the agent being used in the IDE or Web.
+
+**3. Which workflows did agent hooks automate?** Three hooks run on save: the rule tests and a source re-read when `shared/rules.ts` changes, the synthetic-data test when a patient file changes, and `npm run check:pbt` when `requirements.md` changes. A fourth hook, `block-env-access`, stops write and shell calls that target a dotenv file. The journal records one catch, when it blocked the README write and we fixed the hook so it checks target paths. It records no failure from the three save hooks, so we cannot say they caught a bug.
+
+**4. How was the spec structured, and how did it compare with vibe coding?** `.kiro/specs/ghost-scribe/` has `requirements.md` in EARS form (24 criteria marked [PBT]), `design.md` with a 20-rule table, and `tasks.md` with about 70 tasks in 12 phases. We built one phase per run and ran the tests after each. The repo contains no side-by-side vibe-coding build, so we cannot give a measured comparison. What it does show is that new features (the room, the villa, check-in, the two proofs) went into the spec before the code, and that the agent listed ambiguities and open questions instead of guessing.
+
+**5. Which steering strategy made the biggest difference?** Putting the non-negotiable rules in always-loaded files before writing code. `product.md` says the app records and warns only, warnings come from the rule table only, and data is synthetic. Later specs and prompts inherited those rules without restating them. The `fileMatch` file `rules-safety.md` loads only when `shared/rules.ts` is touched. The repo does not compare runs with and without each file, so "biggest" is our judgment.
+
+**6. What was hard or impossible without MCP?** Checking drug-label sources. The `fetch` server let Kiro read openFDA labels, which a model working from memory cannot do reliably. It led to corrected source text for R14 and R16, and showed that Calan is not in openFDA (R20 uses another verapamil label). Crew did not see the project MCP config, so this ran in the IDE.
+
+**7. What did property-based tests catch that unit tests missed?** The repo records little here. The one catch in the journal is a flaky orbit property test, where a second box clamp pulled the camera micrometres inside the minimum distance (fast-check seed 1855423172). That is a defect in the camera test, not a requirement. The property tests cover Req 1.7 (no illegal visit transition), 2.8 (turn order), 4.11 (patches in turn order), 5.2 and 5.3 (merge), 6.3 to 6.5 (deterministic, symmetric rule checks), 6.16, 9.2 (key redaction) and 12.8. `npm run check:pbt` fails while any [PBT] requirement lacks a citing test. The ibuprofen miss in the journal came from a live model test, not from a property test.
+
+**8. Which Powers did you use?** None.
+
 ## Challenges
 
 - **Keeping the LLM out of the safety path.** The LLM is good at extraction and bad at being trusted. Every chart patch passes through `filterPatch`, and warnings are re-derived from the rule table on every change.
