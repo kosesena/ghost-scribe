@@ -253,3 +253,10 @@ when a warning first appears, the card reads "caught 1.6 s after it was said" an
 `GuardPills` shows each item `filterPatch` drops for six seconds, struck through with its reason, in a
 polite live region. 488 tests. The first try stopped at once: the runner refused a search outside the
 repo, and the agent refused to route around the refusal through the shell, asking which way to go instead.
+
+## Prompt 33 to 35: steering, hooks, MCP, agent and skill, in the current Kiro formats (26 Nov)
+- **33:** Kiro expanded steering (product, tech, new structure.md), wrote three hooks and a fetch MCP server in `.kiro/settings/mcp.json`.
+- **34:** an FDA source check through the fetch MCP failed before it began: Kiro Crew looks for agents only in `~/.kiro/agents`, not in the project. Nothing was written.
+- A study of kiro.dev (`docs/kiro-rehberi.md`) showed the hooks and the agent were in the old formats (IDE 0.x `.kiro.hook`, CLI 2.x `allowedTools`).
+- **35:** Kiro rewrote the hooks as v1 JSON (`PostFileSave`, plus a `PreToolUse` guard that blocks write and shell calls touching `.env` files), moved the agent to `permissions.rules`, added a `fileMatch` steering file for `shared/rules.ts`, a `manual` demo-check steering file and the `rule-source-audit` skill. A protected-path rule stopped it writing `.kiroignore`; Claude Code added it and removed the old hooks.
+- The agent is linked into `~/.kiro/agents` and Kiro Crew loads it, but Crew lists only its own MCP servers, so the fetch MCP is for the IDE (which reads `.kiro/settings/mcp.json`).

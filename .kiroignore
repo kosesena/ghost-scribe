@@ -1,0 +1,3 @@
+# Kiro must not read secrets (Kiro wrote the rest of the V3 upgrade; a protected-path rule kept it from writing this file).
+.env*
+!.env.example

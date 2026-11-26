@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "block-env-access",
+      "description": "Blocks write and shell tool calls whose input mentions a .env file (.env, .env.local, .env.*). Kiro passes the event JSON on stdin; a non-zero exit blocks the call and stderr goes to the agent.",
+      "trigger": "PreToolUse",
+      "matcher": "write|shell",
+      "action": {
+        "type": "command",
+        "command": "if grep -Eq '(^|[^A-Za-z0-9_])\\.env([^A-Za-z0-9_]|$)'; then echo 'Blocked: write and shell tools must not touch .env files.' >&2; exit 2; fi"
+      },
+      "timeout": 10,
+      "enabled": true
+    }
+  ]
+}

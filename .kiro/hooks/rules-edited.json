@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "rules-edited-test-and-sources",
+      "description": "When shared/rules.ts is saved, run the rule tests and confirm every rule still has its source.",
+      "trigger": "PostFileSave",
+      "matcher": "shared/rules\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "shared/rules.ts was edited. Run `npx vitest run tests/rules.test.ts tests/rules.property.test.ts tests/check.property.test.ts` and report the result. Then read shared/rules.ts and confirm every rule (R01 onward) and every allergy class still has a non-empty `source` naming a public reference (FDA label or standard interaction reference), and that no rule claims more than its source. List any rule that fails. Do not advise on treatment and do not change warning behaviour outside shared/rules.ts."
+      },
+      "enabled": true
+    }
+  ]
+}

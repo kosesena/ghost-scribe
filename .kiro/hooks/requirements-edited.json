@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "requirements-edited-pbt-citations",
+      "description": "When requirements.md is saved, check that every [PBT] requirement is still cited by a property test.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.kiro/specs/ghost-scribe/requirements\\.md$",
+      "action": { "type": "command", "command": "npm run check:pbt" },
+      "enabled": true
+    }
+  ]
+}
