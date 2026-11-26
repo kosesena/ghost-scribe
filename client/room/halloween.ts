@@ -4,6 +4,7 @@
 // at the gate, and a pumpkin bowl of wrapped candies on the reception coffee table. Positions are villa.blend
 // coordinates (x, Blender y, height), mapped with VILLA_Z like the rest of the scene.
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { VILLA_Z } from "./shots";
 
 const ORANGE = 0xf28c28;
@@ -359,12 +360,14 @@ function pool(): { g: THREE.Group; update(t: number): void } {
   F.add(foam);
   const ripples = [0, 1, 2].map(() => {
     const r = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 48), new THREE.MeshBasicMaterial({ color: 0xe6fbff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
+    r.userData.dynamic = true; // widens and fades
     r.rotation.x = -Math.PI / 2;
     r.position.set(landX, WATER + 0.003, 0);
     F.add(r);
     return r;
   });
   const floater = pumpkin(0.16);
+  floater.userData.dynamic = true; // bobs
   floater.position.set(c.x + 1.6, 0.28, c.z + 0.55);
   g.add(floater);
   const update = (t: number) => {
@@ -380,6 +383,39 @@ function pool(): { g: THREE.Group; update(t: number): void } {
   };
   update(0);
   return { g, update };
+}
+
+/** Merges every static mesh under `root` that shares a look into one mesh (a 3D-view-is-slow warning after the
+ * decorations, sweets and planters added a few hundred draw calls). Meshes marked userData.dynamic (they move
+ * or change shape) and anything under them stay as they are, as do sprites, lines and instanced meshes. */
+function bakeStatic(root: THREE.Group): void {
+  root.updateMatrixWorld(true);
+  const groups = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[]; meshes: THREE.Mesh[] }>();
+  const isDynamic = (o: THREE.Object3D | null): boolean => { for (let p = o; p && p !== root; p = p.parent) if (p.userData.dynamic) return true; return false; };
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || (o as THREE.InstancedMesh).isInstancedMesh || isDynamic(o) || Array.isArray(m.material)) return;
+    const mat = m.material as THREE.MeshStandardMaterial;
+    const k = [mat.type, mat.color?.getHex(), mat.emissive?.getHex(), mat.roughness, mat.metalness, mat.opacity, mat.transparent, mat.side, mat.blending, mat.map?.uuid ?? "", mat.depthWrite].join("|");
+    let gr = groups.get(k);
+    if (!gr) groups.set(k, (gr = { mat, geos: [], meshes: [] }));
+    let gg = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    for (const name of Object.keys(gg.attributes)) if (!["position", "normal", "uv"].includes(name)) gg.deleteAttribute(name);
+    if (!gg.attributes.uv) gg.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(gg.attributes.position!.count * 2), 2));
+    if (!gg.attributes.normal) gg.computeVertexNormals();
+    gg = gg.applyMatrix4(m.matrixWorld);
+    gr.geos.push(gg);
+    gr.meshes.push(m);
+  });
+  for (const { mat, geos, meshes } of groups.values()) {
+    if (meshes.length < 2) continue;
+    const merged = mergeGeometries(geos);
+    if (!merged) continue;
+    for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); }
+    const one = new THREE.Mesh(merged, mat);
+    one.renderOrder = meshes[0]!.renderOrder;
+    root.add(one);
+  }
 }
 
 export interface Halloween {
@@ -472,6 +508,7 @@ export function buildHalloween(): Halloween {
   const update = (t: number) => {
     water.update(t);
   };
+  bakeStatic(g);
   update(0);
   return { group: g, update };
 }

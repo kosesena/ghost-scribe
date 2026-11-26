@@ -245,6 +245,31 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         m.group.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.Material | undefined; if (mm && !Array.isArray(mm) && mm.name === "Glass") mm.depthWrite = false; });
         const roof = m.group.getObjectByName("cutaway_roof");
         if (roof) villaBox = new THREE.Box3().setFromObject(roof).expandByScalar(0.3);
+        // Recessed downlights (Sena: "let's put recessed lights in the ceiling, it looks empty"): a grid over the
+        // ground floor, each placed where a ray up from 3 m meets the ceiling's underside, so none hangs in the
+        // stairwell or outdoors. They are children of the ceiling, so they lift away with it.
+        if (roof) {
+          const ray = new THREE.Raycaster();
+          const up = new THREE.Vector3(0, 1, 0);
+          const spots: THREE.Vector3[] = [];
+          for (let bx = -9; bx <= 9.01; bx += 2)
+            for (let by = 1.4; by <= 16.5; by += 2) {
+              ray.set(new THREE.Vector3(bx, 3.0, VILLA_Z(by)), up);
+              ray.far = 0.8;
+              const hit = ray.intersectObject(roof, true)[0];
+              if (hit) spots.push(hit.point.clone());
+            }
+          // Two instanced meshes (trim and lens) in the ceiling's own space: two draw calls for all of them.
+          const toRoof = roof.matrixWorld.clone().invert();
+          const m4 = new THREE.Matrix4(), rot = new THREE.Matrix4().makeRotationX(Math.PI / 2);
+          const trims = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.085, 0.085, 0.01, 28), new THREE.MeshStandardMaterial({ color: 0xd9d7d2, roughness: 0.3, metalness: 0.5 }), spots.length);
+          const lenses = new THREE.InstancedMesh(new THREE.CircleGeometry(0.062, 28), new THREE.MeshBasicMaterial({ color: 0xfff8ea }), spots.length);
+          spots.forEach((p, i) => {
+            trims.setMatrixAt(i, m4.makeTranslation(p.x, p.y - 0.004, p.z).premultiply(toRoof));
+            lenses.setMatrixAt(i, m4.makeTranslation(p.x, p.y - 0.01, p.z).multiply(rot).premultiply(toRoof));
+          });
+          roof.add(trims, lenses);
+        }
         const upperRoof = m.group.getObjectByName("cutaway_upper_roof");
         if (villaBox && upperRoof) villaBox.union(new THREE.Box3().setFromObject(upperRoof));
         if (villaBox) villaBox.min.y = -1;
