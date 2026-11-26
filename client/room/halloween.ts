@@ -166,18 +166,47 @@ function cobweb(size: number): THREE.Group {
   return g;
 }
 
-/** A slim white garden bollard with a soft glowing band under its cap (Sena: "a more elegant white light
- * instead of the lanterns"). */
+/** A soft radial glow texture, shared by every bollard (white centre fading to nothing). */
+let glowTex: THREE.Texture | undefined;
+function glowTexture(): THREE.Texture | undefined {
+  if (glowTex || typeof document === "undefined") return glowTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const x = c.getContext("2d");
+  if (!x) return undefined;
+  const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, "rgba(255,236,190,1)");
+  gr.addColorStop(0.35, "rgba(255,226,170,0.55)");
+  gr.addColorStop(1, "rgba(255,220,160,0)");
+  x.fillStyle = gr;
+  x.fillRect(0, 0, 128, 128);
+  glowTex = new THREE.CanvasTexture(c);
+  return glowTex;
+}
+
+/** A slim white garden bollard (Sena: "a more elegant white light instead of the lanterns"), visibly lit
+ * (Sena: "the lights don't look on"): a warm glowing band under the cap, a halo around it and a soft pool of
+ * light on the ground. */
 function bollard(): THREE.Group {
   const g = new THREE.Group();
   const white = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.35 });
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.4, 20), white);
   post.position.y = 0.2;
-  const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.041, 0.06, 20), new THREE.MeshBasicMaterial({ color: 0xfff6e0 }));
-  glow.position.y = 0.43;
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.025, 20), white);
-  cap.position.y = 0.4725;
-  g.add(post, glow, cap);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.07, 20), new THREE.MeshBasicMaterial({ color: 0xffd98a }));
+  band.position.y = 0.435;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.025, 20), white);
+  cap.position.y = 0.4825;
+  g.add(post, band, cap);
+  const tex = glowTexture();
+  if (tex) {
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.9 }));
+    halo.scale.set(0.42, 0.42, 1);
+    halo.position.y = 0.435;
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.55 }));
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.y = 0.012;
+    g.add(halo, pool);
+  }
   return g;
 }
 
@@ -192,7 +221,7 @@ function hayBale(): THREE.Mesh {
   return b;
 }
 
-/** The pool's water (Sena: "this doesn't look like a pool"): a turquoise surface inside the stone coping, with a pumpkin and a ring float bobbing on it. villa.blend: the
+/** The pool's water (Sena: "this doesn't look like a pool"): a turquoise surface inside the stone coping, with a pumpkin bobbing on it. villa.blend: the
  * inner edge of the coping runs x -9.07 to -3.93, Blender y -10.27 to -7.73; coping top 0.34 m, floor 0.03 m. */
 function pool(): { g: THREE.Group; floats: THREE.Object3D[] } {
   const g = new THREE.Group();
@@ -202,18 +231,10 @@ function pool(): { g: THREE.Group; floats: THREE.Object3D[] } {
   water.rotation.x = -Math.PI / 2;
   water.position.set(c.x, 0.352, c.z); // the pool's stone is a solid slab with its top at 0.345 m, so the water lies on it
   g.add(water);
-  const ring = new THREE.Group();
-  for (let i = 0; i < 8; i++) {
-    const seg = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 10, 6, Math.PI / 4), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xffffff : 0xf28c28, roughness: 0.5 }));
-    seg.rotation.z = (i * Math.PI) / 4;
-    ring.add(seg);
-  }
-  ring.rotation.x = -Math.PI / 2;
-  const ringAt = new THREE.Group(); ringAt.add(ring); ringAt.position.set(c.x - 1.2, 0.37, c.z + 0.3);
   const floater = pumpkin(0.16);
   floater.position.set(c.x + 1.3, 0.28, c.z - 0.25);
-  g.add(ringAt, floater);
-  return { g, floats: [ringAt, floater] };
+  g.add(floater);
+  return { g, floats: [floater] };
 }
 
 export interface Halloween {
@@ -303,7 +324,7 @@ export function buildHalloween(): Halloween {
   baleAt.rotation.y = 0.3;
   g.add(baleAt);
   const update = (t: number) => {
-    water.floats.forEach((f, i) => { f.position.y = (i ? 0.28 : 0.37) + Math.sin(t * 1.4 + i * 2) * 0.015; f.rotation.y = t * 0.05 * (i ? -1 : 1); });
+    water.floats.forEach((f, i) => { f.position.y = 0.28 + Math.sin(t * 1.4 + i * 2) * 0.015; f.rotation.y = t * 0.05; });
   };
   update(0);
   return { group: g, update };
