@@ -192,20 +192,15 @@ function hayBale(): THREE.Mesh {
   return b;
 }
 
-/** The pool's water (Sena: "this doesn't look like a pool"): a tiled blue basin inside the stone coping and
- * a turquoise surface just below its rim, with a pumpkin and a ring float bobbing on it. villa.blend: the
+/** The pool's water (Sena: "this doesn't look like a pool"): a turquoise surface inside the stone coping, with a pumpkin and a ring float bobbing on it. villa.blend: the
  * inner edge of the coping runs x -9.07 to -3.93, Blender y -10.27 to -7.73; coping top 0.34 m, floor 0.03 m. */
 function pool(): { g: THREE.Group; floats: THREE.Object3D[] } {
   const g = new THREE.Group();
   const x0 = -9.07, x1 = -3.93, y0 = -10.27, y1 = -7.73, w = x1 - x0, d = y1 - y0;
   const c = at((x0 + x1) / 2, (y0 + y1) / 2, 0);
-  const tile = new THREE.MeshStandardMaterial({ color: 0x5fb8d6, roughness: 0.4, side: THREE.BackSide });
-  const basin = new THREE.Mesh(new THREE.BoxGeometry(w - 0.01, 0.3, d - 0.01), tile);
-  basin.position.set(c.x, 0.035 + 0.15, c.z);
-  g.add(basin);
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, d - 0.02), new THREE.MeshStandardMaterial({ color: 0x2bb3c8, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.82 }));
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, d - 0.02), new THREE.MeshStandardMaterial({ color: 0x1fa5c4, roughness: 0.1, metalness: 0.15 }));
   water.rotation.x = -Math.PI / 2;
-  water.position.set(c.x, 0.28, c.z);
+  water.position.set(c.x, 0.352, c.z); // the pool's stone is a solid slab with its top at 0.345 m, so the water lies on it
   g.add(water);
   const ring = new THREE.Group();
   for (let i = 0; i < 8; i++) {
@@ -214,9 +209,9 @@ function pool(): { g: THREE.Group; floats: THREE.Object3D[] } {
     ring.add(seg);
   }
   ring.rotation.x = -Math.PI / 2;
-  const ringAt = new THREE.Group(); ringAt.add(ring); ringAt.position.set(c.x - 1.2, 0.3, c.z + 0.3);
+  const ringAt = new THREE.Group(); ringAt.add(ring); ringAt.position.set(c.x - 1.2, 0.37, c.z + 0.3);
   const floater = pumpkin(0.16);
-  floater.position.set(c.x + 1.3, 0.2, c.z - 0.25);
+  floater.position.set(c.x + 1.3, 0.28, c.z - 0.25);
   g.add(ringAt, floater);
   return { g, floats: [ringAt, floater] };
 }
@@ -308,7 +303,7 @@ export function buildHalloween(): Halloween {
   baleAt.rotation.y = 0.3;
   g.add(baleAt);
   const update = (t: number) => {
-    water.floats.forEach((f, i) => { f.position.y = (i ? 0.2 : 0.3) + Math.sin(t * 1.4 + i * 2) * 0.015; f.rotation.y = t * 0.05 * (i ? -1 : 1); });
+    water.floats.forEach((f, i) => { f.position.y = (i ? 0.28 : 0.37) + Math.sin(t * 1.4 + i * 2) * 0.015; f.rotation.y = t * 0.05 * (i ? -1 : 1); });
   };
   update(0);
   return { group: g, update };
