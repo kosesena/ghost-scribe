@@ -10,6 +10,7 @@ import { buildHalloween } from "./halloween";
 import { buildAmbulanceGlass } from "./vehicles";
 import { createVillaSource, disposeVilla, villaMessage, type VillaState } from "./villa";
 import { createEntrance } from "./entrance";
+import { buildKiroFigure } from "./kiroFigure";
 import { dragPose, lookPose, walkPose, insideBox, wheelFactor, zoomPose } from "./orbit";
 import { createPortraitMaker } from "./portrait";
 import { createPanels3D } from "./panels3d";
@@ -57,6 +58,8 @@ export interface RoomScene {
   setKiroTalking?(talking: boolean): void;
   /** A gesture on a cue word: open arms, a hand to its chest, pointing, a raised palm. */
   kiroGesture?(gesture: "open" | "self" | "point" | "palm"): void;
+  /** Loudness of Kiro's voice, 0 to 1: the mouth opens and the body squashes with it. */
+  setKiroLevel?(level: number): void;
   dispose(): void;
 }
 
@@ -181,7 +184,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     for (const m of ghostSkins) m.emissiveIntensity = 0.22 + 0.9 * k;
   };
   let lastInside = false;
-  let kiroTalking = false, talkK = 0;
+  let kiroTalking = false, talkK = 0, kiroLevel = 0, kiroLevelAt = -1, mouthK = 0;
   let kiroGestureNow: { g: "open" | "self" | "point" | "palm"; t: number } | undefined;
 
   const { group: room, anchors } = buildRoom();
@@ -1065,7 +1068,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       kiroArms.forEach((arm, i) => {
         const side = i ? 1 : -1;
         // rest, or the calm talking pose
-        let z = side * (0.45 + talkK * 0.2), x = -talkK * 0.15;
+        let z = side * (0.25 + talkK * 0.25), x = -talkK * 0.15; // tucked in at rest, so the logo silhouette holds
         const g = kiroGestureNow?.g;
         if (ease > 0 && g) {
           let gz = z, gx = x;
@@ -1080,6 +1083,18 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         arm.rotation.x = x;
       });
     }
+    // Mouth and body with the voice: the loudness opens the mouth and gives a small squash and stretch, so you
+    // can see and feel Kiro speak. With no analyser reading (older browser, no audio), a speaking rhythm.
+    const live = now - kiroLevelAt < 0.25;
+    const level = live ? kiroLevel : talkK > 0.5 ? 0.35 + 0.3 * Math.abs(Math.sin(now * 11)) * Math.abs(Math.sin(now * 3.7)) : 0;
+    mouthK += (level - mouthK) * 0.45;
+    const mouth = body.userData.mouth as THREE.Mesh | undefined;
+    if (mouth) {
+      mouth.visible = talkK > 0.05 && mouthK > 0.03;
+      mouth.scale.y = 0.012 + mouthK * 0.075;
+      mouth.scale.x = 0.07 - mouthK * 0.015;
+    }
+    if (!reduced) body.scale.set(1 - mouthK * 0.025, 1 + mouthK * 0.04, 1);
     if (!reduced && talkK > 0.01) body.rotation.x += talkK * 0.05 * Math.sin(now * 6.5);
     greeter.rotation.y = Math.atan2(camera.position.x - greeter.position.x, camera.position.z - greeter.position.z);
     if (shotName === "lobby") {
@@ -1171,6 +1186,10 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     setKiroTalking(on: boolean) {
       kiroTalking = on;
     },
+    setKiroLevel(level: number) {
+      kiroLevel = level;
+      kiroLevelAt = nowSec();
+    },
     kiroGesture(g) {
       kiroGestureNow = { g, t: nowSec() };
     },
@@ -1226,39 +1245,10 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
 
 /** Kiro the greeter: a soft purple ghost with a wavy hem, two eyes and a glow, built in code (Claude Code). */
 function buildGreeter(tint = 0x8b5cf6, glow = true): THREE.Group {
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const pts: THREE.Vector2[] = [];
-  for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * 0.32, 1.75 + Math.cos(a) * 0.32)); }
-  pts.push(new THREE.Vector2(0.33, 1.3), new THREE.Vector2(0.34, 1.12));
-  const lathe = new THREE.LatheGeometry(pts, 40);
-  const pos = lathe.attributes.position!;
-  for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 1.13) pos.setY(i, 1.12 + Math.sin(Math.atan2(pos.getZ(i), pos.getX(i)) * 6) * 0.05); // wavy hem
-  lathe.computeVertexNormals();
-  const skin = new THREE.MeshPhysicalMaterial({ color: 0xf4f0ff, emissive: tint, emissiveIntensity: 0.35, roughness: 0.35, clearcoat: 0.6, side: THREE.DoubleSide });
-  body.add(new THREE.Mesh(lathe, skin));
-  const ink = new THREE.MeshBasicMaterial({ color: 0x2a1b4d });
-  const eyes: THREE.Object3D[] = [];
-  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), ink); e.scale.set(0.8, 1.2, 0.5); e.position.set(sx * 0.1, 1.82, 0.29); body.add(e); eyes.push(e); }
-  body.userData.eyes = eyes;
-  // Little sheet arms (Sena: "while Kiro talks, its hands and arms should go along with what it says"): resting
-  // at the sides, lifted into open-palm gestures while Kiro speaks (see the talk pose in the frame loop).
-  const arms: THREE.Group[] = [];
-  for (const sx of [-1, 1]) {
-    const pivot = new THREE.Group();
-    pivot.position.set(sx * 0.3, 1.56, 0.04);
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.17, 6, 12), skin);
-    arm.position.set(sx * 0.05, -0.11, 0);
-    arm.rotation.z = sx * 0.35;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 10), skin);
-    hand.position.set(sx * 0.09, -0.21, 0.01);
-    pivot.add(arm, hand);
-    pivot.rotation.z = sx * 0.45;
-    body.add(pivot);
-    arms.push(pivot);
-  }
-  body.userData.kiroArms = arms;
+  // Kiro as the Kiro logo (kiroFigure.ts); the body floats like before, the arms and mouth move with its voice.
+  const { group, body } = buildKiroFigure(0.98, 1.1, tint);
   if (glow) { const light = new THREE.PointLight(0xa78bfa, 1.2, 3, 2); light.position.set(0, 1.6, 0.6); body.add(light); } // garden ghosts skip the light (one shadow light rule, 11.16)
-  return g;
+  return group;
 }
 
 type GhostKind = "tall" | "round" | "tiny" | "hat" | "phone";

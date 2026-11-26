@@ -22,7 +22,12 @@ interface Props {
   onTalking?: (talking: boolean) => void;
   /** A gesture that goes with the words being said (Sena: "point at itself when it says I am Kiro"). */
   onGesture?: (gesture: KiroGesture) => void;
+  /** Loudness of Kiro's voice, 0 to 1, many times a second while it speaks: the mouth and body follow it. */
+  onLevel?: (level: number) => void;
 }
+
+/** One audio context for the page, made on the first line Kiro speaks (after a click, so it may play). */
+let audioCtx: AudioContext | undefined;
 
 export type KiroGesture = "open" | "self" | "point" | "palm";
 /** Words that carry a gesture; each fires when the voice (or the typing) reaches them. */
@@ -59,7 +64,9 @@ function useTypewriter(text: string, reduced: boolean): [string, boolean, () => 
   return [text.slice(0, n), n >= text.length, () => setN(text.length)];
 }
 
-function useVoice(name: string | undefined): { playing: boolean; progress: number } {
+function useVoice(name: string | undefined, onLevel?: (level: number) => void): { playing: boolean; progress: number } {
+  const levelRef = useRef(onLevel);
+  levelRef.current = onLevel;
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -72,6 +79,33 @@ function useVoice(name: string | undefined): { playing: boolean; progress: numbe
     setProgress(0);
     a.addEventListener?.("playing", () => setPlaying(true));
     a.addEventListener?.("timeupdate", () => { if (a.duration > 0) setProgress(a.currentTime / a.duration); });
+    // Loudness for the mouth (Sena: "we should see and feel that Kiro is really talking"): an analyser on the
+    // voice, read every frame while it plays. Without Web Audio the mouth falls back to a speaking rhythm.
+    let raf = 0;
+    try {
+      const Ctx = (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext);
+      if (Ctx) {
+        audioCtx ??= new Ctx();
+        void audioCtx.resume?.();
+        const src = audioCtx.createMediaElementSource(a);
+        const an = audioCtx.createAnalyser();
+        an.fftSize = 512;
+        src.connect(an);
+        an.connect(audioCtx.destination);
+        const buf = new Uint8Array(an.fftSize);
+        const tick = () => {
+          an.getByteTimeDomainData(buf);
+          let sum = 0;
+          for (const v of buf) sum += ((v - 128) / 128) ** 2;
+          levelRef.current?.(Math.min(1, Math.sqrt(sum / buf.length) * 4));
+          raf = requestAnimationFrame(tick);
+        };
+        a.addEventListener("playing", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); });
+        for (const ev of ["ended", "pause"]) a.addEventListener(ev, () => { cancelAnimationFrame(raf); levelRef.current?.(0); });
+      }
+    } catch {
+      /* no Web Audio here: the scene uses its own speaking rhythm */
+    }
     for (const ev of ["ended", "pause", "error"]) a.addEventListener?.(ev, () => setPlaying(false));
     try {
       // play() returns nothing in some environments (jsdom); a missing file or blocked autoplay just leaves the text.
@@ -80,6 +114,7 @@ function useVoice(name: string | undefined): { playing: boolean; progress: numbe
       /* no audio here: the text still shows */
     }
     return () => {
+      cancelAnimationFrame(raf);
       try {
         a.pause();
       } catch {
@@ -90,7 +125,7 @@ function useVoice(name: string | undefined): { playing: boolean; progress: numbe
   return { playing, progress };
 }
 
-export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMeetPatients, onTour, reducedMotion, onTalking, onGesture }: Props) {
+export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMeetPatients, onTour, reducedMotion, onTalking, onGesture, onLevel }: Props) {
   const [step, setStep] = useState<Step>("hello");
   const result = checkIn.state.result;
   // A scan or a patient pick moves the dialogue to Kiro's welcome for that record.
@@ -100,7 +135,7 @@ export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMe
   const welcome = buildGreeting(checkIn.state);
   const line = step === "welcome" ? { text: welcome, voice: result?.kind === "match" ? `welcome-${result.record.id}` : "choice" } : LINES[step];
   const [shown, done, skip] = useTypewriter(line.text, reducedMotion);
-  const voice = useVoice(line.voice);
+  const voice = useVoice(line.voice, onLevel);
   const talking = voice.playing || !done;
   // Gestures on cue: the voice's progress when it plays, else how far the typing has got.
   const progress = voice.playing ? voice.progress : shown.length / Math.max(1, line.text.length);

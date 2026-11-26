@@ -159,6 +159,7 @@ export function RoomView({ model, cameraRequest, night = false, onFallback, onEn
             onTour={() => sceneRef.current?.startTour()}
             onTalking={(on) => sceneRef.current?.setKiroTalking?.(on)}
             onGesture={(g) => sceneRef.current?.kiroGesture?.(g)}
+            onLevel={(l) => sceneRef.current?.setKiroLevel?.(l)}
             reducedMotion={prefersReducedMotion()}
           />
         ) : (
