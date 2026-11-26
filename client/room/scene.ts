@@ -113,8 +113,10 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   // Everything eases over about a second, so switching is a moment in the video. Indoors stays readable.
   let night = false, nightK = 0;
   const DAY = { clear: new THREE.Color(0xe7ddcf), sky: 0xfff3e2, ground: 0xb89f80, hemi: 1.25, sun: 1.8, sunColor: new THREE.Color(0xffdcb0), env: 0.5, exposure: 1.05 };
-  const NIGHT = { clear: new THREE.Color(0x121831), sky: 0x6f7fb8, ground: 0x1b1d2a, hemiOut: 0.45, hemiIn: 0.95, sun: 0.6, sunColor: new THREE.Color(0xa9b8ff), env: 0.18, exposure: 1.0 };
+  const NIGHT = { clear: new THREE.Color(0x121831), sky: 0x6f7fb8, ground: 0x1b1d2a, hemiOut: 0.45, hemiIn: 1.15, sun: 0.6, sunColor: new THREE.Color(0xa9b8ff), env: 0.18, exposure: 1.0 };
   const skyDay = new THREE.Color(DAY.sky), skyNight = new THREE.Color(NIGHT.sky), grDay = new THREE.Color(DAY.ground), grNight = new THREE.Color(NIGHT.ground);
+  // Indoors at night the ceiling strips light the rooms (Sena: "inside is very dark"): warm, not moonlit grey.
+  const skyIn = new THREE.Color(0xffe2bd), grIn = new THREE.Color(0x8a6e52);
   const clearNow = new THREE.Color();
   const fog = new THREE.Fog(NIGHT.clear.getHex(), 22, 75);
   const nightSky = new THREE.Group();
@@ -159,12 +161,12 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     if (Math.abs(nightK - target) < 0.002) nightK = target;
     const k = nightK;
     renderer.setClearColor(clearNow.copy(DAY.clear).lerp(NIGHT.clear, k), 1);
-    hemi.color.copy(skyDay).lerp(skyNight, k);
-    hemi.groundColor.copy(grDay).lerp(grNight, k);
+    hemi.color.copy(skyDay).lerp(inside ? skyIn : skyNight, k);
+    hemi.groundColor.copy(grDay).lerp(inside ? grIn : grNight, k);
     hemi.intensity = THREE.MathUtils.lerp(DAY.hemi, inside ? NIGHT.hemiIn : NIGHT.hemiOut, k);
     sun.intensity = THREE.MathUtils.lerp(DAY.sun, NIGHT.sun, k);
     sun.color.copy(DAY.sunColor).lerp(NIGHT.sunColor, k);
-    scene.environmentIntensity = THREE.MathUtils.lerp(DAY.env, NIGHT.env, k);
+    scene.environmentIntensity = THREE.MathUtils.lerp(DAY.env, inside ? 0.4 : NIGHT.env, k);
     renderer.toneMappingExposure = THREE.MathUtils.lerp(DAY.exposure, NIGHT.exposure, k);
     scene.fog = k > 0.01 ? fog : null;
     fog.near = THREE.MathUtils.lerp(120, 22, k);
