@@ -151,10 +151,11 @@ export const ENTRANCE_PATH: readonly { x: number; z: number }[] = [
 const PLAN = {
   // Wall to wall (Sena: "no scrolling, there is a lot of room, everything can fit"): as wide as the side walls
   // allow (under 6.8 m) and within the 40 % card budget; columns zoom to fit rather than scroll (panels3d).
-  wall: { x: 56, y: 12, w: 1168, px: { w: 1262, h: 226 }, z: WALL_PANEL_Z },
+  wall: { x: 110, y: 12, w: 1060, px: { w: 1146, h: 212 }, z: WALL_PANEL_Z },
   bubbleDoctor: { x: 60, y: 258, w: 276, px: { w: 300, h: 112 }, z: -0.2 },
   bubblePatient: { x: 944, y: 258, w: 276, px: { w: 300, h: 112 }, z: -0.2 },
-  warning: { x: 466, y: 248, w: 348, px: { w: 378, h: 124 }, z: -0.25 },
+  // Bigger, so two warnings fit whole (Sena, 26 Nov: the visit view should look better).
+  warning: { x: 466, y: 240, w: 348, px: { w: 378, h: 168 }, z: -0.25 },
 } satisfies Record<string, ScreenPlan>;
 
 export const LIVE = {

@@ -8,7 +8,12 @@ import type { RoomViewModel } from "./viewModel";
 
 const WORD_MS = 330;
 
-export function Subtitle({ model, reducedMotion }: { model: RoomViewModel; reducedMotion: boolean }) {
+/** Drug names of the live warnings: in the subtitle they turn red as they are said (Sena, 26 Nov: show the
+ * link between what was heard and what the rule table caught). */
+const clean = (w: string) => w.toLowerCase().replace(/[^a-z0-9-]/g, "");
+
+export function Subtitle({ model, reducedMotion, warnedDrugs = [] }: { model: RoomViewModel; reducedMotion: boolean; warnedDrugs?: readonly string[] }) {
+  const warned = new Set(warnedDrugs.flatMap((d) => d.toLowerCase().split(/\s+/)).map(clean));
   const who = model.activeSpeaker;
   const line = who ? model.bubbles[who] : undefined;
   const words = line ? line.text.split(/\s+/).filter(Boolean) : [];
@@ -31,7 +36,7 @@ export function Subtitle({ model, reducedMotion }: { model: RoomViewModel; reduc
       <span className="room-subtitle-who">{who === "doctor" ? "Doctor" : "Patient"}</span>
       <p>
         {words.map((w, i) => (
-          <span key={i} className={i < at ? "said" : i === at ? "now" : "next"}>
+          <span key={i} className={`${i < at ? "said" : i === at ? "now" : "next"}${warned.has(clean(w)) && i <= at ? " warned" : ""}`}>
             {w}{" "}
           </span>
         ))}

@@ -80,7 +80,7 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
     for (const col of [chart, recordCol]) {
       col.style.zoom = "1";
       const room = col.clientHeight, need = col.scrollHeight;
-      if (need > room + 1 && room > 0) col.style.zoom = String(Math.max(0.55, room / need));
+      if (need > room + 1 && room > 0) col.style.zoom = String(Math.max(0.7, room / need));
     }
   };
   let fitQueued = false;

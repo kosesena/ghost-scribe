@@ -4,6 +4,8 @@ import { formatCaught } from "../../shared/visit";
 import type { PanelData } from "./types";
 
 export const NEW_MARK_MS = 5000;
+/** The static hosted demo has no LLM round trip, so a measured catch time would read 0.0 s: say what it is. */
+const STATIC_DEMO = typeof import.meta !== "undefined" && import.meta.env?.VITE_STATIC_DEMO === "1";
 
 const SEVERITY = {
   high: { label: "High", icon: "▲", color: "#9b1c1c" },
@@ -49,7 +51,7 @@ export function WarningBanner({ warnings, onAcknowledge }: Pick<PanelData, "warn
             <p key={w.id} data-severity={w.severity} data-new={fresh.has(w.id) ? "true" : undefined}>
               <span aria-hidden="true" style={{ color: s.color }}>{s.icon} </span>
               <strong style={{ color: s.color }}>{s.label}:</strong> {w.drugs.join(" + ")}. {w.risk}.
-              {w.caughtAfterMs !== undefined && <span data-caught=""> {formatCaught(w.caughtAfterMs)}.</span>}
+              {w.caughtAfterMs !== undefined && <span data-caught=""> {STATIC_DEMO ? "flagged as the words ended (recorded demo)" : formatCaught(w.caughtAfterMs)}.</span>}
               {fresh.has(w.id) && <mark> New</mark>}
             </p>
           );

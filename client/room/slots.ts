@@ -251,6 +251,30 @@ export const ROOM_CSS = `
 @media (prefers-reduced-motion: reduce){
   .gs-bar *,.room-panel,.room-panel *,.room-bubble{transition:none!important;animation:none!important}
 }
+
+/* Visit view pass (Sena, 26 Nov: "let's improve how this looks"). Wall: the same words-on-the-wall style,
+   but readable on video: larger, heavier, darker type and stronger outlines. */
+.room-wall{font-size:17px}
+.room-wall .panel-chart>p{font-weight:500;color:#141219;font-size:1.2em}
+.room-wall .panel-record p{color:#1f1d26;font-weight:450}
+.room-wall h2{color:#5b4a8f!important;font-weight:700}
+.room-wall ul[aria-label] li{border-width:1.5px;border-color:rgba(43,42,51,.4);color:#141219!important;font-weight:500}
+.room-wall ul[aria-label=Symptoms] li{border-color:rgba(124,92,214,.7)}
+.room-wall ul[aria-label=Vitals] li{border-color:rgba(14,107,99,.7)}
+.room-wall ul[aria-label=Medications] li{border-color:rgba(43,42,51,.5)}
+/* Warning card: a dark red glass card that glows, the severity as a solid badge, nothing cut off. */
+.room-view .room-warning,.room-view .panel-warning{background:linear-gradient(150deg,rgba(64,10,16,.94),rgba(110,16,28,.92))!important;border:1px solid rgba(255,120,120,.55)!important;border-left:6px solid #ff4d4f!important;border-radius:18px!important;color:#fff;box-shadow:0 18px 50px rgba(120,10,20,.45),0 0 0 0 rgba(255,77,79,.5)!important;animation:gs-warn2 2s ease-in-out infinite;padding:10px 14px!important;font-size:13.5px;line-height:1.3}
+.room-view .panel-warning [role=alert] p{color:#ffe9ea;padding-left:0!important;margin:0 0 6px}
+.room-view .panel-warning [role=alert] p>span[aria-hidden]:first-child{display:none}
+.room-view .panel-warning [role=alert] p strong{display:inline-block;margin-right:6px;padding:2px 9px;border-radius:999px;font-size:12px;letter-spacing:.12em;color:#fff!important;background:#e5484d;box-shadow:0 0 12px rgba(255,77,79,.7)}
+.room-view .panel-warning [role=alert] p[data-severity=moderate] strong{background:#c77800;box-shadow:0 0 10px rgba(255,170,0,.55)}
+.room-view .panel-warning [data-caught]{display:block;margin-top:1px;font-size:11px;color:#ffb3b5;letter-spacing:.02em}
+.room-view .panel-warning [data-caught]::before{content:"⏱ "}
+.room-view .panel-warning mark{background:#ffd400;color:#3a0a10;border-radius:6px;padding:0 5px;font-weight:700;font-size:11px;margin-left:4px}
+.room-view .panel-warning button{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1px solid rgba(255,255,255,.35)!important}
+@keyframes gs-warn2{50%{box-shadow:0 18px 50px rgba(120,10,20,.45),0 0 0 10px rgba(255,77,79,0)}}
+/* Subtitle: a drug the rule table warned about turns red as it is said. */
+.room-subtitle span.warned{color:#ff6b6e!important;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
 `;
 
 /**
