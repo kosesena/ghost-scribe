@@ -221,25 +221,90 @@ function hayBale(): THREE.Mesh {
   return b;
 }
 
-/** The pool's water (Sena: "this doesn't look like a pool"): a turquoise surface inside the stone coping, with a pumpkin bobbing on it. villa.blend: the
- * inner edge of the coping runs x -9.07 to -3.93, Blender y -10.27 to -7.73; coping top 0.34 m, floor 0.03 m. */
-function pool(): { g: THREE.Group; floats: THREE.Object3D[] } {
+/** The garden water feature (Sena: "this doesn't look like a pool", then "make it a waterfall show, no
+ * clinic has a flat pool"): a dark slate wall along the pool's house side with a sheet of water falling from
+ * its lip into a turquoise basin, foam and widening ripples where it lands, and a pumpkin bobbing on the
+ * surface. villa.blend: the coping's inner edge runs x -9.07 to -3.93, Blender y -10.27 to -7.73; the pool's
+ * stone is a solid slab with its top at 0.345 m, so the water lies on it. The pool bench faces the fall. */
+function pool(): { g: THREE.Group; update(t: number): void } {
   const g = new THREE.Group();
   const x0 = -9.07, x1 = -3.93, y0 = -10.27, y1 = -7.73, w = x1 - x0, d = y1 - y0;
   const c = at((x0 + x1) / 2, (y0 + y1) / 2, 0);
+  const WATER = 0.352;
   const water = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, d - 0.02), new THREE.MeshStandardMaterial({ color: 0x1fa5c4, roughness: 0.1, metalness: 0.15 }));
   water.rotation.x = -Math.PI / 2;
-  water.position.set(c.x, 0.352, c.z); // the pool's stone is a solid slab with its top at 0.345 m, so the water lies on it
+  water.position.set(c.x, WATER, c.z);
   g.add(water);
+  // The wall and its overhanging lip, standing on the back coping.
+  const front = VILLA_Z(y1) + 0.02; // the wall's face, toward the bench and the gate (+z)
+  const top = 2.2, wallW = 4.2;
+  const slate = new THREE.MeshStandardMaterial({ color: 0x484e55, roughness: 0.85 });
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(wallW, top - 0.345, 0.3), slate);
+  wall.position.set(c.x, (top + 0.345) / 2, front - 0.15);
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(wallW + 0.2, 0.06, 0.42), new THREE.MeshStandardMaterial({ color: 0x3a3f45, roughness: 0.6 }));
+  lip.position.set(c.x, top + 0.03, front - 0.15 + 0.06);
+  g.add(wall, lip);
+  // The falling sheet: vertical streaks on a canvas, scrolled downward every frame.
+  let sheetTex: THREE.CanvasTexture | undefined;
+  if (typeof document !== "undefined") {
+    const cv = document.createElement("canvas");
+    cv.width = 128; cv.height = 256;
+    const x = cv.getContext("2d");
+    if (x) {
+      x.fillStyle = "rgba(170,225,240,0.55)";
+      x.fillRect(0, 0, 128, 256);
+      for (let i = 0; i < 70; i++) {
+        const sx = (i * 53) % 128, len = 40 + ((i * 37) % 120), sy = (i * 91) % 256;
+        x.fillStyle = `rgba(255,255,255,${0.35 + ((i * 13) % 50) / 100})`;
+        x.fillRect(sx, sy, 2 + (i % 3), len);
+        x.fillRect(sx, sy - 256, 2 + (i % 3), len); // wraps, so the scroll is seamless
+      }
+      sheetTex = new THREE.CanvasTexture(cv);
+      sheetTex.wrapS = sheetTex.wrapT = THREE.RepeatWrapping;
+      sheetTex.repeat.set(5, 1.5);
+    }
+  }
+  const fallH = top - WATER;
+  const sheet = new THREE.Mesh(
+    new THREE.PlaneGeometry(wallW - 0.3, fallH),
+    new THREE.MeshBasicMaterial({ color: 0xd9f3fa, map: sheetTex ?? null, transparent: true, opacity: 0.88, depthWrite: false, side: THREE.DoubleSide }),
+  );
+  sheet.position.set(c.x, WATER + fallH / 2, front + 0.07);
+  sheet.rotation.x = -0.05; // leaves the lip and falls slightly away from the wall
+  g.add(sheet);
+  // Foam where the sheet lands, and ripples spreading from it.
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(wallW - 0.1, 0.45), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false }));
+  foam.rotation.x = -Math.PI / 2;
+  foam.position.set(c.x, WATER + 0.004, front + 0.25);
+  g.add(foam);
+  const ripples = [0, 1, 2].map((i) => {
+    const r = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 48, 1, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0xe6fbff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
+    r.rotation.x = -Math.PI / 2;
+    r.position.set(c.x + (i - 1) * 1.2, WATER + 0.003, front + 0.2);
+    g.add(r);
+    return r;
+  });
   const floater = pumpkin(0.16);
-  floater.position.set(c.x + 1.3, 0.28, c.z - 0.25);
+  floater.position.set(c.x + 1.6, 0.28, c.z + 0.55);
   g.add(floater);
-  return { g, floats: [floater] };
+  const update = (t: number) => {
+    if (sheetTex) sheetTex.offset.y = (t * 0.9) % 1; // the streaks run downward
+    (foam.material as THREE.MeshBasicMaterial).opacity = 0.6 + Math.sin(t * 5) * 0.12;
+    ripples.forEach((r, i) => {
+      const k = ((t * 0.35 + i / 3) % 1);
+      r.scale.setScalar(0.25 + k * 0.9);
+      (r.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - k);
+    });
+    floater.position.y = 0.28 + Math.sin(t * 1.4) * 0.015;
+    floater.rotation.y = t * 0.05;
+  };
+  update(0);
+  return { g, update };
 }
 
 export interface Halloween {
   group: THREE.Group;
-  /** The pool floats bob; call each frame with seconds. */
+  /** The waterfall runs and the pumpkin bobs; call each frame with seconds. */
   update(t: number): void;
 }
 
@@ -324,7 +389,7 @@ export function buildHalloween(): Halloween {
   baleAt.rotation.y = 0.3;
   g.add(baleAt);
   const update = (t: number) => {
-    water.floats.forEach((f, i) => { f.position.y = 0.28 + Math.sin(t * 1.4 + i * 2) * 0.015; f.rotation.y = t * 0.05; });
+    water.update(t);
   };
   update(0);
   return { group: g, update };
