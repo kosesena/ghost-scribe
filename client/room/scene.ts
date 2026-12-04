@@ -616,9 +616,6 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     { say: "Exam Room 1. Dr. Nord listens to you; I write the note and flag risky medicine pairs from a rule table.", kiro: [0.9, 0, VILLA_Z(9.6)], legs: () => [...toGround(), [P(1.4, EYE, VILLA_Z(5.2), 0, 1.4, VILLA_Z(12)), 1.6]] },
     { say: "The Rule Room. Each drawer is one rule of our medicine table, R01 to R20. When a warning shows up in the exam room, the drawer of the rule that fired lights up here. No guessing, no black box: you can always point at the rule.", kiro: [5.0, 0, VILLA_Z(4.7)], demoRule: "R05",
       legs: () => [...toGround(), [P(1.4, EYE, VILLA_Z(3.5), 6, EYE, VILLA_Z(3.4)), 1], [P(4.2, EYE, VILLA_Z(3.4), 9.4, 1.3, VILLA_Z(2.6)), 1], [P(4.4, EYE, VILLA_Z(2.6), 9.4, 1.3, VILLA_Z(2.55)), 1]] },
-    { say: "The emergency room: stretcher, heart monitor, defibrillator and oxygen, ready in seconds.", kiro: [-4.7, 0, VILLA_Z(10.2)],
-      legs: () => [...toGround(), [P(-1.4, EYE, VILLA_Z(7.5), -6, EYE, VILLA_Z(7.5)), 1], [P(-4.3, EYE, VILLA_Z(7.5), -7, 1.1, VILLA_Z(12.5)), 1], [P(-4.4, EYE, VILLA_Z(7.2), -7, 1.0, VILLA_Z(13.2)), 1]] },
-    { say: "Upstairs: cardiology and dermatology. Same notes, same rules, every floor.", kiro: [-1.2, UP, VILLA_Z(7.2)], legs: () => (floorY > 1 ? [] : stairsUpLegs()) },
     { say: "And next door, Ghost Vet. Pets deserve the same care, so they get the same scribe.", kiro: [9, 0, VILLA_Z(-4)], outside: true, legs: () => [...toGround(), [P(0, EYE, VILLA_Z(1.4), 0, EYE, VILLA_Z(-4)), 1.0], [P(0.3, EYE, VILLA_Z(-13), 0, EYE, VILLA_Z(-20)), 1.8], [P(9, EYE, VILLA_Z(-17.5), 24, EYE, VILLA_Z(-12)), 1.6], [vetView(), 1.6]] },
   ];
   // The vet stop: out through the gate, along the pavement and up to the vet's front garden next door.
@@ -640,7 +637,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   story.innerHTML = `<small>What this clinic simulates</small><p>A doctor visit where nobody types. Ghost Scribe listens and writes the chart and the note.</p><b>The AI writes. A table of 20 fixed rules, each with an FDA source, decides the warnings. Never the AI.</b><ol><li>Pick a waiting patient</li><li>Listen: the chart fills as they talk</li><li>A risky medicine pair? See the rule that fired</li></ol>`;
   story.style.display = "none";
   host.appendChild(story);
-  const ROOMS: [string, number][] = [["Reception", 0], ["Exam room", 1], ["Rule Room", 2], ["Emergency", 3], ["Upstairs", 4]];
+  const ROOMS: [string, number][] = [["Reception", 0], ["Exam room", 1], ["Rule Room", 2]];
   let roomAt = "Reception";
   for (const [label, stop] of ROOMS) {
     const b = document.createElement("button");
@@ -651,6 +648,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       dropTour();
       atRule = false;
       roomAt = label;
+      navRule = label === "Rule Room" ? "R01" : null; // the rule of our story: warfarin with an NSAID
+      syncDrawers();
       glide(st.legs());
       floorY = st.kiro[1] > 1 ? UP : 0;
     });
@@ -664,8 +663,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   scene.add(ruleLight);
   let warnedRules = new Set<string>();
   let tourRule: string | null = null;
+  let navRule: string | null = null; // the Rooms menu opens one example drawer in the Rule Room
   const syncDrawers = () => {
-    for (const [id, m] of drawerGlow) m.visible = warnedRules.has(id) || tourRule === id;
+    for (const [id, m] of drawerGlow) m.visible = warnedRules.has(id) || tourRule === id || navRule === id;
   };
   // From a warning to its rule: a small button flies to the lit drawer and back to the visit.
   const ruleButton = document.createElement("button");
@@ -998,10 +998,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     ruleButton.style.display = showRule ? "" : "none";
     if (!showRule) atRule = false;
     else ruleButton.textContent = atRule ? "Back to the visit" : `See rule ${firstRule} in the Rule Room`;
-    showRuleCard(atRule && !path ? firstRule : undefined); // once the camera has arrived at the drawer
+    if (navRule && (shotName !== "lobby" || tourAt >= 0)) { navRule = null; syncDrawers(); }
+    showRuleCard(path ? undefined : atRule ? firstRule : navRule ?? undefined); // once the camera has arrived at the drawer
     // The fired rule's drawer slides out of the wall and breathes, with a warm light on it (Sena, 4 Dec: "the
     // room should matter more"): the one rule that decided the warning is the thing in the room you look at.
-    const focusPlate = atRule && firstRule ? drawerGlow.get(firstRule) : undefined;
+    const focusPlate = atRule && firstRule ? drawerGlow.get(firstRule) : navRule ? drawerGlow.get(navRule) : undefined;
     for (const plate of drawerGlow.values()) {
       const base = plate.userData.baseX as number;
       const want = plate === focusPlate ? base - 0.28 : base;
@@ -1024,7 +1025,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     }
     const navOn = tourAt < 0 && indoors() && !!villaBox;
     roomNav.style.display = navOn ? "" : "none";
-    story.style.display = tagsOn ? "" : "none";
+    story.style.display = tagsOn && roomAt === "Reception" ? "" : "none";
     if (navOn) for (const b of roomNav.children) (b as HTMLElement).dataset.on = b.textContent === roomAt ? "1" : "0";
     const showStair = tourAt < 0 && indoors() && !!villaBox && !path && moveDone(move, now);
     if (showStair) {
