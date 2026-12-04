@@ -657,6 +657,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   };
   let roomVoice: HTMLAudioElement | null = null;
   let kiroSayFrom = 0;
+  let roomWords: [number, number][] | null = null; // per-word timings of the room line's voice (scripts/kiro-words.py)
   const ROOMS: [string, number][] = [["Reception", 0], ["Exam room", 1], ["Rule Room", 2]];
   let roomAt = "Reception";
   for (const [label, stop] of ROOMS) {
@@ -673,6 +674,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       roomVoice = label === "Reception" || typeof Audio === "undefined" ? null : new Audio(`/voice/kiro/room-${label.split(" ")[0]!.toLowerCase()}.mp3`);
       void roomVoice?.play().catch(() => undefined);
       kiroSayFrom = nowSec();
+      roomWords = null;
+      if (roomVoice) {
+        const want = roomVoice;
+        void fetch(`/voice/kiro/room-${label.split(" ")[0]!.toLowerCase()}.words.json`).then((r) => (r.ok ? r.json() : null)).then((j: { words?: [number, number][] } | null) => { if (roomVoice === want && j?.words) roomWords = j.words; }).catch(() => undefined);
+      }
       navRule = label === "Rule Room" ? "R01" : null; // the rule of our story: warfarin with an NSAID
       syncDrawers();
       // The exam room is seen from its doorway with the front wall lifted (Sena, 4 Dec: "we picked the exam
@@ -1117,17 +1123,37 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     kiroSay.style.display = kiroLine ? "" : "none";
     if (!kiroLine) kiroSay.dataset.room = "";
     else {
-      // The line types out with Kiro's voice, word by word, not all at once (Sena, 4 Dec).
-      kiroSay.dataset.room = roomAt; // timed from the click, like the voice
+      // Karaoke, like the lobby subtitle (Sena, 4 Dec: "the word being said should turn yellow"): the whole line
+      // is shown, the word Kiro is saying is yellow, timed from the voice's own transcript when it has one.
+      kiroSay.dataset.room = roomAt;
       const words = kiroLine.split(" ");
-      const dur = roomVoice && Number.isFinite(roomVoice.duration) && roomVoice.duration > 0 ? roomVoice.duration : words.length * 0.33;
-      const n = reduced ? words.length : Math.min(words.length, Math.ceil(((now - kiroSayFrom) / dur) * words.length));
-      const shown = words.slice(0, n).join(" ");
+      let at: number;
+      const playing = !!roomVoice && !roomVoice.paused && !roomVoice.ended;
+      if (reduced) at = words.length;
+      else if (playing && roomWords && roomWords.length === words.length) {
+        const ms = roomVoice!.currentTime * 1000;
+        at = 0;
+        while (at + 1 < roomWords.length && roomWords[at + 1]![0] <= ms) at++;
+      } else if (roomVoice?.ended) at = words.length;
+      else {
+        const dur = roomVoice && Number.isFinite(roomVoice.duration) && roomVoice.duration > 0 ? roomVoice.duration : words.length * 0.33;
+        at = Math.min(words.length, Math.floor(((now - kiroSayFrom) / dur) * words.length));
+      }
+      const key = `${roomAt}:${at}`;
       const p = kiroSay.querySelector("p")!;
-      if (p.textContent !== shown) p.textContent = shown;
+      if (p.dataset.k !== key) {
+        p.dataset.k = key;
+        p.innerHTML = "";
+        words.forEach((w, i) => {
+          const sp = document.createElement("span");
+          sp.className = i < at ? "said" : i === at ? "now" : "next";
+          sp.textContent = (i ? " " : "") + w;
+          p.appendChild(sp);
+        });
+      }
     }
     if (greeterHome.lengthSq() > 0) greeter.position.lerp(kiroTo, reduced ? 1 : 0.05);
-    glowMat.opacity = reduced ? 0.75 : 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(now * 3.2));
+    glowMat.emissiveIntensity = reduced ? 0.55 : 0.4 + 0.3 * (0.5 + 0.5 * Math.sin(now * 3.2));
     const showTour = tourAt < 0 && indoors() && floorY < 1 && !path && moveDone(move, now) && greeterHome.lengthSq() > 0;
     if (showTour) {
       projected.copy(greeter.position).setY(greeter.position.y + 2.6).project(camera);
