@@ -414,26 +414,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
           m.group.add(hinge);
           doorLeaves.push({ hinge, side });
         }
-        // Upstairs, a cardiologist with a patient in office 0, seen through the upper-floor glass (Claude Code).
-        const off = m.group.getObjectByName("room_office_0");
-        if (off) {
-          const o = off.getWorldPosition(new THREE.Vector3());
-          const doc = person({ top: 0xffffff, trousers: 0x2f363c, hair: 0x3a2f28, coat: true, hairStyle: "long" });
-          doc.position.set(o.x, o.y, o.z - 0.9); m.group.parent?.add(doc);
-          const pat = person({ top: 0x6f8f8a, trousers: 0x3e4b5e, hair: 0x9c968f });
-          pat.position.set(o.x, o.y, o.z + 0.6); pat.rotation.y = Math.PI; m.group.parent?.add(pat);
-          upstairs.push(doc, pat);
-        }
-        // Dermatology (office 1) was empty (Sena): a dermatologist checking a patient's forearm.
-        const off1 = m.group.getObjectByName("room_office_1");
-        if (off1) {
-          const o = off1.getWorldPosition(new THREE.Vector3());
-          const doc = person({ top: 0xffffff, trousers: 0x40474d, hair: 0x1f1a17, coat: true, hairStyle: "bun" });
-          doc.position.set(o.x, o.y, o.z - 0.9); m.group.parent?.add(doc);
-          const pat = person({ top: 0xc98a6b, trousers: 0x2e3a4f, hair: 0x6b4a2f, hairStyle: "short" });
-          pat.position.set(o.x, o.y, o.z + 0.6); pat.rotation.y = Math.PI; m.group.parent?.add(pat);
-          upstairs.push(doc, pat);
-        }
+        // Single floor since 4 Dec (Sena: "make it one floor"): no upstairs offices, no people up there.
         const rec = m.group.getObjectByName("room_reception");
         if (rec) { greeter.position.copy(rec.getWorldPosition(new THREE.Vector3())); greeter.position.x += -0.35; scene.add(greeter); greeterHome.copy(greeter.position); kiroTo.copy(greeterHome); }
         m.group.getObjectByName("vet_door")?.getWorldPosition(vetPoint);
@@ -1057,7 +1038,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       Object.assign(hit.style, { left: `${Math.min(x0, x1)}px`, top: `${Math.min(y0, y1)}px`, width: `${Math.abs(x1 - x0)}px`, height: `${Math.abs(y1 - y0)}px` });
     }
     if (navOn) for (const b of roomNav.children) (b as HTMLElement).dataset.on = b.textContent === roomAt ? "1" : "0";
-    const showStair = tourAt < 0 && indoors() && !!villaBox && !path && moveDone(move, now);
+    const showStair: boolean = false; // single floor: no stairs (Sena, 4 Dec)
     if (showStair) {
       stairButton.textContent = floorY > 1 ? "Downstairs" : "Upstairs";
       projected.copy(stairPoint).setY(floorY > 1 ? UP + 1.2 : 2.2).project(camera);
