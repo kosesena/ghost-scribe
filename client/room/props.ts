@@ -236,7 +236,7 @@ export function buildRoom(): { group: THREE.Group; anchors: RoomAnchors } {
   const zMid = BACK_WALL_Z + D / 2;
 
   // Floor, back wall with a skirting board, side walls. The front is open.
-  part(g, box(W, 0.1, D, 0.01), material("satin", COLORS.floor), 0, -0.05, zMid);
+  part(g, box(W, 0.1, D, 0.01), material("satin", COLORS.floor), 0, -0.042, zMid); // top 8 mm above the villa ground, so the green lawn under it can no longer flicker through (Sena, 4 Dec)
   part(g, box(W, H, 0.1, 0.01), wall, 0, H / 2, BACK_WALL_Z - 0.05);
   part(g, box(W, 0.1, 0.03, 0.005), material("shell", COLORS.shell), 0, 0.05, BACK_WALL_Z + 0.015);
   part(g, box(0.1, H, D, 0.01), wall, -W / 2 - 0.05, H / 2, zMid);

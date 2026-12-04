@@ -548,6 +548,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   // Idle opens outside the villa (Sena, 24 Nov): the reception shot comes after "Enter the clinic".
   const firstShot = opts.shot === "lobby" ? "outside" : opts.shot;
   let current: Pose = SHOTS[firstShot];
+  let wideUntilWarn = false; // after Begin the camera holds the wide arrival until the first warning
   let move: CameraMove = startMove(current, firstShot, 0, true);
   // No walking through walls (Sena, 24 Nov): when the visitor looks around inside the villa, a ray from the
   // look-at point to the camera stops at the first visible wall or prop and the camera waits just in front
@@ -932,6 +933,10 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       if (on) doorButton.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
     } else doorButton.style.display = "none";
     const firstRule = [...warnedRules].sort()[0];
+    if (wideUntilWarn && firstRule && shotName === "live") {
+      wideUntilWarn = false; // the first warning: move in from the wide arrival to the close live shot
+      if (!userPosed && !path) move = startMove(current, "live", now, reduced);
+    }
     const showRule = !!firstRule && drawerGlow.has(firstRule) && (shotName === "live" || shotName === "note");
     ruleButton.style.display = showRule ? "" : "none";
     if (!showRule) atRule = false;
@@ -1137,6 +1142,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       reduced = reducedMotion;
       crowd.setReduced(reducedMotion);
       if (shot === "lobby" && shotName !== "lobby") crowd.reset(); // back to idle: small starting arrangement
+      const arriving = shot === "live" && shotName === "lobby"; // the patient walks in: start wide
+      wideUntilWarn = arriving;
       shotName = shot;
       crowdDriver.sync();
       showStatus();
@@ -1146,11 +1153,12 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       userPosed = false;
       path = null;
       dropTour();
-      move = startMove(current, shot === "lobby" ? "outside" : shot, nowSec(), reducedMotion);
+      move = startMove(current, shot === "lobby" ? "outside" : arriving ? "arrive" : shot, nowSec(), reducedMotion);
       panels.setShot(shot, reducedMotion);
     },
     setView(view, reducedMotion) {
       reduced = reducedMotion;
+      wideUntilWarn = false;
       outsideView = view === "outside";
       overviewOn = view === "overview";
       userPosed = false;

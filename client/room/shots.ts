@@ -7,7 +7,8 @@ export const CAMERA_VIEWS: readonly CameraView[] = ["live", "doctor", "door", "c
 /** Every named pose: the three model shots and the extra views. `live` is shared. */
 /** Villa approach (Sena, 24 Nov): idle opens on the garden ("outside"); "enter" walks in to reception. */
 export type Approach = "outside" | "enter" | "overview";
-export type PoseName = ShotName | CameraView | Approach;
+/** "arrive": the wide view of the whole exam room as the patient comes in (Sena, 4 Dec). */
+export type PoseName = ShotName | CameraView | Approach | "arrive";
 
 export interface Vec3 {
   x: number;
@@ -46,6 +47,9 @@ export const SHOTS: Record<PoseName, Pose> = {
   // Just inside the door, in the middle of the 7 m wide hall, so the visitor can turn all the way round.
   enter: { position: { x: 0.6, y: 1.65, z: VILLA_Z(1.6) }, target: { x: -2.2, y: 1.3, z: VILLA_Z(3.6) } },
   live: { position: { x: 0, y: 2.4, z: 5.0 }, target: { x: 0, y: 1.4, z: -1 } },
+  // Wide arrival: the whole room, ceiling lights to floor, while the visit starts; the camera moves in to `live`
+  // when the first warning fires, so the warning card is read up close (scene.ts, wideUntilWarn).
+  arrive: { position: { x: 0, y: 2.5, z: 8.0 }, target: { x: 0, y: 1.45, z: -1 } },
   note: { position: { x: 0, y: 2.1, z: 4.4 }, target: { x: 0, y: 1.5, z: 0.6 } },
   // Doctor's view: from the doctor's side of the room, behind and left of the seat, across the desk to the patient and the wall screen.
   // Far enough back that the doctor's speech bubble stays beyond the CSS3D near distance (tests/room-framing.test.ts).
