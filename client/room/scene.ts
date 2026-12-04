@@ -276,7 +276,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     const tag = document.createElement("button");
     tag.type = "button";
     tag.className = "room-patient-tag";
-    tag.innerHTML = `<b></b><span></span>`;
+    tag.innerHTML = `<b></b><span></span><i>Start visit ▸</i>`;
     tag.querySelector("b")!.textContent = w.name;
     tag.querySelector("span")!.textContent = w.why;
     tag.setAttribute("aria-label", `Check in ${w.name} (${w.why.toLowerCase()}) and start the recorded visit`);
@@ -633,6 +633,13 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   host.appendChild(roomNav);
   roomNav.addEventListener("pointerdown", (e) => e.stopPropagation());
   roomNav.addEventListener("wheel", (e) => e.stopPropagation());
+  // The one message of the project, said to the visitor in the lobby (Sena, 4 Dec: "what is the message,
+  // the user has to get it"): the AI writes the chart, a fixed rule table decides the warnings.
+  const story = document.createElement("aside");
+  story.className = "room-story";
+  story.innerHTML = `<small>What this clinic simulates</small><p>A doctor visit where nobody types. Ghost Scribe listens and writes the chart and the note.</p><b>The AI writes. A table of 20 fixed rules, each with an FDA source, decides the warnings. Never the AI.</b><ol><li>Pick a waiting patient</li><li>Listen: the chart fills as they talk</li><li>A risky medicine pair? See the rule that fired</li></ol>`;
+  story.style.display = "none";
+  host.appendChild(story);
   const ROOMS: [string, number][] = [["Reception", 0], ["Exam room", 1], ["Rule Room", 2], ["Emergency", 3], ["Upstairs", 4]];
   let roomAt = "Reception";
   for (const [label, stop] of ROOMS) {
@@ -1017,6 +1024,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     }
     const navOn = tourAt < 0 && indoors() && !!villaBox;
     roomNav.style.display = navOn ? "" : "none";
+    story.style.display = tagsOn ? "" : "none";
     if (navOn) for (const b of roomNav.children) (b as HTMLElement).dataset.on = b.textContent === roomAt ? "1" : "0";
     const showStair = tourAt < 0 && indoors() && !!villaBox && !path && moveDone(move, now);
     if (showStair) {

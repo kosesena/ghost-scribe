@@ -236,6 +236,8 @@ export const ROOM_CSS = `
 .room-patient-tag{position:absolute;left:0;top:0;z-index:3;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 22px rgba(40,30,80,.2);cursor:pointer;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;white-space:nowrap;transition:transform .15s}
 .room-patient-tag b{font-size:14px;font-weight:600;color:#2b2140}
 .room-patient-tag span{font-size:11px;letter-spacing:.06em;color:#7c5cd6;text-transform:uppercase}
+.room-story{position:absolute;right:18px;top:64px;z-index:3;max-width:330px;padding:14px 18px;border-radius:14px;background:rgba(20,28,46,.86);color:#fff;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.25);pointer-events:none}.room-story small{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#9fb3d9}.room-story p{margin:5px 0 8px;font-size:13.5px;line-height:1.45}.room-story b{display:block;font-size:14px;line-height:1.4;color:#ffd27a}.room-story ol{margin:8px 0 0;padding-left:20px;font-size:13px;line-height:1.6}
+.room-patient-tag i{margin-top:5px;padding:3px 10px;border-radius:999px;background:#0f6b5c;color:#fff;font-style:normal;font-size:11.5px;font-weight:600;letter-spacing:.02em}
 .room-patient-tag:hover{box-shadow:0 10px 26px rgba(80,50,160,.35);border-color:#7c5cd6}
 .room-patient-tag:focus-visible{outline:3px solid #7c5cd6;outline-offset:2px}
 /* In the room the waiting patients are the demo picker, so the list leaves the greeting (Sena). */
