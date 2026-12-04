@@ -688,7 +688,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   // Rule drawers (Sena: "connect it, make the drawer light up"): each drawer front in the Rule Room carries
   // a warm glow plate, lit while a warning with that rule id (R01..R20, shared/rules.ts) is on screen.
   const drawerGlow = new Map<string, THREE.Mesh>();
-  const glowMat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.7, depthWrite: false });
+  const glowMat = new THREE.MeshStandardMaterial({ color: 0xffc24a, emissive: 0xffa020, emissiveIntensity: 0.55, roughness: 0.5 }); // a solid lit drawer, not a see-through sheet
   const ruleLight = new THREE.PointLight(0xffc46b, 0, 4, 1.6);
   scene.add(ruleLight);
   let warnedRules = new Set<string>();
@@ -1037,9 +1037,15 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     const focusPlate = atRule && firstRule ? drawerGlow.get(firstRule) : navRule ? drawerGlow.get(navRule) : undefined;
     for (const plate of drawerGlow.values()) {
       const base = plate.userData.baseX as number;
-      const want = plate === focusPlate ? base - 0.28 : base;
-      plate.position.x += (want - plate.position.x) * 0.12;
-      plate.scale.setScalar(plate === focusPlate && !reduced ? 1.06 + Math.sin(now * 3) * 0.04 : 1);
+      // The drawer comes out as a solid box whose back stays in the cabinet (Sena, 4 Dec: "the yellow is in
+      // the air"): a thin plate slid forward read as floating, so the box grows in depth instead of moving.
+      const was = (plate.userData.out as number | undefined) ?? 0;
+      const next = was + ((plate === focusPlate ? 0.28 : 0) - was) * 0.12;
+      plate.userData.out = next;
+      plate.scale.set((0.05 + next) / 0.05, 1, 1);
+      plate.position.x = base - next / 2;
+      const pulse = plate === focusPlate && !reduced ? 1.03 + Math.sin(now * 3) * 0.02 : 1;
+      plate.scale.y = pulse; plate.scale.z = pulse;
     }
     if (focusPlate) ruleLight.position.set(focusPlate.position.x - 0.9, focusPlate.position.y + 0.4, focusPlate.position.z);
     ruleLight.intensity += ((focusPlate ? 6 : 0) - ruleLight.intensity) * 0.1;
