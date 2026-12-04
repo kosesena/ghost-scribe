@@ -193,8 +193,8 @@ export const ROOM_CSS = `
 .room-subtitle[data-who=doctor] .room-subtitle-who{color:#9fe3d6}
 .room-subtitle p{margin:0;font-size:26px;line-height:1.35;font-weight:600}
 .room-subtitle span.said{color:#fff}
-.room-subtitle span.now{color:#ffd400}
-.room-subtitle span.next{color:rgba(255,255,255,.55)}
+.room-subtitle span.now{color:#fff}
+.room-subtitle span.next{color:#fff} /* one steady colour (Sena, 4 Dec: the colours kept coming and going); only a warned drug turns red */
 /* Kiro's check-in line reads as Kiro speaking, not a footnote (Claude Code). */
 .room-lobby-overlay [role=status]{font-size:19px;line-height:1.35;color:#2b2140;font-weight:400;margin:6px 0 10px;text-shadow:0 0 14px rgba(167,139,250,.45)}
 /* Visit picker as pills (Sena: "what is Audio for Begin, and it looks bad"). Styling only: the radio
