@@ -196,6 +196,11 @@ export const ROOM_CSS = `
 .room-rule-button{position:absolute;right:18px;bottom:18px;z-index:4;padding:10px 18px 10px 32px;border:1px solid rgba(255,179,71,.7);border-radius:999px;background:rgba(255,255,255,.9);color:#1c2629;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(60,40,10,.18)}
 .room-rule-button::before{content:"";position:absolute;left:13px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:3px;background:#ffb347;box-shadow:0 0 10px #ffb347}
 .room-bubble{display:none!important}
+.room-nav{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:4;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(20,18,30,.55);backdrop-filter:blur(8px)}
+.room-nav button{border:0;background:transparent;color:#fff;font:600 13px system-ui,sans-serif;padding:7px 14px;border-radius:999px;cursor:pointer}
+.room-nav button:hover{background:rgba(255,255,255,.14)}
+.room-nav button[data-on="1"]{background:#fff;color:#1f1d26}
+.room-nav button:focus-visible{outline:2px solid #7fe8d6;outline-offset:2px}
 .room-rule-card{position:absolute;left:24px;top:50%;transform:translateY(-50%);z-index:4;width:min(380px,40%);padding:18px 20px;border-radius:16px;background:rgba(15,21,40,.92);color:#eef2fa;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;box-shadow:0 20px 50px rgba(10,10,30,.35);border:1px solid rgba(255,179,71,.45);animation:gs-pop .45s ease both}
 .room-rule-card .rc-top{display:flex;gap:8px;align-items:center;margin-bottom:10px}
 .room-rule-card .rc-id{font-size:22px;font-weight:800;letter-spacing:.08em;color:#ffcf6b}

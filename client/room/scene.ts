@@ -624,6 +624,31 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   // The vet stop: out through the gate, along the pavement and up to the vet's front garden next door.
   const vetView = (): Pose => P(vetPoint.x - 7, 3.0, vetPoint.z + 13, vetPoint.x, 1.8, vetPoint.z);
   let tourAt = -1;
+  // Rooms menu (Sena, 4 Dec: "once inside we must be able to visit the rooms"): one button per room, the
+  // same walk as the tour's stop for it, without Kiro talking. Shown inside the villa while no tour runs.
+  const roomNav = document.createElement("nav");
+  roomNav.className = "room-nav";
+  roomNav.setAttribute("aria-label", "Rooms");
+  roomNav.style.display = "none";
+  host.appendChild(roomNav);
+  roomNav.addEventListener("pointerdown", (e) => e.stopPropagation());
+  roomNav.addEventListener("wheel", (e) => e.stopPropagation());
+  const ROOMS: [string, number][] = [["Reception", 0], ["Exam room", 1], ["Rule Room", 2], ["Emergency", 3], ["Upstairs", 4]];
+  let roomAt = "Reception";
+  for (const [label, stop] of ROOMS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      const st = TOUR[stop]!;
+      dropTour();
+      atRule = false;
+      roomAt = label;
+      glide(st.legs());
+      floorY = st.kiro[1] > 1 ? UP : 0;
+    });
+    roomNav.appendChild(b);
+  }
   // Rule drawers (Sena: "connect it, make the drawer light up"): each drawer front in the Rule Room carries
   // a warm glow plate, lit while a warning with that rule id (R01..R20, shared/rules.ts) is on screen.
   const drawerGlow = new Map<string, THREE.Mesh>();
@@ -990,6 +1015,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       w.tag.style.display = on ? "" : "none";
       if (on) w.tag.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
     }
+    const navOn = tourAt < 0 && indoors() && !!villaBox;
+    roomNav.style.display = navOn ? "" : "none";
+    if (navOn) for (const b of roomNav.children) (b as HTMLElement).dataset.on = b.textContent === roomAt ? "1" : "0";
     const showStair = tourAt < 0 && indoors() && !!villaBox && !path && moveDone(move, now);
     if (showStair) {
       stairButton.textContent = floorY > 1 ? "Downstairs" : "Upstairs";
