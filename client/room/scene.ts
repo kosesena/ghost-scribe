@@ -653,6 +653,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     "Rule Room": "Each drawer is one rule: two medicines that are dangerous together, with its FDA source. The AI never decides a warning, only these drawers do. Open any drawer.",
   };
   let roomVoice: HTMLAudioElement | null = null;
+  let kiroSayFrom = 0;
   const ROOMS: [string, number][] = [["Reception", 0], ["Exam room", 1], ["Rule Room", 2]];
   let roomAt = "Reception";
   for (const [label, stop] of ROOMS) {
@@ -668,6 +669,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       roomVoice?.pause();
       roomVoice = label === "Reception" || typeof Audio === "undefined" ? null : new Audio(`/voice/kiro/room-${label.split(" ")[0]!.toLowerCase()}.mp3`);
       void roomVoice?.play().catch(() => undefined);
+      kiroSayFrom = nowSec();
       navRule = label === "Rule Room" ? "R01" : null; // the rule of our story: warfarin with an NSAID
       syncDrawers();
       // The exam room is seen from its doorway with the front wall lifted (Sena, 4 Dec: "we picked the exam
@@ -1094,7 +1096,17 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     examStart.style.display = inExam && !path && !!opts.onPatientChosen ? "" : "none";
     const kiroLine = navOn && shotName === "lobby" && !path ? KIRO_SAYS[roomAt] : undefined;
     kiroSay.style.display = kiroLine ? "" : "none";
-    if (kiroLine && kiroSay.dataset.room !== roomAt) { kiroSay.dataset.room = roomAt; kiroSay.querySelector("p")!.textContent = kiroLine; }
+    if (!kiroLine) kiroSay.dataset.room = "";
+    else {
+      // The line types out with Kiro's voice, word by word, not all at once (Sena, 4 Dec).
+      kiroSay.dataset.room = roomAt; // timed from the click, like the voice
+      const words = kiroLine.split(" ");
+      const dur = roomVoice && Number.isFinite(roomVoice.duration) && roomVoice.duration > 0 ? roomVoice.duration : words.length * 0.33;
+      const n = reduced ? words.length : Math.min(words.length, Math.ceil(((now - kiroSayFrom) / dur) * words.length));
+      const shown = words.slice(0, n).join(" ");
+      const p = kiroSay.querySelector("p")!;
+      if (p.textContent !== shown) p.textContent = shown;
+    }
     if (greeterHome.lengthSq() > 0) greeter.position.lerp(kiroTo, reduced ? 1 : 0.05);
     glowMat.opacity = reduced ? 0.75 : 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(now * 3.2));
     const showTour = tourAt < 0 && indoors() && floorY < 1 && !path && moveDone(move, now) && greeterHome.lengthSq() > 0;

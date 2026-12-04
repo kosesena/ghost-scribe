@@ -568,12 +568,15 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
       return { ...rest, noteStatus: "generating" };
     });
     const v = store.getState().visit;
-    if (deps.chartNoteOnly) {
+    const input = buildNoteInput(v.turns, v.chart, v.record, v.warningsShown);
+    // Recorded demo: the note the language model wrote for this visit, recorded once (data/demos/*/*.note.json)
+    // and assembled exactly like a live draft; with no recording, the chart note (Req 15.6).
+    const draft = await requestDraft(input);
+    if (deps.chartNoteOnly && !draft) {
+      if (store.getState().visit.state !== "ended") return;
       store.update((s) => ({ ...setNote(s, buildFallbackNote(s.visit)), noteStatus: "chart" })); // Req 15.6
       return;
     }
-    const input = buildNoteInput(v.turns, v.chart, v.record, v.warningsShown);
-    const draft = await requestDraft(input);
     const current = store.getState();
     if (current.visit.state !== "ended") return; // discarded or signed meanwhile
     if (draft) {

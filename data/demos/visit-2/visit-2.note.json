@@ -1,0 +1,82 @@
+{
+  "subjective": [
+    {
+      "text": "Reports sore throat for five days and pain with swallowing.",
+      "sources": [
+        {
+          "turnId": "t3"
+        }
+      ],
+      "evidence": "I've had a sore throat for five days, and it hurts to swallow."
+    },
+    {
+      "text": "Reports chills last night.",
+      "sources": [
+        {
+          "turnId": "t3"
+        }
+      ],
+      "evidence": "I had chills last night, too."
+    },
+    {
+      "text": "Reports asthma has been quiet and uses albuterol inhaler now and then.",
+      "sources": [
+        {
+          "turnId": "t7"
+        }
+      ],
+      "evidence": "No, I only use my albuterol inhaler now and then. It's been quiet."
+    },
+    {
+      "text": "Reports hives from penicillin years ago.",
+      "sources": [
+        {
+          "turnId": "t11"
+        }
+      ],
+      "evidence": "Right, I got hives from penicillin years ago."
+    }
+  ],
+  "objective": [
+    {
+      "text": "Throat is red; glands in the neck are swollen.",
+      "sources": [
+        {
+          "turnId": "t4"
+        }
+      ],
+      "evidence": "Your throat is red, and the glands in your neck are swollen."
+    },
+    {
+      "text": "Temperature 38.0.",
+      "sources": [
+        {
+          "turnId": "t4"
+        }
+      ],
+      "evidence": "Your temperature is 38.0."
+    }
+  ],
+  "assessment": [
+    {
+      "text": "I think this needs an antibiotic.",
+      "sources": [
+        {
+          "turnId": "t8"
+        }
+      ],
+      "evidence": "I think this needs an antibiotic."
+    }
+  ],
+  "plan": [
+    {
+      "text": "Call if the fever lasts beyond three days.",
+      "sources": [
+        {
+          "turnId": "t14"
+        }
+      ],
+      "evidence": "call me if the fever lasts beyond three days."
+    }
+  ]
+}

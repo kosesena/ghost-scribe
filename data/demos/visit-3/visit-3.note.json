@@ -1,0 +1,73 @@
+{
+  "subjective": [
+    {
+      "text": "Right knee soreness for two weeks, since restarting running.",
+      "sources": [
+        {
+          "turnId": "t3"
+        }
+      ],
+      "evidence": "My right knee has been sore for two weeks, ever since I started running again."
+    },
+    {
+      "text": "No swelling or locking; the knee aches when going down stairs.",
+      "sources": [
+        {
+          "turnId": "t5"
+        }
+      ],
+      "evidence": "No swelling and it doesn't lock. It only aches when I go down stairs."
+    },
+    {
+      "text": "No fever or other symptoms. Migraines have been quiet this month; still taking sertraline every morning.",
+      "sources": [
+        {
+          "turnId": "t7"
+        }
+      ],
+      "evidence": "No, nothing else. My migraines have been quiet this month, and I'm still taking my sertraline every morning."
+    }
+  ],
+  "objective": [
+    {
+      "text": "Blood pressure 118/76; pulse 72.",
+      "sources": [
+        {
+          "turnId": "t8"
+        }
+      ],
+      "evidence": "Your blood pressure is 118 over 76 and your pulse is 72."
+    },
+    {
+      "text": "Mild knee tenderness; no instability.",
+      "sources": [
+        {
+          "turnId": "t10"
+        }
+      ],
+      "evidence": "The knee shows mild tenderness and no instability."
+    }
+  ],
+  "assessment": [
+    {
+      "text": "This looks like a simple overuse strain.",
+      "sources": [
+        {
+          "turnId": "t10"
+        }
+      ],
+      "evidence": "This looks like a simple overuse strain."
+    }
+  ],
+  "plan": [
+    {
+      "text": "Follow up in two weeks to see how the knee is doing.",
+      "sources": [
+        {
+          "turnId": "t14"
+        }
+      ],
+      "evidence": "Let's meet again in two weeks to see how the knee is doing."
+    }
+  ]
+}

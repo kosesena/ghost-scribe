@@ -96,19 +96,24 @@ describe.each(DEMOS)("static replay of $id", (d) => {
     return { store, server, calls, p, pipeline, net, fetchSpy, turns };
   }
 
-  it("gives the golden result with no token, no WebSocket and the note built from the chart (Req 15.1, 15.6, 15.10, 8.7)", async () => {
+  it("gives the golden result with no token, no WebSocket and the recorded language-model note (Req 15.1, 15.6, 15.10, 8.7)", async () => {
     const { store, server, calls, pipeline, p, turns } = await run();
     expect(store.getState().visit.turns).toHaveLength(turns.length);
     expect(p.pos).toBe(turns[turns.length - 1]!.endMs); // delivered by the audio position, never ahead of it
     await pipeline.end();
     expect(p.stopped).toBe(true);
     const result = summarise(store);
-    expect(result).toEqual(golden(d.id));
+    // Same chart, warnings and record as the golden visit; the note is the recorded model draft, not the chart note.
+    expect({ ...result, note: undefined }).toEqual({ ...golden(d.id), note: undefined });
     expect(server.sockets).toHaveLength(0);
-    expect(calls.filter((u) => /token|\/api\/note$/.test(u))).toEqual([]);
+    expect(calls.filter((u) => /token/.test(u))).toEqual([]);
+    // The note draft is the one the model wrote for this visit, recorded in data/demos (4 Dec), served locally.
+    expect(calls.filter((u) => /\/api\/note$/.test(u))).toHaveLength(1);
     const s = store.getState();
     expect(s.visit.state).toBe("ended");
-    expect(s.noteStatus).toBe("chart");
+    expect(s.noteStatus).toBe("ready");
+    expect(s.visit.note!.assessment.length).toBeGreaterThan(0);
+    expect(s.visit.note!.plan.length).toBeGreaterThan(0);
     expect(s.noteError).toBeUndefined();
     expect(s.visit.note).toBeDefined();
   });

@@ -11,6 +11,8 @@ export interface StaticDemoData {
   idCards: IdCard[];
   turns: Record<string, IncomingTurn[]>;
   patches: Record<string, DemoPatches>;
+  /** The note draft the language model wrote for each demo visit, recorded once (scripts/record-demo-notes.ts). */
+  notes?: Record<string, unknown>;
   /** URL of each demo WAV (a hashed asset of the build). */
   audio: Record<string, string>;
 }
@@ -25,7 +27,7 @@ const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 /** A fetch for the app's own routes. The data is a parameter so a test can pass the real files without the flag. */
-export function createStaticFetch(data: Pick<StaticDemoData, "records" | "idCards" | "patches">): StaticApi {
+export function createStaticFetch(data: Pick<StaticDemoData, "records" | "idCards" | "patches" | "notes">): StaticApi {
   let demo: string | undefined;
   const handle = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const raw = typeof input === "string" ? input : "href" in input ? input.href : input.url;
@@ -43,6 +45,12 @@ export function createStaticFetch(data: Pick<StaticDemoData, "records" | "idCard
       if (typeof turnId !== "string") return jsonResponse({ error: "invalid request" }, 400);
       const stored = demo === undefined ? undefined : data.patches[demo];
       return jsonResponse(stored && Object.hasOwn(stored, turnId) ? stored[turnId] : {}); // no stored patch: nothing to add
+    }
+    if (pathname === "/api/note" && method === "POST") {
+      // Kept for scripts/record-demo-notes.ts, which reads the note input of a finished recorded visit.
+      (globalThis as { __demoNoteInput?: unknown }).__demoNoteInput = init?.body;
+      const stored = demo === undefined ? undefined : data.notes?.[demo];
+      return stored ? jsonResponse(stored) : jsonResponse({ error: "no recorded note" }, 404);
     }
     // Signing keeps the note in the browser: the store already holds it, so there is nothing to write (Req 15.7).
     if (pathname === "/api/notes" && method === "POST") return jsonResponse({ saved: true });
@@ -64,6 +72,7 @@ export function staticDemoData(): StaticDemoData {
   const cards = import.meta.glob("../data/idcards/*.json", { eager: true, import: "default" });
   const turns = import.meta.glob("../data/demos/*/*.turns.json", { eager: true, import: "default" });
   const patches = import.meta.glob("../data/demos/*/*.patches.json", { eager: true, import: "default" });
+  const notes = import.meta.glob("../data/demos/*/*.note.json", { eager: true, import: "default" });
   const audio = import.meta.glob("../data/demos/*/*.wav", { eager: true, query: "?url", import: "default" });
   const sorted = <T>(files: Record<string, T>) => Object.keys(files).sort().map((k) => files[k]);
   const ids = DEMOS.map((d) => d.id);
@@ -73,6 +82,7 @@ export function staticDemoData(): StaticDemoData {
     idCards: z.array(IdCardSchema).parse(sorted(cards)),
     turns: Object.fromEntries(ids.map((id) => [id, DemoTurnsSchema.parse(t[id])])),
     patches: Object.fromEntries(ids.map((id) => [id, DemoPatchesSchema.parse(p[id])])),
+    notes: byDemo(notes),
     audio: Object.fromEntries(ids.map((id) => [id, a[id] as string])),
   };
 }

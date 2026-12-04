@@ -1,0 +1,82 @@
+{
+  "subjective": [
+    {
+      "text": "Reports headache and fever for three days.",
+      "sources": [
+        {
+          "turnId": "t3"
+        }
+      ],
+      "evidence": "I've had a headache and a fever for three days now."
+    },
+    {
+      "text": "Headache is present all day, mostly behind the eyes; reports aching all over.",
+      "sources": [
+        {
+          "turnId": "t5"
+        }
+      ],
+      "evidence": "It's there all day, mostly behind my eyes. I ache all over, too."
+    },
+    {
+      "text": "Reports a little cough and no trouble breathing.",
+      "sources": [
+        {
+          "turnId": "t7"
+        }
+      ],
+      "evidence": "Just a little cough. No trouble breathing."
+    },
+    {
+      "text": "Reports taking warfarin five milligrams every evening and lisinopril in the morning.",
+      "sources": [
+        {
+          "turnId": "t11"
+        }
+      ],
+      "evidence": "Yes, five milligrams every evening, and my lisinopril in the morning."
+    }
+  ],
+  "objective": [
+    {
+      "text": "Temperature: 38.4 degrees.",
+      "sources": [
+        {
+          "turnId": "t8"
+        }
+      ],
+      "evidence": "Your temperature is 38.4 degrees"
+    },
+    {
+      "text": "Heart rate: 88.",
+      "sources": [
+        {
+          "turnId": "t8"
+        }
+      ],
+      "evidence": "your heart rate is 88"
+    }
+  ],
+  "assessment": [
+    {
+      "text": "Mild fever.",
+      "sources": [
+        {
+          "turnId": "t10"
+        }
+      ],
+      "evidence": "It's a mild fever."
+    }
+  ],
+  "plan": [
+    {
+      "text": "Check in again in three days.",
+      "sources": [
+        {
+          "turnId": "t14"
+        }
+      ],
+      "evidence": "Let's check in again in three days."
+    }
+  ]
+}
