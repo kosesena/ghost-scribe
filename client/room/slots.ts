@@ -196,6 +196,16 @@ export const ROOM_CSS = `
 .room-rule-button{position:absolute;right:18px;bottom:18px;z-index:4;padding:10px 18px 10px 32px;border:1px solid rgba(255,179,71,.7);border-radius:999px;background:rgba(255,255,255,.9);color:#1c2629;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(60,40,10,.18)}
 .room-rule-button::before{content:"";position:absolute;left:13px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:3px;background:#ffb347;box-shadow:0 0 10px #ffb347}
 .room-bubble{display:none!important}
+.room-rule-card{position:absolute;left:24px;top:50%;transform:translateY(-50%);z-index:4;width:min(380px,40%);padding:18px 20px;border-radius:16px;background:rgba(15,21,40,.92);color:#eef2fa;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;box-shadow:0 20px 50px rgba(10,10,30,.35);border:1px solid rgba(255,179,71,.45);animation:gs-pop .45s ease both}
+.room-rule-card .rc-top{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.room-rule-card .rc-id{font-size:22px;font-weight:800;letter-spacing:.08em;color:#ffcf6b}
+.room-rule-card .rc-sev{font-size:11px;font-weight:800;letter-spacing:.16em;padding:3px 8px;border-radius:5px;background:#ff4d57;color:#fff}
+.room-rule-card .rc-moderate{background:#ffb347;color:#2a1700}
+.room-rule-card .rc-pair{font-size:19px;font-weight:700;line-height:1.3}
+.room-rule-card .rc-pair span{color:#ff8a8c;margin:0 4px}
+.room-rule-card .rc-risk{font-size:17px;color:#ffb3b5;margin:6px 0 12px;font-weight:600}
+.room-rule-card .rc-src{font-size:12px;color:#aab6cc;line-height:1.4}
+.room-rule-card .rc-foot{font-size:12px;color:#7fe8d6;margin-top:12px;padding-top:10px;border-top:1px solid rgba(160,190,255,.2)}
 .room-subtitle{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);z-index:3;width:min(900px,86%);text-align:center;pointer-events:none;font-family:system-ui,sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.9)}
 .room-subtitle-who{display:inline-block;margin-bottom:4px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#fff;opacity:.85}
 .room-subtitle[data-who=doctor] .room-subtitle-who{color:#9fe3d6}

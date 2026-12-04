@@ -11,6 +11,7 @@ import { buildAmbulanceGlass } from "./vehicles";
 import { createVillaSource, disposeVilla, villaMessage, type VillaState } from "./villa";
 import { createEntrance } from "./entrance";
 import { buildKiroFigure } from "./kiroFigure";
+import { RULES } from "../../shared/rules";
 import { dragPose, lookPose, walkPose, insideBox, wheelFactor, zoomPose } from "./orbit";
 import { createPortraitMaker } from "./portrait";
 import { createPanels3D } from "./panels3d";
@@ -464,6 +465,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
           a.getWorldPosition(plate.position);
           plate.position.x -= 0.03; // just proud of the drawer front, facing the room
           plate.visible = false;
+          plate.userData.baseX = plate.position.x;
           scene.add(plate);
           drawerGlow.set(`R${String(i).padStart(2, "0")}`, plate);
         }
@@ -626,6 +628,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   // a warm glow plate, lit while a warning with that rule id (R01..R20, shared/rules.ts) is on screen.
   const drawerGlow = new Map<string, THREE.Mesh>();
   const glowMat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.7, depthWrite: false });
+  const ruleLight = new THREE.PointLight(0xffc46b, 0, 4, 1.6);
+  scene.add(ruleLight);
   let warnedRules = new Set<string>();
   let tourRule: string | null = null;
   const syncDrawers = () => {
@@ -639,6 +643,27 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   host.appendChild(ruleButton);
   ruleButton.addEventListener("pointerdown", (e) => e.stopPropagation());
   let atRule = false;
+  // At the Rule Room, the lit rule says what it is (Sena, 4 Dec: "this room should be better, what is this?"):
+  // a card with the rule's two sides, severity, risk and public source, and the line that it is a fixed table.
+  const ruleCard = document.createElement("div");
+  ruleCard.className = "room-rule-card";
+  ruleCard.style.display = "none";
+  host.appendChild(ruleCard);
+  let ruleCardFor = "";
+  const showRuleCard = (id: string | undefined) => {
+    const rule = id ? RULES.find((x) => x.id === id) : undefined;
+    if (!rule) { ruleCard.style.display = "none"; ruleCardFor = ""; return; }
+    ruleCard.style.display = "";
+    if (ruleCardFor === rule.id) return;
+    ruleCardFor = rule.id;
+    const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    const side = (t: string) => esc(t === "nsaid" ? "NSAIDs (ibuprofen, naproxen…)" : t === "ssri" ? "SSRIs" : t.charAt(0).toUpperCase() + t.slice(1));
+    ruleCard.innerHTML = `<div class="rc-top"><span class="rc-id">${esc(rule.id)}</span><span class="rc-sev rc-${rule.severity}">${rule.severity === "high" ? "HIGH" : "MODERATE"}</span></div>`
+      + `<div class="rc-pair">${side(rule.a)} <span>+</span> ${side(rule.b)}</div>`
+      + `<div class="rc-risk">${esc(rule.risk)}</div>`
+      + `<div class="rc-src">Source: ${esc(rule.source)}</div>`
+      + `<div class="rc-foot">One of ${RULES.length} fixed rules. The language model fills the chart; this table alone decides the warning.</div>`;
+  };
   ruleButton.addEventListener("click", () => {
     if (atRule) {
       atRule = false;
@@ -941,6 +966,18 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     ruleButton.style.display = showRule ? "" : "none";
     if (!showRule) atRule = false;
     else ruleButton.textContent = atRule ? "Back to the visit" : `See rule ${firstRule} in the Rule Room`;
+    showRuleCard(atRule && !path ? firstRule : undefined); // once the camera has arrived at the drawer
+    // The fired rule's drawer slides out of the wall and breathes, with a warm light on it (Sena, 4 Dec: "the
+    // room should matter more"): the one rule that decided the warning is the thing in the room you look at.
+    const focusPlate = atRule && firstRule ? drawerGlow.get(firstRule) : undefined;
+    for (const plate of drawerGlow.values()) {
+      const base = plate.userData.baseX as number;
+      const want = plate === focusPlate ? base - 0.28 : base;
+      plate.position.x += (want - plate.position.x) * 0.12;
+      plate.scale.setScalar(plate === focusPlate && !reduced ? 1.06 + Math.sin(now * 3) * 0.04 : 1);
+    }
+    if (focusPlate) ruleLight.position.set(focusPlate.position.x - 0.9, focusPlate.position.y + 0.4, focusPlate.position.z);
+    ruleLight.intensity += ((focusPlate ? 6 : 0) - ruleLight.intensity) * 0.1;
     const showWaiting = shotName === "lobby" && !!villaBox && !!opts.onPatientChosen;
     const tagsOn = showWaiting && tourAt < 0 && indoors() && floorY < 1 && !path && moveDone(move, now);
     for (const w of waiting) {
