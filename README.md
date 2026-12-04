@@ -1,5 +1,9 @@
 # Ghost Scribe
 
+![Ghost Scribe: the haunted villa clinic](docs/img/gs_8.jpg)
+
+<p><img src="docs/img/gs_20.jpg" width="49%"> <img src="docs/img/gs_60.jpg" width="49%"></p>
+
 **Live demo:** https://ghost-scribe-clinic.vercel.app (recorded visits, no microphone, no key)
 
 **Demo video (3 min):** https://youtu.be/S3l3o5Qw768
