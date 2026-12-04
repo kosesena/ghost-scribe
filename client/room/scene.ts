@@ -612,7 +612,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const greeterHome = new THREE.Vector3();
   const TOUR: Stop[] = [
     { say: "Welcome. I'm Kiro. I check you in from your ID, so nobody queues at a desk.", kiro: [-2.4, 0, VILLA_Z(2.6)], legs: () => [...toGround(), [SHOTS.enter, 1.2]] },
-    { say: "Exam Room 1. Dr. Nord listens to you; I write the note and flag risky medicine pairs from a rule table.", kiro: [-2.3, 0, VILLA_Z(6.2)], legs: () => [...toGround(), [PV(0.5, EYE, VILLA_Z(2.6), -6.5, 1.4, VILLA_Z(9.5)), 1.6]] },
+    { say: "Exam Room 1. Dr. Nord listens to you; I write the note and flag risky medicine pairs from a rule table.", kiro: [-2.2, 0, VILLA_Z(6.9)], legs: () => [...toGround(), [PV(1.0, EYE, VILLA_Z(7.95), -6.5, 1.4, VILLA_Z(7.95)), 1.6]] },
     { say: "The Rule Room. Each drawer is one rule of our medicine table, R01 to R20. When a warning shows up in the exam room, the drawer of the rule that fired lights up here. No guessing, no black box: you can always point at the rule.", kiro: [5.0, 0, VILLA_Z(11.2)], demoRule: "R05",
       legs: () => [...toGround(), [PV(1.4, EYE, VILLA_Z(10), 6, EYE, VILLA_Z(9.9)), 1], [PV(4.2, EYE, VILLA_Z(9.9), 9.4, 1.3, VILLA_Z(9.1)), 1], [PV(4.4, EYE, VILLA_Z(9.1), 9.4, 1.3, VILLA_Z(9.05)), 1]] },
     { say: "And next door, Ghost Vet. Pets deserve the same care, so they get the same scribe.", kiro: [9, 0, VILLA_Z(-4)], outside: true, legs: () => [...toGround(), [PV(0, EYE, VILLA_Z(1.4), 0, EYE, VILLA_Z(-4)), 1.0], [PV(0.3, EYE, VILLA_Z(-13), 0, EYE, VILLA_Z(-20)), 1.8], [PV(9, EYE, VILLA_Z(-17.5), 24, EYE, VILLA_Z(-12)), 1.6], [vetView(), 1.6]] },
@@ -677,7 +677,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       syncDrawers();
       // The exam room is seen from its doorway with the front wall lifted (Sena, 4 Dec: "we picked the exam
       // room and it only shows a door"): Dr. Nord at the desk, and one button to start the story visit.
-      glide(label === "Exam room" ? [...toGround(), [PV(0.5, EYE, VILLA_Z(2.6), -6.5, 1.4, VILLA_Z(9.5)), 1.3], [SHOTS.live, 1.1]]
+      glide(label === "Exam room" ? [...toGround(), [PV(1.0, EYE, VILLA_Z(7.95), -6.5, 1.4, VILLA_Z(7.95)), 1.1], [PV(-2.4, EYE, VILLA_Z(7.95), -6.5, 1.3, VILLA_Z(9.5)), 0.9], [SHOTS.live, 1.1]] // to its side door (Blender y 7.5-8.4), then the visit view
         // Rule Room from its front corner, looking across the room at the drawers (Sena: "it feels low and cramped").
         : label === "Rule Room" ? [...toGround(), [PV(2.3, EYE, VILLA_Z(10), 6, EYE, VILLA_Z(10)), 1.1], [PV(4.4, 1.8, VILLA_Z(10), 9.4, 1.45, VILLA_Z(9.25)), 1.1]] // in through the door (Blender y 9.5-10.5), not through the wall
         : st.legs());
