@@ -1235,7 +1235,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     if (!reduced) halloween.update(now);
     if (poolSound && poolArmed) {
       const d = camera.position.distanceTo(poolAt);
-      const v = d <= 3 ? 1 : d >= 12 ? 0 : 1 - (d - 3) / 9;
+      // Indoors the walls keep the pool out (Sena, 4 Dec: "is that water I keep hearing?").
+      const v = indoors() ? 0 : d <= 3 ? 1 : d >= 12 ? 0 : 1 - (d - 3) / 9;
       poolSound.volume = Math.min(1, v * v * 0.6);
     }
     const body = greeter.children[0]!;
