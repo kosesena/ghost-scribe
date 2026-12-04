@@ -638,6 +638,17 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   examStart.addEventListener("pointerdown", (e) => e.stopPropagation());
   examStart.addEventListener("click", () => opts.onPatientChosen?.("p1", true));
   host.appendChild(examStart);
+  // Kiro speaks in every room, one short line in place of the big greeting (Sena, 4 Dec: "Kiro should talk
+  // in the rooms").
+  const kiroSay = document.createElement("div");
+  kiroSay.className = "room-kiro-say";
+  kiroSay.innerHTML = `<i>Kiro</i><p></p>`;
+  kiroSay.style.display = "none";
+  host.appendChild(kiroSay);
+  const KIRO_SAYS: Record<string, string> = {
+    "Exam room": "This is Dr. Nord's room. Ghost Scribe listens to the visit and fills the wall chart while they talk, so the doctor never types. Press the button and Maria comes in.",
+    "Rule Room": "Each drawer is one rule: two medicines that are dangerous together, with its FDA source. The AI never decides a warning, only these drawers do. Open any drawer.",
+  };
   const ROOMS: [string, number][] = [["Reception", 0], ["Exam room", 1], ["Rule Room", 2]];
   let roomAt = "Reception";
   for (const [label, stop] of ROOMS) {
@@ -1070,6 +1081,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     const inExam = roomAt === "Exam room" && tourAt < 0 && indoors() && shotName === "lobby";
     if (examFront) examFront.visible = shotName === "lobby" && !overviewOn && !inExam;
     examStart.style.display = inExam && !path && !!opts.onPatientChosen ? "" : "none";
+    const kiroLine = navOn && shotName === "lobby" && !path ? KIRO_SAYS[roomAt] : undefined;
+    kiroSay.style.display = kiroLine ? "" : "none";
+    if (kiroLine && kiroSay.dataset.room !== roomAt) { kiroSay.dataset.room = roomAt; kiroSay.querySelector("p")!.textContent = kiroLine; }
     if (greeterHome.lengthSq() > 0) greeter.position.lerp(kiroTo, reduced ? 1 : 0.05);
     glowMat.opacity = reduced ? 0.75 : 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(now * 3.2));
     const showTour = tourAt < 0 && indoors() && floorY < 1 && !path && moveDone(move, now) && greeterHome.lengthSq() > 0;
