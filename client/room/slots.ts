@@ -177,7 +177,8 @@ export const ROOM_CSS = `
 .room-bubble[data-who=patient]::before{content:"Patient";color:${MUTED}}
 .room-bubble[data-partial=true]{font-style:italic}
 .room-bubble[data-partial=true]::after{content:"";display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:${MUTED}}
-.room-note{padding:20px 26px;background:#fff;font-size:${NOTE_FONT_PX}px}
+.room-note{padding:20px 26px;background:#fff;font-size:${NOTE_FONT_PX}px;overflow:hidden!important}
+.room-warning{overflow:hidden!important}
 .room-note h2{color:${TEAL};font-size:${NOTE_FONT_PX}px}
 /* Note sheet as a clean clinical document (Sena, 4 Dec: "its design is awful"): no boxed fields, section titles
    as small caps with a rule, each line a quiet editable row that shows a frame only when focused. */

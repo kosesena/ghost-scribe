@@ -80,7 +80,16 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
     for (const col of [chart, recordCol]) {
       col.style.zoom = "1";
       const room = col.clientHeight, need = col.scrollHeight;
-      if (need > room + 1 && room > 0) col.style.zoom = String(Math.max(0.7, room / need));
+      if (need > room + 1 && room > 0) col.style.zoom = String(Math.max(0.45, room / need));
+    }
+    // No scrolling anywhere (Sena, 4 Dec: "I don't want any screen you have to scroll"): the note sheet and the
+    // warning card zoom their content down until it fits the box, like the wall columns.
+    for (const boxEl of [note, warning]) {
+      const inner = boxEl.firstElementChild as HTMLElement | null;
+      if (!inner) continue;
+      inner.style.zoom = "1";
+      const room = boxEl.clientHeight, need = boxEl.scrollHeight;
+      if (need > room + 1 && room > 0) inner.style.zoom = String(Math.max(0.45, (room / need) * 0.98));
     }
   };
   let fitQueued = false;
@@ -90,7 +99,7 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
     requestAnimationFrame(() => { fitQueued = false; fit(); });
   };
   const fitWatch = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(queueFit);
-  fitWatch?.observe(wallEl, { childList: true, subtree: true, characterData: true });
+  
 
   const camPos = new THREE.Vector3(), camDir = new THREE.Vector3(), cardPos = new THREE.Vector3();
   // Floating warning above the desk (billboard).
@@ -101,6 +110,7 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
   // Note sheet: a thin white box in the scene and the editor panel in front of it.
   const note = box("room-panel room-note", NOTE_SHEET);
   const sheetObj = place(cssScene, note, NOTE_SHEET, anchors.desk);
+  for (const el of [wallEl, note, warning]) fitWatch?.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
   const sheetGeo = new THREE.BoxGeometry(NOTE_SHEET.world.w + 0.1, NOTE_SHEET.world.h + 0.1, 0.02);
   const sheetMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const sheetBox = new THREE.Mesh(sheetGeo, sheetMat);
