@@ -6,8 +6,8 @@ Reads the lines from the code so voice and text cannot drift apart: the dialogue
 client/room/KiroDialogue.tsx), the "could not match" line (CHOICE_LINE in shared/checkin.ts) and one welcome per
 synthetic patient record in data/patients ("Welcome, <name>. <doctor>, <room>.", as buildGreeting says it).
 Writes client/public/voice/kiro/<voice>.mp3, which KiroDialogue plays when the line shows. Kiro's voice is
-AssemblyAI's "aai-annabelle" (young, high, bright), picked by Sena from nine samples after ElevenLabs' Jessica
-sounded like a stock AI assistant. The same AssemblyAI account already transcribes the visit. The key is
+AssemblyAI's "aai-yasmin", picked by Sena on 4 Dec from fourteen samples (before that "aai-annabelle", and
+before that ElevenLabs' Jessica, which sounded like a stock AI assistant). The same AssemblyAI account already transcribes the visit. The key is
 ASSEMBLYAI_API_KEY from this repo's .env.local; it is never printed. Existing files are kept unless --force. Written by Claude Code.
 """
 import json
@@ -20,7 +20,7 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "client" / "public" / "voice" / "kiro"
 KEY_NAME = "ASSEMBLYAI_API_KEY"  # read from .env.local, never printed
-VOICE = "aai-annabelle"  # AssemblyAI library voice: young woman, American, high-pitched
+VOICE = "aai-yasmin"  # AssemblyAI library voice, picked by Sena on 4 Dec from fourteen samples (was aai-annabelle)
 
 
 def key() -> str:
