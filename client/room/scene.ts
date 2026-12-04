@@ -34,7 +34,7 @@ export interface SceneOptions {
   /** Called when Kiro's tour starts (true) or ends (false), so the greeting can step aside. */
   onTour?: (active: boolean) => void;
   /** A waiting patient in the reception was clicked: the app checks them in and starts their demo visit. */
-  onPatientChosen?: (id: WaitingPatientId) => void;
+  onPatientChosen?: (id: WaitingPatientId, start?: boolean) => void;
 }
 
 export interface RoomScene {
@@ -630,6 +630,14 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   story.innerHTML = `<small>What this clinic simulates</small><p>A doctor visit where nobody types. Ghost Scribe listens and writes the chart and the note.</p><b>The AI writes. A table of 20 fixed rules, each with an FDA source, decides the warnings. Never the AI.</b><ol><li>Pick a waiting patient</li><li>Listen: the chart fills as they talk</li><li>A risky medicine pair? See the rule that fired</li></ol>`;
   story.style.display = "none";
   host.appendChild(story);
+  const examStart = document.createElement("button");
+  examStart.type = "button";
+  examStart.className = "room-exam-start";
+  examStart.innerHTML = `<b>Dr. Nord's exam room</b><span>Start Maria's visit ▸</span>`;
+  examStart.style.display = "none";
+  examStart.addEventListener("pointerdown", (e) => e.stopPropagation());
+  examStart.addEventListener("click", () => opts.onPatientChosen?.("p1", true));
+  host.appendChild(examStart);
   const ROOMS: [string, number][] = [["Reception", 0], ["Exam room", 1], ["Rule Room", 2]];
   let roomAt = "Reception";
   for (const [label, stop] of ROOMS) {
@@ -643,7 +651,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       roomAt = label;
       navRule = label === "Rule Room" ? "R01" : null; // the rule of our story: warfarin with an NSAID
       syncDrawers();
-      glide(st.legs());
+      // The exam room is seen from its doorway with the front wall lifted (Sena, 4 Dec: "we picked the exam
+      // room and it only shows a door"): Dr. Nord at the desk, and one button to start the story visit.
+      glide(label === "Exam room" ? [...toGround(), [P(0, EYE, VILLA_Z(9.0), 0, 1.4, VILLA_Z(15)), 1.3], [SHOTS.live, 1.1]] : st.legs());
       floorY = st.kiro[1] > 1 ? UP : 0;
     });
     roomNav.appendChild(b);
@@ -1057,7 +1067,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     const ceiling = outsideView || indoors();
     for (const r of villaRoofs) r.visible = ceiling;
     for (const u of upstairs) u.visible = ceiling;
-    if (examFront) examFront.visible = shotName === "lobby" && !overviewOn;
+    const inExam = roomAt === "Exam room" && tourAt < 0 && indoors() && shotName === "lobby";
+    if (examFront) examFront.visible = shotName === "lobby" && !overviewOn && !inExam;
+    examStart.style.display = inExam && !path && !!opts.onPatientChosen ? "" : "none";
     if (greeterHome.lengthSq() > 0) greeter.position.lerp(kiroTo, reduced ? 1 : 0.05);
     glowMat.opacity = reduced ? 0.75 : 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(now * 3.2));
     const showTour = tourAt < 0 && indoors() && floorY < 1 && !path && moveDone(move, now) && greeterHome.lengthSq() > 0;

@@ -19,7 +19,7 @@ export interface RoomViewProps extends PanelData {
   /** Called once the visitor is inside the villa (door button, zoom in, or "Enter the clinic"): check-in stage. */
   onEnterClinic?: () => void;
   /** Kiro's dialogue (Claude Code): a waiting patient was picked; the app checks them in with their card. */
-  onPatientChosen?: (id: WaitingId) => void;
+  onPatientChosen?: (id: WaitingId, start?: boolean) => void;
   /** The patient picked from the waiting line, once checked in; Begin then plays their recorded visit. */
   chosenPatient?: WaitingId;
   onBeginChosen?: () => void;
@@ -88,7 +88,7 @@ export function RoomView({ model, cameraRequest, night = false, onFallback, onEn
           onPause: () => fps.reset(),
           onEnter: () => setInside(true),
           onTour: (active) => setTouring(active),
-          ...(pickRef.current ? { onPatientChosen: (id: WaitingId) => pickRef.current?.(id) } : {}),
+          ...(pickRef.current ? { onPatientChosen: (id: WaitingId, start?: boolean) => pickRef.current?.(id, start) } : {}),
         });
         sceneRef.current = scene;
         scene.setModel(modelRef.current, reduced);

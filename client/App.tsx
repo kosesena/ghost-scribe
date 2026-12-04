@@ -68,8 +68,11 @@ function LiveApp({ staticDemo }: { staticDemo?: StaticDemo }) {
     p2: { record: "p2-tomas-okafor", demo: "visit-2" },
     p3: { record: "p3-priya-nandakumar", demo: "visit-3" },
   };
-  const choosePatient = (id: WaitingId) => {
+  // From the exam room, one button checks the patient in and starts the visit (Sena, 4 Dec).
+  const [startWanted, setStartWanted] = useState(false);
+  const choosePatient = (id: WaitingId, start = false) => {
     const w = WAITING[id];
+    if (start) setStartWanted(true);
     const record = state.records.find((r) => r.id === w.record);
     const card = record && state.idCards.find((c) => c.idNumber === record.idNumber);
     setChosen(id);
@@ -87,6 +90,11 @@ function LiveApp({ staticDemo }: { staticDemo?: StaticDemo }) {
     const id = (Object.keys(WAITING) as WaitingId[]).find((k) => WAITING[k].record === matchedRecord);
     if (id && id !== chosen) { setChosen(id); setDemo(WAITING[id].demo); }
   }, [matchedRecord]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!startWanted || !chosen || matchedRecord !== WAITING[chosen].record || demo !== WAITING[chosen].demo) return;
+    setStartWanted(false);
+    void begin();
+  }, [startWanted, matchedRecord, demo, chosen]); // eslint-disable-line react-hooks/exhaustive-deps
   const fail = (err: unknown) =>
     store.update((s) => ({ ...s, error: err instanceof DemoError ? err.message : "The demo could not start." }));
   // Only the audio source differs between live and demo; the pipeline cannot tell them apart (Req 8.5).
