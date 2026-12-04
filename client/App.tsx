@@ -79,6 +79,14 @@ function LiveApp({ staticDemo }: { staticDemo?: StaticDemo }) {
       pipeline.scanCard(card);
     }
   };
+  // A patient checked in by scanning their ID card gets the same "Go to the exam room" step as one picked from
+  // the waiting line (Sena, 4 Dec: after "Room 2" nothing told the visitor where to go).
+  const matchedRecord = state.checkIn.result?.kind === "match" ? state.checkIn.result.record.id : undefined;
+  useEffect(() => {
+    if (!matchedRecord) return;
+    const id = (Object.keys(WAITING) as WaitingId[]).find((k) => WAITING[k].record === matchedRecord);
+    if (id && id !== chosen) { setChosen(id); setDemo(WAITING[id].demo); }
+  }, [matchedRecord]); // eslint-disable-line react-hooks/exhaustive-deps
   const fail = (err: unknown) =>
     store.update((s) => ({ ...s, error: err instanceof DemoError ? err.message : "The demo could not start." }));
   // Only the audio source differs between live and demo; the pipeline cannot tell them apart (Req 8.5).

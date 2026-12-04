@@ -46,11 +46,22 @@ export function buildKiroFigure(height = 0.98, base = 1.1, tint = 0x8b5cf6): Kir
   }
   // Mouth under the eyes: an oval that opens with the voice (scale.y), hidden while Kiro is silent.
   const ex = ((EYES[0]![0] + EYES[1]![2]) / 2) * height, ey = base + (EYES[0]![1] * height) - 0.075;
-  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), new THREE.MeshBasicMaterial({ color: 0x3a1430 }));
-  mouth.scale.set(0.07, 0.001, 0.02);
+  // A happy open mouth (Sena, 4 Dec: "it talks as if it were sad"): the lower half of a disc, flat on top and
+  // round below, so however wide the voice opens it the shape stays a smile, never an "o".
+  const mouth = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24, Math.PI, Math.PI), new THREE.MeshBasicMaterial({ color: 0x3a1430 }));
+  mouth.scale.set(0.08, 0.001, 1);
   mouth.position.set(ex, ey, front + 0.004);
   mouth.visible = false;
   body.add(mouth);
+  // Soft pink cheeks just outside and below the eyes: a friendly face even when the mouth is closed.
+  const blush = new THREE.MeshBasicMaterial({ color: 0xff9fc0, transparent: true, opacity: 0.45, depthWrite: false });
+  for (const [x0, , x1] of EYES) {
+    const c = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), blush);
+    const cx = ((x0 + x1) / 2) * height + (x0 < 0.1 ? -0.05 : 0.05);
+    c.scale.set(0.055, 0.03, 1);
+    c.position.set(cx, ey + 0.005, front + 0.003);
+    body.add(c);
+  }
   // Arms: soft white nubs pivoting at the shoulders, mostly inside the body at rest so the logo silhouette holds.
   const arms: THREE.Group[] = [];
   for (const side of [-1, 1]) {

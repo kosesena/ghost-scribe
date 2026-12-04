@@ -43,6 +43,9 @@ export function RoomView({ model, cameraRequest, night = false, onFallback, onEn
   // Kiro greets only inside (Sena, 24 Nov): the greeting shows after "Enter the clinic", not on the garden view.
   const [inside, setInside] = useState(false);
   const [touring, setTouring] = useState(false); // Kiro's tour card replaces the greeting while it runs
+  // After the tour Kiro does not introduce itself again: the greeting reopens at the menu (Sena, 4 Dec).
+  const [greeted, setGreeted] = useState(false);
+  useEffect(() => { if (touring) setGreeted(true); }, [touring]);
   useEffect(() => {
     if (model.shot === "lobby") setInside(false); // back to the lobby starts outside again
   }, [model.shot]);
@@ -168,6 +171,7 @@ export function RoomView({ model, cameraRequest, night = false, onFallback, onEn
             {...(chosenPatient ? { chosen: chosenPatient } : {})}
             onMeetPatients={() => sceneRef.current?.lookAtPatients()}
             onTour={() => sceneRef.current?.startTour()}
+            startAt={greeted ? "menu" : "hello"}
             onTalking={(on) => sceneRef.current?.setKiroTalking?.(on)}
             onGesture={(g) => sceneRef.current?.kiroGesture?.(g)}
             onLevel={(l) => sceneRef.current?.setKiroLevel?.(l)}

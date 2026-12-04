@@ -17,6 +17,8 @@ interface Props {
   chosen?: WaitingId;
   onMeetPatients: () => void;
   onTour: () => void;
+  /** Where the greeting opens: "menu" once Kiro has already said hello (after the tour). */
+  startAt?: "hello" | "menu";
   reducedMotion: boolean;
   /** Kiro is speaking (its line is playing, or typing out when there is no audio). */
   onTalking?: (talking: boolean) => void;
@@ -125,8 +127,8 @@ function useVoice(name: string | undefined, onLevel?: (level: number) => void): 
   return { playing, progress };
 }
 
-export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMeetPatients, onTour, reducedMotion, onTalking, onGesture, onLevel }: Props) {
-  const [step, setStep] = useState<Step>("hello");
+export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMeetPatients, onTour, startAt = "hello", reducedMotion, onTalking, onGesture, onLevel }: Props) {
+  const [step, setStep] = useState<Step>(startAt);
   const result = checkIn.state.result;
   // A scan or a patient pick moves the dialogue to Kiro's welcome for that record.
   useEffect(() => {

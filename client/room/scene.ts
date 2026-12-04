@@ -1090,9 +1090,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     mouthK += (level - mouthK) * 0.45;
     const mouth = body.userData.mouth as THREE.Mesh | undefined;
     if (mouth) {
-      mouth.visible = talkK > 0.05 && mouthK > 0.03;
-      mouth.scale.y = 0.012 + mouthK * 0.075;
-      mouth.scale.x = 0.07 - mouthK * 0.015;
+      mouth.visible = talkK > 0.05; // a small smile for the whole line, wider on loud words
+      mouth.scale.y = 0.035 + mouthK * 0.11; // half a disc: the visible height is half of this
+      mouth.scale.x = 0.08 - mouthK * 0.01;
     }
     if (!reduced) body.scale.set(1 - mouthK * 0.025, 1 + mouthK * 0.04, 1);
     if (!reduced && talkK > 0.01) body.rotation.x += talkK * 0.05 * Math.sin(now * 6.5);
