@@ -501,7 +501,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     // Inside the villa the exam room's walls are also the building's walls: cut them away only while the
     // camera is inside the villa's ground floor (x -10..10, back wall to front door, below the roof).
     const inVilla = !villaGroup || (Math.abs(c.x - VILLA_DX) < 10 && c.z > BACK_WALL_Z && c.z < VILLA_Z(0) && c.y < 3.6);
-    const hidden = { back: inVilla && c.z < BACK_WALL_Z, left: inVilla && c.x < -WALL_X, right: inVilla && c.x > WALL_X };
+    const hidden = { back: inVilla && c.z < BACK_WALL_Z, left: inVilla && c.x < -WALL_X, right: !villaGroup && c.x > WALL_X }; // in the villa the right wall faces the hall: never cut away, or the hall sees into the room
     for (const { mesh, side } of sides) mesh.visible = !hidden[side];
     if (wallPanel) (wallPanel as THREE.Object3D).visible = !hidden.back;
   };
