@@ -22,6 +22,9 @@ export function NoteEditor({
   return (
     <section aria-label="Note" className="panel panel-note">
       <h2>Note</h2>
+      {note && noteStatus === "ready" && (
+        <p className="note-origin">Drafted by the AI from the conversation; each line keeps the sentence it came from. The warnings are written by code, from the rule table.</p>
+      )}
       {generating && <p role="status">Writing the note. You can keep reading the transcript and chart.</p>}
       {noteError && !generating && <p role="alert">{noteError}</p>}
       {noteStatus === "chart" && !generating && (
@@ -63,6 +66,7 @@ export function NoteEditor({
       {note && (
         <div role="group" aria-label="Warnings in this visit">
           <h3>Warnings</h3>
+          <p className="note-origin">From the rule table, never from the AI.</p>
           {note.warnings.length === 0 ? (
             <p>None</p>
           ) : (
