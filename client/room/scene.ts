@@ -679,7 +679,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       // room and it only shows a door"): Dr. Nord at the desk, and one button to start the story visit.
       glide(label === "Exam room" ? [...toGround(), [PV(0.5, EYE, VILLA_Z(2.6), -6.5, 1.4, VILLA_Z(9.5)), 1.3], [SHOTS.live, 1.1]]
         // Rule Room from its front corner, looking across the room at the drawers (Sena: "it feels low and cramped").
-        : label === "Rule Room" ? [...toGround(), [PV(1.4, EYE, VILLA_Z(10), 6, EYE, VILLA_Z(9.9)), 1], [PV(3.95, 1.8, VILLA_Z(6.95), 9.4, 1.45, VILLA_Z(9.6)), 1.2]]
+        : label === "Rule Room" ? [...toGround(), [PV(2.3, EYE, VILLA_Z(10), 6, EYE, VILLA_Z(10)), 1.1], [PV(4.4, 1.8, VILLA_Z(10), 9.4, 1.45, VILLA_Z(9.25)), 1.1]] // in through the door (Blender y 9.5-10.5), not through the wall
         : st.legs());
       floorY = st.kiro[1] > 1 ? UP : 0;
     });
