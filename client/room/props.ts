@@ -367,7 +367,7 @@ function sinkCorner(): THREE.Group {
   // Sharps bin: yellow body, red lid, the clinical colour code.
   part(s, box(0.2, 0.24, 0.16, 0.02), material("shell", COLORS.sharps), 0.36, 0.99, -0.06);
   part(s, box(0.22, 0.04, 0.18, 0.015), material("shell", COLORS.sharpsLid), 0.36, 1.13, -0.06);
-  part(s, box(0.36, 0.5, 0.02, 0.01), material("shell", 0xd8dcdc), -0.15, 1.75, -0.27); // mirror
+  // No mirror over the basin (Sena, 4 Dec: it did not suit the clinic in any form we tried).
   s.position.set(-2.7, 0, BACK_WALL_Z + 0.3);
   return s;
 }

@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import { CHIEF_COMPLAINT_KEY, medicationKey, symptomKey, vitalKey } from "../../shared/chart";
+import { Interactions } from "./DrugWeb";
 import { GuardPills } from "./GuardPills";
 import { plainButton, toggle, useProvenance } from "./provenance";
 import type { PanelData } from "./types";
@@ -7,13 +8,15 @@ import type { PanelData } from "./types";
 // Light entry animation for items that arrive after the first render. Switched off by reduced motion.
 const ENTER_CSS = `@keyframes gs-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .gs-enter{animation:gs-enter .35s ease-out both}
-@media (prefers-reduced-motion: reduce){.gs-enter{animation:none}}`;
+@media (prefers-reduced-motion: reduce){.gs-enter{animation:none}}
+.chart-ix{display:none}
+.chart-col-h{font-size:.75em;letter-spacing:.12em;text-transform:uppercase;margin:8px 0 2px;opacity:.7}`;
 
 /**
  * The chart view is derived only from the merged chart (Req 5.10). The only state is which keys were there at
  * the first render, so later arrivals can animate; it never feeds back into the chart.
  */
-export function Chart({ visit, onRemoveItem, dropped }: PanelData) {
+export function Chart({ visit, onRemoveItem, dropped, warnings, interactions = false }: PanelData & { interactions?: boolean }) {
   const c = visit.chart;
   const { selection, select } = useProvenance();
   const initial = useRef<Set<string> | null>(null);
@@ -67,6 +70,11 @@ export function Chart({ visit, onRemoveItem, dropped }: PanelData) {
       <style>{ENTER_CSS}</style>
       <h2>Chart</h2>
       <GuardPills dropped={dropped} />
+      {/* Four boxes on the wall (Sena, 4 Dec: "split the board in four, the most important in each"): the record
+          is the first, then complaint, vitals, and medicines with what the rule table found. */}
+      <div className="chart-cols">
+      <div className="chart-col">
+      <h3 className="chart-col-h">Complaint</h3>
       {cc ? (
         <p {...rowProps(CHIEF_COMPLAINT_KEY, cc.sourceTurnIds)}>
           {item(CHIEF_COMPLAINT_KEY, cc.sourceTurnIds, `Chief complaint ${cc.text}`, <>Chief complaint: {cc.text}</>)}
@@ -84,6 +92,9 @@ export function Chart({ visit, onRemoveItem, dropped }: PanelData) {
           );
         })}
       </ul>
+      </div>
+      <div className="chart-col">
+      <h3 className="chart-col-h">Vitals</h3>
       <ul aria-label="Vitals">
         {c.vitals.map((v) => {
           const key = vitalKey(v);
@@ -94,6 +105,9 @@ export function Chart({ visit, onRemoveItem, dropped }: PanelData) {
           );
         })}
       </ul>
+      </div>
+      <div className="chart-col chart-col-meds">
+      <h3 className="chart-col-h">Medicines</h3>
       <ul aria-label="Medications">
         {c.medications.map((m) => {
           const key = medicationKey(m);
@@ -114,6 +128,9 @@ export function Chart({ visit, onRemoveItem, dropped }: PanelData) {
           );
         })}
       </ul>
+      {interactions && <Interactions warnings={warnings} />}
+      </div>
+      </div>
     </section>
   );
 }

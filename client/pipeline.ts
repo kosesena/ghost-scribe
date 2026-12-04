@@ -493,10 +493,16 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
         connection: "listening",
       }));
       try {
-        await audio.start((frame) => {
-          visitClock.addMs(pcmMs(frame.length));
-          client.sendAudio(frame);
-        });
+        // A recorded visit ends itself when its audio does (Sena, 4 Dec: "it showed the interactions, then what?"):
+        // a moment for the last line, then the same End as the button, so the SOAP note follows. The microphone
+        // never ends by itself; the doctor presses End visit.
+        await audio.start(
+          (frame) => {
+            visitClock.addMs(pcmMs(frame.length));
+            client.sendAudio(frame);
+          },
+          "replay" in opts && opts.player ? () => void setTimeout(() => void end(), 2000) : undefined, // wall clock, not the visit clock
+        );
       } catch (err) {
         // Mic denied or absent (Req 2.12): back to idle, with the reason.
         await client.terminate();

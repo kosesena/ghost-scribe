@@ -187,7 +187,7 @@ export function RoomView({ model, cameraRequest, night = false, onFallback, onEn
         <>
 
           {createPortal(<Transcript {...data} />, slots.transcript)}
-          {createPortal(<Chart {...data} />, slots.chart)}
+          {createPortal(<Chart {...data} interactions />, slots.chart)}
           {createPortal(<RecordPanel {...data} />, slots.record)}
           {createPortal(<ProfileCard {...data} portraitUrl={portraitUrl} />, slots.profile)}
           {data.warnings.length > 0 && createPortal(<WarningBanner {...data} />, slots.warning)}

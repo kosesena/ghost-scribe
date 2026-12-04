@@ -179,6 +179,14 @@ export const ROOM_CSS = `
 .room-bubble[data-partial=true]::after{content:"";display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:${MUTED}}
 .room-note{padding:20px 26px;background:#fff;font-size:${NOTE_FONT_PX}px}
 .room-note h2{color:${TEAL};font-size:${NOTE_FONT_PX}px}
+/* Note sheet as a clean clinical document (Sena, 4 Dec: "its design is awful"): no boxed fields, section titles
+   as small caps with a rule, each line a quiet editable row that shows a frame only when focused. */
+.room-note{background:#fbfaf7!important;border-radius:10px;box-shadow:0 20px 50px rgba(20,20,40,.25);font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;color:#1f1d26}
+.room-note h2{letter-spacing:.24em;text-transform:uppercase;font-size:.8em!important;margin:0 0 4px}
+.room-note h3{font-size:.62em!important;letter-spacing:.2em;text-transform:uppercase;color:#6b6780;margin:18px 0 6px;padding-bottom:4px;border-bottom:1px solid rgba(31,29,38,.12);font-weight:700}
+.room-note textarea{border:0!important;background:transparent!important;resize:none;padding:2px 4px!important;margin:0!important;line-height:1.35;color:#1f1d26;border-radius:4px;min-height:0!important;field-sizing:content}
+.room-note textarea:focus{outline:2px solid rgba(14,107,99,.45);background:#fff!important}
+.room-note p{font-size:.7em;color:#6b6780}
 .room-door-button{position:absolute;left:0;top:0;z-index:3;padding:10px 20px 10px 34px;border:1px solid rgba(255,255,255,0.7);border-radius:999px;background:linear-gradient(135deg,rgba(124,92,214,0.92),rgba(31,122,110,0.92));color:#fff;font:600 15px/1 system-ui,sans-serif;letter-spacing:0.02em;cursor:pointer;box-shadow:0 8px 24px rgba(40,30,80,0.35);white-space:nowrap}
 .room-door-button::before{content:"";position:absolute;left:14px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,0.8);animation:room-door-pulse 1.6s ease-out infinite}
 .room-door-button:hover{filter:brightness(1.08)}
@@ -297,6 +305,34 @@ export const ROOM_CSS = `
 .room-wall button{background:rgba(255,255,255,.08)!important;color:#e6ecf7!important;border:1px solid rgba(200,215,255,.3)!important;border-radius:999px!important}
 .room-wall mark{background:#ffd400;color:#1a1300}
 .room-warning,.room-bubble{transition:opacity .35s ease}
+/* Wall chart, 4 Dec (Sena: "B, but like A"): three columns in large type, the medicines as a drug web with a
+   red link for each warning. The medication list stays in the DOM for assistive tech, off screen. */
+/* Four equal boxes (Sena, 4 Dec): patient | complaint | vitals | medicines and interactions. The record column
+   is the first box; the chart's three columns are the other three. */
+.room-wall{grid-template-columns:minmax(0,1fr) minmax(0,3.05fr)!important;gap:0!important}
+.room-wall>div:last-child{order:-1;border-left:0!important;padding-left:0!important;border-right:1px solid rgba(160,190,255,.22);padding-right:14px}
+.room-wall>div:nth-child(2){padding-left:14px!important}
+.room-wall .panel-chart>h2{display:none}
+.room-wall .chart-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;height:100%}
+.room-wall .chart-col{padding:0 14px;border-left:1px solid rgba(160,190,255,.22);min-width:0}
+.room-wall .chart-col:first-child{border-left:0;padding-left:0}
+.room-wall .chart-col-h{font-size:11px!important;letter-spacing:.22em!important;color:#7fe8d6!important;opacity:1;margin:0 0 6px!important;font-weight:700}
+.room-wall .chart-col>p{font-size:1.15em!important;font-weight:600!important;color:#fff!important;margin:0 0 6px!important;line-height:1.25}
+.room-wall .chart-col ul[aria-label]{flex-direction:column;flex-wrap:nowrap;gap:3px;margin:0}
+.room-wall .chart-col ul[aria-label] li{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;font-size:1em;animation:gs-pop .5s ease both}
+.room-wall .chart-col ul[aria-label] li button{background:transparent!important;border:0!important;padding:0!important;text-align:left}
+.room-wall .chart-col ul[aria-label=Symptoms] li::before{content:"•";color:#a78bfa;margin-right:6px}
+.room-wall .chart-col ul[aria-label=Vitals] li{font-size:1.45em!important;font-weight:600;line-height:1.2}
+.room-wall .chart-col ul[aria-label=Medications] li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffc45e;margin-right:7px;vertical-align:1px}
+.room-wall .chart-ix{display:block;margin-top:8px}
+.room-wall .chart-ix-row{border-radius:8px;padding:5px 8px;margin-top:5px;background:rgba(255,77,87,.16);border:1px solid rgba(255,77,87,.65);animation:gs-pop .5s ease both}
+.room-wall .chart-ix-moderate{background:rgba(255,179,71,.12);border-color:rgba(255,179,71,.6)}
+.room-wall .chart-ix-head{display:flex;gap:6px;align-items:center;font-size:10px;letter-spacing:.14em;font-weight:800}
+.room-wall .chart-ix-badge{background:#ff4d57;color:#fff;border-radius:4px;padding:1px 5px}
+.room-wall .chart-ix-moderate .chart-ix-badge{background:#ffb347;color:#2a1700}
+.room-wall .chart-ix-rule{color:#ffb3b5}
+.room-wall .chart-ix-drugs{font-weight:700;color:#fff;text-transform:capitalize;margin-top:2px}
+.room-wall .chart-ix-risk{color:#ffd0d1;font-size:.92em}
 `;
 
 /**
