@@ -49,21 +49,28 @@ export function ControlBar({ state, stage, view, onToggleView, connection, onCam
     <header className="gs-bar">
       <h1>Ghost Scribe</h1>
       <span className="gs-tag">Demo</span>
+      {/* Only the controls that do something now (Sena, 4 Dec: "this navbar is bad: demo, begin, end visit..."). */}
       <div role="group" aria-label="Visit controls" className="gs-visit">
-        {stage !== "outside" && (
-          <button type="button" className="gs-primary" disabled={live || state === "ended" || !onBegin} onClick={onBegin}>
+        {stage !== "outside" && !live && state !== "ended" && onBegin && (
+          <button type="button" className="gs-primary" onClick={onBegin}>
             Begin
           </button>
         )}
-        <button type="button" disabled={!live || !onEnd} onClick={onEnd}>
-          End visit
-        </button>
-        <button type="button" disabled={!live || !onSwap} onClick={onSwap}>
-          Swap speakers
-        </button>
-        <button type="button" disabled={state === "idle" || live || !onLobby} onClick={onLobby}>
-          Back to lobby
-        </button>
+        {live && onEnd && (
+          <button type="button" className="gs-primary" onClick={onEnd}>
+            End visit
+          </button>
+        )}
+        {live && onSwap && (
+          <button type="button" onClick={onSwap}>
+            Swap speakers
+          </button>
+        )}
+        {state !== "idle" && !live && onLobby && (
+          <button type="button" onClick={onLobby}>
+            Back to lobby
+          </button>
+        )}
       </div>
       <span className="gs-grow" />
       <details className="gs-menu" ref={menu}>
@@ -97,10 +104,12 @@ export function ControlBar({ state, stage, view, onToggleView, connection, onCam
           </div>
         </div>
       </details>
-      <span className="gs-status" title={connection}>
-        <span className="gs-dot" aria-hidden="true" />
-        {connection}
-      </span>
+      {live && (
+        <span className="gs-status" title={connection}>
+          <span className="gs-dot" aria-hidden="true" />
+          {connection}
+        </span>
+      )}
       <span className="gs-note">Synthetic data only. Not for clinical use.</span>
     </header>
   );

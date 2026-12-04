@@ -37,6 +37,10 @@ def lines() -> dict[str, str]:
     dialogue = (ROOT / "client" / "room" / "KiroDialogue.tsx").read_text()
     for text, voice in re.findall(r'text:\s*"((?:[^"\\]|\\.)*)",\s*voice:\s*"([\w-]+)"', dialogue):
         out[voice] = text.replace('\\"', '"')
+    # Kiro's one line per room (KIRO_SAYS in client/room/scene.ts), spoken when the Rooms menu goes there.
+    scene = (ROOT / "client" / "room" / "scene.ts").read_text()
+    for room, text in re.findall(r'^\s*"(Exam room|Rule Room)":\s*"((?:[^"\\]|\\.)*)"', scene, re.M):
+        out["room-" + room.split()[0].lower()] = text
     m = re.search(r'CHOICE_LINE\s*=\s*"([^"]+)"', (ROOT / "shared" / "checkin.ts").read_text())
     if m:
         out["choice"] = m.group(1)

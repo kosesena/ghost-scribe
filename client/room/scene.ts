@@ -226,6 +226,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     const text = shotName === "lobby" ? villaMessage(villaState) : "";
     statusLine.textContent = text;
     statusLine.style.display = text ? "" : "none";
+    // While the villa loads, a full curtain instead of the bare placeholder lobby (Sena, 4 Dec: "it looks like
+    // this for a while when it opens").
+    statusLine.classList.toggle("room-curtain", villaState.status === "loading" && !!text);
   };
   showStatus();
   let villaGroup: THREE.Object3D | undefined;
@@ -636,7 +639,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   examStart.innerHTML = `<b>Dr. Nord's exam room</b><span>Start Maria's visit ▸</span>`;
   examStart.style.display = "none";
   examStart.addEventListener("pointerdown", (e) => e.stopPropagation());
-  examStart.addEventListener("click", () => opts.onPatientChosen?.("p1", true));
+  examStart.addEventListener("click", () => { roomVoice?.pause(); opts.onPatientChosen?.("p1", true); });
   host.appendChild(examStart);
   // Kiro speaks in every room, one short line in place of the big greeting (Sena, 4 Dec: "Kiro should talk
   // in the rooms").
@@ -649,6 +652,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     "Exam room": "This is Dr. Nord's room. Ghost Scribe listens to the visit and fills the wall chart while they talk, so the doctor never types. Press the button and Maria comes in.",
     "Rule Room": "Each drawer is one rule: two medicines that are dangerous together, with its FDA source. The AI never decides a warning, only these drawers do. Open any drawer.",
   };
+  let roomVoice: HTMLAudioElement | null = null;
   const ROOMS: [string, number][] = [["Reception", 0], ["Exam room", 1], ["Rule Room", 2]];
   let roomAt = "Reception";
   for (const [label, stop] of ROOMS) {
@@ -660,11 +664,18 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       dropTour();
       atRule = false;
       roomAt = label;
+      // Kiro's line for the room, in Kiro's voice (public/voice/kiro/room-*.mp3, scripts/kiro-voice.py).
+      roomVoice?.pause();
+      roomVoice = label === "Reception" || typeof Audio === "undefined" ? null : new Audio(`/voice/kiro/room-${label.split(" ")[0]!.toLowerCase()}.mp3`);
+      void roomVoice?.play().catch(() => undefined);
       navRule = label === "Rule Room" ? "R01" : null; // the rule of our story: warfarin with an NSAID
       syncDrawers();
       // The exam room is seen from its doorway with the front wall lifted (Sena, 4 Dec: "we picked the exam
       // room and it only shows a door"): Dr. Nord at the desk, and one button to start the story visit.
-      glide(label === "Exam room" ? [...toGround(), [P(0, EYE, VILLA_Z(9.0), 0, 1.4, VILLA_Z(15)), 1.3], [SHOTS.live, 1.1]] : st.legs());
+      glide(label === "Exam room" ? [...toGround(), [P(0, EYE, VILLA_Z(9.0), 0, 1.4, VILLA_Z(15)), 1.3], [SHOTS.live, 1.1]]
+        // Rule Room from its front corner, looking across the room at the drawers (Sena: "it feels low and cramped").
+        : label === "Rule Room" ? [...toGround(), [P(1.4, EYE, VILLA_Z(3.5), 6, EYE, VILLA_Z(3.4)), 1], [P(3.95, 1.8, VILLA_Z(0.45), 9.4, 1.45, VILLA_Z(3.1)), 1.2]]
+        : st.legs());
       floorY = st.kiro[1] > 1 ? UP : 0;
     });
     roomNav.appendChild(b);

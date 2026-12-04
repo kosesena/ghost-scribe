@@ -209,7 +209,7 @@ describe("room view wiring (9.16 to 9.22)", () => {
     await waitFor(() => expect(screen.getByRole("region", { name: "Transcript" })).toBeTruthy());
     expect(container.querySelector("aside")).toBeNull();
     const seq = [
-      screen.getByRole("button", { name: "Begin" }),
+      screen.getByRole("button", { name: "End visit" }),
       screen.getByRole("region", { name: "Transcript" }),
       screen.getByRole("region", { name: "Chart" }),
       screen.getByRole("region", { name: "Patient record" }),
@@ -325,7 +325,8 @@ describe("room view wiring (9.16 to 9.22)", () => {
     const f = fakeScene();
     render(<Harness load={f.load} start="listening" />);
     const check = () => {
-      for (const name of ["Begin", "End visit", "Swap speakers", "Back to lobby"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+      // Only the controls that act now: a live visit can be ended or have its speakers swapped.
+      for (const name of ["End visit", "Swap speakers"]) expect(screen.getByRole("button", { name })).toBeTruthy();
       expect(screen.getByText("Demo")).toBeTruthy();
       expect(screen.getByText(/Synthetic data only/)).toBeTruthy();
       expect(screen.getByText(/Connection:/)).toBeTruthy();
