@@ -460,7 +460,7 @@ export function buildHalloween(): Halloween {
   }
   // Sweets on the reception coffee table in front of the armchairs (top at 0.44 m).
   const bowl = candyBowl();
-  bowl.position.copy(at(2.1, 2.0, 0.44));
+  bowl.position.copy(at(0, 10.635, 0.44)); // the coffee table moved with the armchairs to the back wall
   g.add(bowl);
   // And outside (Sena: "outside too", then "a table, not on the bench"): a small round garden table in front
   // of the pergola bench, between the two seats at x 7.0 and 8.7 (villa.blend bench_1, bench_2), on the
