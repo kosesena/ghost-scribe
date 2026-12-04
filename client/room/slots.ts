@@ -108,7 +108,7 @@ export const ROOM_CSS = `
 .room-wall>div:nth-child(2),.room-wall>div:last-child>*{background:rgba(255,255,255,.78);border:1px solid rgba(124,92,214,.12)!important;border-radius:16px;padding:12px 14px!important;box-shadow:0 6px 18px rgba(60,40,90,.07)}
 .room-wall>div:last-child{border-left:0!important;padding-left:0!important}
 .room-wall>div:last-child{opacity:0;transform:translateY(10px) scale(.98);filter:blur(3px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.9,.3,1.1),filter .6s ease}
-.room-wall.is-seated>div:last-child{opacity:1;transform:none;filter:none}
+.room-wall.is-seated.is-named>div:last-child{opacity:1;transform:none;filter:none}
 @media (prefers-reduced-motion: reduce){.room-wall>div:last-child{transition:none}}
 .room-wall h2{display:flex;align-items:center;gap:8px;color:#5b4a8f!important;letter-spacing:.12em}
 .room-wall h2::before{content:"";width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#7c5cd6,${TEAL});box-shadow:0 0 0 4px rgba(124,92,214,.12)}

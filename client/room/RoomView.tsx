@@ -123,6 +123,17 @@ export function RoomView({ model, cameraRequest, night = false, onFallback, onEn
 
   // The portrait follows the open record: drawn by the scene when a record opens, dropped when it goes.
   const recordId = data.visit.record?.id;
+  // The record projects when the patient says their name (Sena, 26 Nov: "when the patient says her name it
+  // should appear on the screen behind"), or after a few turns if the name never comes up.
+  const fullName = data.visit.record?.fullName ?? "";
+  const nameSaid =
+    fullName !== "" &&
+    (data.visit.turns.some((t) => fullName.toLowerCase().split(/\s+/).some((part) => part.length > 2 && t.text.toLowerCase().includes(part))) ||
+      data.visit.turns.length >= 4);
+  useEffect(() => {
+    const wall = slots?.record.parentElement?.parentElement;
+    wall?.classList.toggle("is-named", nameSaid);
+  }, [slots, nameSaid]);
   const showCard = recordId !== undefined && data.visit.state !== "idle";
   useEffect(() => {
     setPortraitUrl(showCard && slots ? sceneRef.current?.portrait(recordId) : undefined);

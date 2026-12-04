@@ -525,7 +525,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         holes.set(o, h);
       }
       const w = el.offsetWidth, ht = el.offsetHeight;
-      h.visible = o.visible && w > 0 && ht > 0;
+      h.visible = o.visible && w > 0 && ht > 0 && el.dataset.away !== "1"; // a faded card leaves no white hole
       if (h.visible) h.matrix.multiplyMatrices(unscale, o.matrixWorld).multiply(size.makeScale(w, ht, 1));
     });
   };
