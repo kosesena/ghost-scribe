@@ -469,6 +469,18 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
           scene.add(plate);
           drawerGlow.set(`R${String(i).padStart(2, "0")}`, plate);
         }
+        for (const [id] of drawerGlow) {
+          // Every drawer can be opened from the Rule Room (Sena, 4 Dec: "why does only R01 work?").
+          const hit = document.createElement("button");
+          hit.type = "button";
+          hit.className = "room-drawer-hit";
+          hit.setAttribute("aria-label", `Open rule ${id}`);
+          hit.style.display = "none";
+          hit.addEventListener("pointerdown", (e) => e.stopPropagation());
+          hit.addEventListener("click", () => { navRule = id; syncDrawers(); });
+          host.appendChild(hit);
+          drawerHits.push({ id, hit });
+        }
         syncDrawers();
         scene.remove(codedLobby);
         crowd.retarget(m.anchors);
@@ -663,6 +675,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   scene.add(ruleLight);
   let warnedRules = new Set<string>();
   let tourRule: string | null = null;
+  const drawerHits: { id: string; hit: HTMLButtonElement }[] = [];
   let navRule: string | null = null; // the Rooms menu opens one example drawer in the Rule Room
   const syncDrawers = () => {
     for (const [id, m] of drawerGlow) m.visible = warnedRules.has(id) || tourRule === id || navRule === id;
@@ -689,7 +702,8 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     if (ruleCardFor === rule.id) return;
     ruleCardFor = rule.id;
     const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-    const side = (t: string) => esc(t === "nsaid" ? "NSAIDs (ibuprofen, naproxen…)" : t === "ssri" ? "SSRIs" : t.charAt(0).toUpperCase() + t.slice(1));
+    const NAMES: Record<string, string> = { nsaid: "NSAIDs (ibuprofen, naproxen…)", ssri: "SSRIs", maoi: "MAOIs", ace_inhibitor: "ACE inhibitors", nitrate: "Nitrates", opioid: "Opioids", benzodiazepine: "Benzodiazepines", beta_blocker: "Beta blockers" };
+    const side = (t: string) => esc(NAMES[t] ?? t.charAt(0).toUpperCase() + t.slice(1));
     ruleCard.innerHTML = `<div class="rc-top"><span class="rc-id">${esc(rule.id)}</span><span class="rc-sev rc-${rule.severity}">${rule.severity === "high" ? "HIGH" : "MODERATE"}</span></div>`
       + `<div class="rc-pair">${side(rule.a)} <span>+</span> ${side(rule.b)}</div>`
       + `<div class="rc-risk">${esc(rule.risk)}</div>`
@@ -1026,6 +1040,22 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     const navOn = tourAt < 0 && indoors() && !!villaBox;
     roomNav.style.display = navOn ? "" : "none";
     story.style.display = tagsOn && roomAt === "Reception" ? "" : "none";
+    if (host.parentElement) host.parentElement.dataset.room = navOn ? roomAt : "";
+    const hitsOn = navOn && roomAt === "Rule Room" && !path && shotName === "lobby";
+    const hr = host.getBoundingClientRect();
+    for (const { id, hit } of drawerHits) {
+      const plate = drawerGlow.get(id)!;
+      if (!hitsOn) { hit.style.display = "none"; continue; }
+      const p = plate.userData.baseX as number;
+      projected.set(p, plate.position.y + 0.23, plate.position.z - 0.33).project(camera);
+      const x0 = ((projected.x + 1) / 2) * hr.width, y0 = ((1 - projected.y) / 2) * hr.height, z0 = projected.z;
+      projected.set(p, plate.position.y - 0.23, plate.position.z + 0.33).project(camera);
+      const x1 = ((projected.x + 1) / 2) * hr.width, y1 = ((1 - projected.y) / 2) * hr.height;
+      if (z0 > 1 || projected.z > 1) { hit.style.display = "none"; continue; }
+      hit.style.display = "";
+      hit.dataset.on = navRule === id ? "1" : "0";
+      Object.assign(hit.style, { left: `${Math.min(x0, x1)}px`, top: `${Math.min(y0, y1)}px`, width: `${Math.abs(x1 - x0)}px`, height: `${Math.abs(y1 - y0)}px` });
+    }
     if (navOn) for (const b of roomNav.children) (b as HTMLElement).dataset.on = b.textContent === roomAt ? "1" : "0";
     const showStair = tourAt < 0 && indoors() && !!villaBox && !path && moveDone(move, now);
     if (showStair) {
