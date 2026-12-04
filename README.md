@@ -2,6 +2,8 @@
 
 **Live demo:** https://ghost-scribe-clinic.vercel.app (recorded visits, no microphone, no key)
 
+**Demo video (3 min):** https://youtu.be/S3l3o5Qw768
+
 A Halloween clinic day in Ghost Town. Kiro, the clinic's ghost, checks the patient in at reception. During the visit a scribe listens to the doctor and the patient and fills in the chart as they talk. A rule table in code warns about dangerous medicine combinations and allergies at once, while the patient is still in the room. When the visit ends, a SOAP note is ready and the doctor signs it.
 
 **Synthetic data only.** Every patient, ID card and visit in this repository is made up. There is no real patient data, name, number or audio anywhere.
