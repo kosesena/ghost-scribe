@@ -61,6 +61,17 @@ const LINES: Record<Exclude<Step, "welcome">, { text: string; voice: string }> =
 };
 
 /** The sentence that contains character `reach` of `text`, cut at `reach`. */
+/** The words of the sentence that holds word `at`, and the index of its first word. */
+function sentenceWords(all: string[], at: number): { words: string[]; first: number } {
+  let first = 0;
+  for (let i = 0; i < all.length; i++) {
+    const end = /[.!?]$/.test(all[i]!) && !/^\d+\.\d+$/.test(all[i]!);
+    if (i >= at && end) return { words: all.slice(first, i + 1), first };
+    if (end) first = i + 1;
+  }
+  return { words: all.slice(first), first };
+}
+
 // Sources for the opening: CDC, Adverse Drug Events (about 1.3 million ED visits a year); Budnitz et al.,
 // NEJM 2011;365:2002-12 (warfarin in 33.3% of emergency hospitalizations for adverse drug events, age 65+).
 function sentenceAt(text: string, reach: number): string {
@@ -84,12 +95,22 @@ function useTypewriter(text: string, reduced: boolean): [string, boolean, () => 
   return [text.slice(0, n), n >= text.length, () => setN(text.length)];
 }
 
-function useVoice(name: string | undefined, onLevel?: (level: number) => void): { playing: boolean; progress: number } {
+function useVoice(name: string | undefined, onLevel?: (level: number) => void): { playing: boolean; progress: number; ms: number; words: [number, number][] | null } {
   const levelRef = useRef(onLevel);
   levelRef.current = onLevel;
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [ms, setMs] = useState(0);
+  const [words, setWords] = useState<[number, number][] | null>(null);
+  // Word timings from the voice's own transcript (scripts/kiro-words.py), so the word lit on screen is the one heard.
+  useEffect(() => {
+    setWords(null);
+    if (!name || typeof fetch === "undefined") return;
+    let live = true;
+    fetch(`/voice/kiro/${name}.words.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j?.words) setWords(j.words); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [name]);
   useEffect(() => {
     audio.current?.pause();
     setPlaying(false);
@@ -99,6 +120,10 @@ function useVoice(name: string | undefined, onLevel?: (level: number) => void): 
     setProgress(0);
     a.addEventListener?.("playing", () => setPlaying(true));
     a.addEventListener?.("timeupdate", () => { if (a.duration > 0) setProgress(a.currentTime / a.duration); });
+    let clock = 0;
+    const follow = () => { setMs(a.currentTime * 1000); clock = requestAnimationFrame(follow); };
+    a.addEventListener?.("playing", () => { cancelAnimationFrame(clock); clock = requestAnimationFrame(follow); });
+    for (const ev of ["ended", "pause", "error"]) a.addEventListener?.(ev, () => cancelAnimationFrame(clock));
     // Loudness for the mouth (Sena: "we should see and feel that Kiro is really talking"): an analyser on the
     // voice, read every frame while it plays. Without Web Audio the mouth falls back to a speaking rhythm.
     let raf = 0;
@@ -135,6 +160,7 @@ function useVoice(name: string | undefined, onLevel?: (level: number) => void): 
     }
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(clock);
       try {
         a.pause();
       } catch {
@@ -142,7 +168,7 @@ function useVoice(name: string | undefined, onLevel?: (level: number) => void): 
       }
     };
   }, [name]);
-  return { playing, progress };
+  return { playing, progress, ms, words };
 }
 
 export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMeetPatients, onTour, startAt = "hello", reducedMotion, onTalking, onGesture, onLevel }: Props) {
@@ -161,8 +187,17 @@ export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMe
   const progress = voice.playing ? voice.progress : shown.length / Math.max(1, line.text.length);
   // One sentence at a time (Sena, 4 Dec: "not the whole text, one by one"): the words follow the voice
   // when it plays, else the typing; only the sentence being said is on screen.
-  const reach = voice.playing ? Math.max(1, Math.round(voice.progress * line.text.length)) : shown.length;
-  const said = sentenceAt(line.text, reach);
+  // Karaoke (Sena, 4 Dec: "the word Kiro says turns yellow"): the sentence being said is on screen whole,
+  // the word being heard is lit, from the voice's word timings; without them, from the typing.
+  const all = line.text.split(/\s+/).filter(Boolean);
+  let at: number;
+  if (voice.playing && voice.words?.length) {
+    let k = 0;
+    while (k + 1 < voice.words.length && voice.words[k + 1]![0] <= voice.ms) k++;
+    at = Math.min(all.length - 1, Math.round((k * (all.length - 1)) / Math.max(1, voice.words.length - 1)));
+  } else if (voice.playing) at = Math.min(all.length - 1, Math.floor(voice.progress * all.length));
+  else at = done ? all.length : shown.split(/\s+/).filter(Boolean).length - 1;
+  const { words: sentence, first } = sentenceWords(all, Math.min(at, all.length - 1));
   const fired = useRef<{ text: string; n: number }>({ text: "", n: 0 });
   const gestureRef = useRef(onGesture);
   gestureRef.current = onGesture;
@@ -218,7 +253,11 @@ export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMe
     <div className="kiro-dialogue" role="dialog" aria-label="Kiro at reception">
       <div className="kiro-dialogue-name">Kiro</div>
       <p className="kiro-dialogue-line" role="status" aria-live="polite" onClick={skip}>
-        <span aria-hidden="true">{said}</span>
+        <span aria-hidden="true">
+          {sentence.map((w, i) => (
+            <span key={first + i} className={first + i < at ? "said" : first + i === at ? "now" : "next"}>{w} </span>
+          ))}
+        </span>
         <span className="kiro-sr">{line.text}</span>
         {!done && <span className="kiro-caret" aria-hidden="true" />}
       </p>

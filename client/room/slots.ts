@@ -251,6 +251,7 @@ export const ROOM_CSS = `
 .kiro-dialogue{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);z-index:4;width:min(820px,92%);padding:0;background:none;border:0;color:#fff;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.85),0 0 24px rgba(0,0,0,.6)}
 .kiro-dialogue-name{display:inline-block;margin-bottom:4px;color:#d9ccff;font:700 12px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
 .kiro-dialogue-line{margin:0;font-size:18px;line-height:1.45;font-weight:500;cursor:pointer}
+.kiro-dialogue-line .said{color:#fff}.kiro-dialogue-line .now{color:#ffd23f}.kiro-dialogue-line .next{color:rgba(255,255,255,.62)}
 .kiro-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .kiro-caret{display:inline-block;width:9px;height:18px;margin-left:3px;vertical-align:-2px;background:#a78bfa;animation:kiro-blink .8s steps(1) infinite}
 @keyframes kiro-blink{50%{opacity:0}}
