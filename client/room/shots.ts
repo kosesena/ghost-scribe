@@ -24,8 +24,11 @@ export interface Pose {
 export const LOBBY_OFFSET_X = -30; // far from the room, so a 360 orbit never sees it
 /** Front edge (z) of the coded exam room; the villa's exam_slot is aligned to it (props.ts: back wall -2.35, depth 5). */
 export const VILLA_EXAM_FRONT_Z = 2.65;
-/** Villa world z for a Blender y in villa.blend (glTF: z = -y), once aligned: VILLA_Z(12) is the exam room front. */
-export const VILLA_Z = (blenderY: number) => VILLA_EXAM_FRONT_Z + 12 - blenderY; // exam_slot is at Blender y 12
+/** Villa world z for a Blender y in villa.blend (glTF: z = -y), once aligned: VILLA_Z(7) is the exam room front. */
+export const VILLA_Z = (blenderY: number) => VILLA_EXAM_FRONT_Z + 7 - blenderY; // exam_slot is at Blender (-6.5, 7)
+/** The exam room sits left of the hall (Sena, 4 Dec): villa world x = Blender x + 6.5 once aligned. */
+export const VILLA_DX = 6.5;
+export const VILLA_X = (blenderX: number) => blenderX + VILLA_DX;
 /** Vertical field of view in degrees. Narrow, so the room reads as a diorama. */
 export const CAMERA_FOV = 30;
 /** Vertical field of view inside the villa reception, where the visitor looks round in place. */
@@ -39,13 +42,13 @@ export const MOVE_SECONDS = 0.9;
 export const SHOTS: Record<PoseName, Pose> = {
   // Pulled back so the slat wall, desk, planters and bench all fit at 1280x720; the card floats closer to the camera.
   // Reception inside the villa: just inside the front door, looking at the desk and the slat wall.
-  lobby: { position: { x: 3.0, y: 1.9, z: VILLA_Z(0.3) }, target: { x: -1.1, y: 1.2, z: VILLA_Z(3.3) } },
+  lobby: { position: { x: VILLA_X(3.0), y: 1.9, z: VILLA_Z(0.3) }, target: { x: VILLA_X(-1.1), y: 1.2, z: VILLA_Z(3.3) } },
   // Outside: from beyond the garden gate, the whole villa, garden, ambulance and the vet next door.
-  outside: { position: { x: 6, y: 8, z: VILLA_Z(-22) }, target: { x: 0, y: 1.8, z: VILLA_Z(2) } },
+  outside: { position: { x: VILLA_X(6), y: 8, z: VILLA_Z(-22) }, target: { x: VILLA_X(0), y: 1.8, z: VILLA_Z(2) } },
   // Overview (Sena: "I need to see everything"): high above the site, roofs lifted, every room in view.
-  overview: { position: { x: 6, y: 34, z: VILLA_Z(-16) }, target: { x: 0, y: 0, z: VILLA_Z(5) } },
+  overview: { position: { x: VILLA_X(6), y: 34, z: VILLA_Z(-16) }, target: { x: VILLA_X(0), y: 0, z: VILLA_Z(5) } },
   // Just inside the door, in the middle of the 7 m wide hall, so the visitor can turn all the way round.
-  enter: { position: { x: 0.6, y: 1.65, z: VILLA_Z(1.6) }, target: { x: -2.2, y: 1.3, z: VILLA_Z(3.6) } },
+  enter: { position: { x: VILLA_X(0.6), y: 1.65, z: VILLA_Z(1.6) }, target: { x: VILLA_X(-2.2), y: 1.3, z: VILLA_Z(3.6) } },
   live: { position: { x: 0, y: 2.4, z: 5.0 }, target: { x: 0, y: 1.4, z: -1 } },
   // Wide arrival: the whole room, ceiling lights to floor, while the visit starts; the camera moves in to `live`
   // when the first warning fires, so the warning card is read up close (scene.ts, wideUntilWarn).

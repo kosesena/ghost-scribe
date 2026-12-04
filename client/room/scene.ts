@@ -18,7 +18,7 @@ import { createPanels3D } from "./panels3d";
 import type { PanelSlots } from "./slots";
 import type { RoomViewModel, ShotName } from "./viewModel";
 import { BACK_WALL_Z, CSS_SCALE, fovFor } from "./layout";
-import { CAMERA_FOV, INDOOR_FOV, VILLA_Z, SHOTS, holdAt, moveDone, poseAt, startMove, type CameraMove, type CameraView, type Pose, type Approach } from "./shots";
+import { CAMERA_FOV, INDOOR_FOV, VILLA_DX, VILLA_X, VILLA_Z, SHOTS, holdAt, moveDone, poseAt, startMove, type CameraMove, type CameraView, type Pose, type Approach } from "./shots";
 
 export type WaitingPatientId = "p1" | "p2" | "p3";
 
@@ -197,13 +197,14 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   const crowdDriver = createCrowdDriver(scene, crowd);
   crowdDriver.sync();
   const halloween = buildHalloween(); // Halloween clinic day: pumpkins, lights, lanterns, bats, sweets
+  halloween.group.position.x = VILLA_DX; // built in villa (Blender) x
   scene.add(halloween.group);
-  scene.add(buildAmbulanceGlass());
+  scene.add(buildAmbulanceGlass().translateX(VILLA_DX));
   // Pool sound (Sena: "when we go to the pool, with the camera too, the water should be heard"): a quiet
   // water loop whose volume follows the camera's distance to the pool (villa.blend centre x -6.5, y -9.0),
   // full within 3 m and silent beyond 12 m. Browsers only allow sound after a click or key, so it starts on
   // the first one; it pauses with the render loop and stops on dispose.
-  const poolAt = new THREE.Vector3(-6.5, 0.6, VILLA_Z(-8.1)); // the water blade on the pool's house side
+  const poolAt = new THREE.Vector3(VILLA_X(-6.5), 0.6, VILLA_Z(-8.1)); // the water blade on the pool's house side
   const poolSound = typeof Audio === "undefined" ? undefined : new Audio("/audio/pool.mp3");
   if (poolSound) { poolSound.loop = true; poolSound.volume = 0; }
   let poolArmed = false;
@@ -272,7 +273,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     const f = crowdPerson(w.look);
     poseCrowdPerson(f, w.seated, false, 0);
     const fig = f.group;
-    fig.position.set(w.at[0], 0, VILLA_Z(w.at[1]));
+    fig.position.set(VILLA_X(w.at[0]), 0, VILLA_Z(w.at[1]));
     fig.rotation.y = -Math.PI / 2; // facing the hall
     fig.visible = false;
     scene.add(fig);
@@ -377,11 +378,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
               run = [];
             };
             for (let bx = -10.2; bx <= 10.2; bx += STEP) {
-              ray.set(new THREE.Vector3(bx, 3.0, VILLA_Z(by)), up);
+              ray.set(new THREE.Vector3(VILLA_X(bx), 3.0, VILLA_Z(by)), up);
               ray.far = 0.8;
               let hit: THREE.Intersection | undefined = ray.intersectObject(roof, true)[0];
               if (hit) { // an interior wall right under the ceiling breaks the strip, so none runs through a wall
-                down.set(new THREE.Vector3(bx, hit.point.y - 0.02, VILLA_Z(by)), DOWN);
+                down.set(new THREE.Vector3(VILLA_X(bx), hit.point.y - 0.02, VILLA_Z(by)), DOWN);
                 down.far = 0.6;
                 if (down.intersectObject(m.group, true).some((h) => !isUnder(h.object, roof))) hit = undefined;
               }
@@ -499,7 +500,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     const c = camera.position;
     // Inside the villa the exam room's walls are also the building's walls: cut them away only while the
     // camera is inside the villa's ground floor (x -10..10, back wall to front door, below the roof).
-    const inVilla = !villaGroup || (Math.abs(c.x) < 10 && c.z > BACK_WALL_Z && c.z < VILLA_Z(0) && c.y < 3.6);
+    const inVilla = !villaGroup || (Math.abs(c.x - VILLA_DX) < 10 && c.z > BACK_WALL_Z && c.z < VILLA_Z(0) && c.y < 3.6);
     const hidden = { back: inVilla && c.z < BACK_WALL_Z, left: inVilla && c.x < -WALL_X, right: inVilla && c.x > WALL_X };
     for (const { mesh, side } of sides) mesh.visible = !hidden[side];
     if (wallPanel) (wallPanel as THREE.Object3D).visible = !hidden.back;
@@ -604,15 +605,17 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   // one line; the camera follows. Nothing advances by itself: every stop waits for Next (or End tour).
   type Stop = { say: string; kiro: [number, number, number]; legs: () => [Pose, number][]; outside?: boolean; demoRule?: string };
   const P = (px: number, py: number, pz: number, tx: number, ty: number, tz: number): Pose => ({ position: { x: px, y: py, z: pz }, target: { x: tx, y: ty, z: tz } });
+  /** P in villa (Blender) x. */
+  const PV = (px: number, py: number, pz: number, tx: number, ty: number, tz: number): Pose => P(VILLA_X(px), py, pz, VILLA_X(tx), ty, tz);
   const toGround = (): [Pose, number][] => (floorY > 1 ? stairsDownLegs() : []);
-  const vetPoint = new THREE.Vector3(18, 0, VILLA_Z(-2));
+  const vetPoint = new THREE.Vector3(VILLA_X(18), 0, VILLA_Z(-2));
   const greeterHome = new THREE.Vector3();
   const TOUR: Stop[] = [
     { say: "Welcome. I'm Kiro. I check you in from your ID, so nobody queues at a desk.", kiro: [-2.4, 0, VILLA_Z(2.6)], legs: () => [...toGround(), [SHOTS.enter, 1.2]] },
-    { say: "Exam Room 1. Dr. Nord listens to you; I write the note and flag risky medicine pairs from a rule table.", kiro: [0.9, 0, VILLA_Z(9.6)], legs: () => [...toGround(), [P(1.4, EYE, VILLA_Z(5.2), 0, 1.4, VILLA_Z(12)), 1.6]] },
-    { say: "The Rule Room. Each drawer is one rule of our medicine table, R01 to R20. When a warning shows up in the exam room, the drawer of the rule that fired lights up here. No guessing, no black box: you can always point at the rule.", kiro: [5.0, 0, VILLA_Z(4.7)], demoRule: "R05",
-      legs: () => [...toGround(), [P(1.4, EYE, VILLA_Z(3.5), 6, EYE, VILLA_Z(3.4)), 1], [P(4.2, EYE, VILLA_Z(3.4), 9.4, 1.3, VILLA_Z(2.6)), 1], [P(4.4, EYE, VILLA_Z(2.6), 9.4, 1.3, VILLA_Z(2.55)), 1]] },
-    { say: "And next door, Ghost Vet. Pets deserve the same care, so they get the same scribe.", kiro: [9, 0, VILLA_Z(-4)], outside: true, legs: () => [...toGround(), [P(0, EYE, VILLA_Z(1.4), 0, EYE, VILLA_Z(-4)), 1.0], [P(0.3, EYE, VILLA_Z(-13), 0, EYE, VILLA_Z(-20)), 1.8], [P(9, EYE, VILLA_Z(-17.5), 24, EYE, VILLA_Z(-12)), 1.6], [vetView(), 1.6]] },
+    { say: "Exam Room 1. Dr. Nord listens to you; I write the note and flag risky medicine pairs from a rule table.", kiro: [-2.3, 0, VILLA_Z(6.2)], legs: () => [...toGround(), [PV(0.5, EYE, VILLA_Z(2.6), -6.5, 1.4, VILLA_Z(9.5)), 1.6]] },
+    { say: "The Rule Room. Each drawer is one rule of our medicine table, R01 to R20. When a warning shows up in the exam room, the drawer of the rule that fired lights up here. No guessing, no black box: you can always point at the rule.", kiro: [5.0, 0, VILLA_Z(11.2)], demoRule: "R05",
+      legs: () => [...toGround(), [PV(1.4, EYE, VILLA_Z(10), 6, EYE, VILLA_Z(9.9)), 1], [PV(4.2, EYE, VILLA_Z(9.9), 9.4, 1.3, VILLA_Z(9.1)), 1], [PV(4.4, EYE, VILLA_Z(9.1), 9.4, 1.3, VILLA_Z(9.05)), 1]] },
+    { say: "And next door, Ghost Vet. Pets deserve the same care, so they get the same scribe.", kiro: [9, 0, VILLA_Z(-4)], outside: true, legs: () => [...toGround(), [PV(0, EYE, VILLA_Z(1.4), 0, EYE, VILLA_Z(-4)), 1.0], [PV(0.3, EYE, VILLA_Z(-13), 0, EYE, VILLA_Z(-20)), 1.8], [PV(9, EYE, VILLA_Z(-17.5), 24, EYE, VILLA_Z(-12)), 1.6], [vetView(), 1.6]] },
   ];
   // The vet stop: out through the gate, along the pavement and up to the vet's front garden next door.
   const vetView = (): Pose => P(vetPoint.x - 7, 3.0, vetPoint.z + 13, vetPoint.x, 1.8, vetPoint.z);
@@ -674,9 +677,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       syncDrawers();
       // The exam room is seen from its doorway with the front wall lifted (Sena, 4 Dec: "we picked the exam
       // room and it only shows a door"): Dr. Nord at the desk, and one button to start the story visit.
-      glide(label === "Exam room" ? [...toGround(), [P(0, EYE, VILLA_Z(9.0), 0, 1.4, VILLA_Z(15)), 1.3], [SHOTS.live, 1.1]]
+      glide(label === "Exam room" ? [...toGround(), [PV(0.5, EYE, VILLA_Z(2.6), -6.5, 1.4, VILLA_Z(9.5)), 1.3], [SHOTS.live, 1.1]]
         // Rule Room from its front corner, looking across the room at the drawers (Sena: "it feels low and cramped").
-        : label === "Rule Room" ? [...toGround(), [P(1.4, EYE, VILLA_Z(3.5), 6, EYE, VILLA_Z(3.4)), 1], [P(3.95, 1.8, VILLA_Z(0.45), 9.4, 1.45, VILLA_Z(3.1)), 1.2]]
+        : label === "Rule Room" ? [...toGround(), [PV(1.4, EYE, VILLA_Z(10), 6, EYE, VILLA_Z(9.9)), 1], [PV(3.95, 1.8, VILLA_Z(6.95), 9.4, 1.45, VILLA_Z(9.6)), 1.2]]
         : st.legs());
       floorY = st.kiro[1] > 1 ? UP : 0;
     });
@@ -763,7 +766,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     glide(st.legs());
     floorY = st.kiro[1] > 1 ? UP : 0;
     outsideView = !!st.outside;
-    kiroTo.set(st.kiro[0], st.kiro[1], st.kiro[2]);
+    kiroTo.set(VILLA_X(st.kiro[0]), st.kiro[1], st.kiro[2]);
     tourRule = st.demoRule ?? null; // the tour lights one drawer as an example
     syncDrawers();
     if (st.outside) { const v = vetView().position; kiroTo.set(v.x, 0, v.z).lerp(vetPoint, 0.55).setY(0); }
@@ -1146,11 +1149,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       if (reduced) continue;
       if (gh.job === "garden") {
         const [px, py] = PLANTS[gh.leg % PLANTS.length]!;
-        const goal = new THREE.Vector3(px + 0.8, 0, VILLA_Z(py) + 0.6);
+        const goal = new THREE.Vector3(VILLA_X(px) + 0.8, 0, VILLA_Z(py) + 0.6);
         const d = goal.clone().sub(gh.g.position).setY(0);
         if (gh.wait > 0) {
           gh.wait -= dt;
-          gh.g.rotation.y = Math.atan2(px - gh.g.position.x, VILLA_Z(py) - gh.g.position.z);
+          gh.g.rotation.y = Math.atan2(VILLA_X(px) - gh.g.position.x, VILLA_Z(py) - gh.g.position.z);
           gh.g.rotation.x = 0.18 * Math.sin(Math.min(1, (3.5 - gh.wait) / 0.4) * Math.PI / 2); // leans over the plant
           if (gh.wait <= 0) { gh.leg++; gh.g.rotation.x = 0; }
         } else if (d.length() < 0.08) gh.wait = 3.5;
@@ -1341,7 +1344,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     },
     lookAtPatients() {
       if (!indoors()) return;
-      glide([[P(-0.2, EYE, VILLA_Z(2.3), 2.8, 1.1, VILLA_Z(2.4)), 1]]);
+      glide([[PV(-0.2, EYE, VILLA_Z(2.3), 2.8, 1.1, VILLA_Z(2.4)), 1]]);
     },
     startTour() {
       if (tourAt < 0 && greeterHome.lengthSq() > 0) showStop(0);

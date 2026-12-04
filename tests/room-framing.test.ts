@@ -160,12 +160,12 @@ describe("live shot framing (Req 11.4)", () => {
   it("frames the villa reception: slat wall and desk fit at 1280x720", () => {
     const O = LOBBY_OFFSET_X;
     void O;
-    // Reception in the villa (villa.blend, Blender y -> world z = 14.65 - y): desk at x -2.25, slats at x -3.38.
+    // Reception in the villa (villa.blend, Blender y -> world z = 9.65 - y, x + 6.5): desk at x -2.25, slats at x -3.38.
     const pts: Array<[string, number, number, number]> = [
-      ["slat wall middle", -3.38, 1.4, 14.65 - 2.6],
-      ["slat wall far top", -3.38, 2.6, 14.65 - 4.0],
-      ["desk near top", -2.25, 1.1, 14.65 - 1.3],
-      ["desk far top", -2.25, 1.1, 14.65 - 3.9],
+      ["slat wall middle", -3.38 + 6.5, 1.4, 9.65 - 2.6],
+      ["slat wall far top", -3.38 + 6.5, 2.6, 9.65 - 4.0],
+      ["desk near top", -2.25 + 6.5, 1.1, 9.65 - 1.3],
+      ["desk far top", -2.25 + 6.5, 1.1, 9.65 - 3.9],
     ];
     const out = pts.filter(([, x, y, z]) => {
       const p = project(SHOTS.lobby, { x, y, z });
@@ -186,7 +186,7 @@ describe("live shot framing (Req 11.4)", () => {
       expect(p.y).toBeLessThanOrEqual(REF_VIEWPORT.h);
     }
     // The desk's centre front stays visible beside the card.
-    const desk = project(SHOTS.lobby, { x: -2.25, y: 1.1, z: 14.65 - 2.6 });
+    const desk = project(SHOTS.lobby, { x: -2.25 + 6.5, y: 1.1, z: 9.65 - 2.6 });
     const cx = corners.map((p) => p.x), cy = corners.map((p) => p.y);
     const covered = desk.x > Math.min(...cx) && desk.x < Math.max(...cx) && desk.y > Math.min(...cy) && desk.y < Math.max(...cy);
     expect(covered).toBe(false);

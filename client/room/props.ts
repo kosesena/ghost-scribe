@@ -246,9 +246,7 @@ export function buildRoom(): { group: THREE.Group; anchors: RoomAnchors } {
   part(g, box(0.1, H, dz0 - zBack, 0.01), wall, W / 2 + 0.05, H / 2, (zBack + dz0) / 2);
   part(g, box(0.1, H, zFront - dz1, 0.01), wall, W / 2 + 0.05, H / 2, (dz1 + zFront) / 2);
   part(g, box(0.1, H - DOOR.height, DOOR.width, 0.01), wall, W / 2 + 0.05, (H + DOOR.height) / 2, DOOR.centerZ);
-  // A warm corridor behind the doorway so the opening reads as a door, not a hole.
-  part(g, box(0.05, DOOR.height + 0.4, DOOR.width + 1.2, 0.01), material("matte", 0xd9cdbb), W / 2 + 1.2, DOOR.height / 2, DOOR.centerZ);
-  part(g, box(1.2, 0.05, DOOR.width + 1.2, 0.01), material("satin", COLORS.floor), W / 2 + 0.6, -0.02, DOOR.centerZ);
+  // The doorway opens straight into the hall (Sena, 4 Dec: the exam room sits left of the hall).
   // Door casing in light wood.
   const casing = material("satin", COLORS.wood);
   for (const z of [dz0 - 0.04, dz1 + 0.04]) part(g, box(0.06, DOOR.height + 0.06, 0.08, 0.01), casing, W / 2 - 0.01, (DOOR.height + 0.06) / 2, z);
