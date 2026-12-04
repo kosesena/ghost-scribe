@@ -48,7 +48,7 @@ export const SHOTS: Record<PoseName, Pose> = {
   // Overview (Sena: "I need to see everything"): high above the site, roofs lifted, every room in view.
   overview: { position: { x: VILLA_X(6), y: 34, z: VILLA_Z(-16) }, target: { x: VILLA_X(0), y: 0, z: VILLA_Z(5) } },
   // Just inside the door, in the middle of the 7 m wide hall, so the visitor can turn all the way round.
-  enter: { position: { x: VILLA_X(0.6), y: 1.65, z: VILLA_Z(1.6) }, target: { x: VILLA_X(-2.2), y: 1.3, z: VILLA_Z(3.6) } },
+  enter: { position: { x: VILLA_X(0.6), y: 1.65, z: VILLA_Z(1.6) }, target: { x: VILLA_X(-0.2), y: 1.3, z: VILLA_Z(6.2) } }, // Kiro's desk on the left, the waiting patients across the hall
   live: { position: { x: 0, y: 2.4, z: 5.0 }, target: { x: 0, y: 1.4, z: -1 } },
   // Wide arrival: the whole room, ceiling lights to floor, while the visit starts; the camera moves in to `live`
   // when the first warning fires, so the warning card is read up close (scene.ts, wideUntilWarn).

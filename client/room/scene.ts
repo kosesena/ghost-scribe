@@ -262,11 +262,11 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
   // The demo visits wait in the reception as people (Sena, 26 Nov: "the scenarios should meet us when we
   // visit the clinic"): three patients stand in front of Kiro's desk, each with a name card. Clicking one
   // checks them in with their synthetic ID card and starts their recorded visit.
-  // Two sit in the reception armchairs (villa.blend, x 2.45-3.35, facing the hall), the third stands by them.
+  // Two sit in the armchairs against the hall's back wall, facing the door (Sena, 4 Dec: "seat the patients across there"), the third stands by them.
   const WAITING: { id: WaitingPatientId; name: string; why: string; at: [number, number]; seated: boolean; look: Parameters<typeof person>[0] }[] = [
-    { id: "p1", name: "Maria Lindqvist", why: "Headache and fever", at: [2.85, 1.4], seated: true, look: { top: 0xb9a3d6, trousers: 0x3e4b5e, hair: 0xb8b4ad, hairStyle: "bun" } },
-    { id: "p2", name: "Tomas Okafor", why: "Sore throat", at: [2.55, 3.75], seated: false, look: { top: 0x2f7d74, trousers: 0x2e3440, hair: 0x1b1512, hairStyle: "short" } },
-    { id: "p3", name: "Priya Nandakumar", why: "Knee pain", at: [2.85, 2.6], seated: true, look: { top: 0xd9a441, trousers: 0x2e3a4f, hair: 0x1f1512, hairStyle: "long" } },
+    { id: "p1", name: "Maria Lindqvist", why: "Headache and fever", at: [1.05, 11.385], seated: true, look: { top: 0xb9a3d6, trousers: 0x3e4b5e, hair: 0xb8b4ad, hairStyle: "bun" } },
+    { id: "p2", name: "Tomas Okafor", why: "Sore throat", at: [2.35, 11.1], seated: false, look: { top: 0x2f7d74, trousers: 0x2e3440, hair: 0x1b1512, hairStyle: "short" } },
+    { id: "p3", name: "Priya Nandakumar", why: "Knee pain", at: [-1.05, 11.385], seated: true, look: { top: 0xd9a441, trousers: 0x2e3a4f, hair: 0x1f1512, hairStyle: "long" } },
   ];
   const waiting: { id: WaitingPatientId; fig: THREE.Group; tag: HTMLButtonElement; head: number }[] = [];
   for (const w of WAITING) {
@@ -274,7 +274,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     poseCrowdPerson(f, w.seated, false, 0);
     const fig = f.group;
     fig.position.set(VILLA_X(w.at[0]), 0, VILLA_Z(w.at[1]));
-    fig.rotation.y = -Math.PI / 2; // facing the hall
+    fig.rotation.y = 0; // facing the front door and the reception
     fig.visible = false;
     scene.add(fig);
     const tag = document.createElement("button");
@@ -1344,7 +1344,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     },
     lookAtPatients() {
       if (!indoors()) return;
-      glide([[PV(-0.2, EYE, VILLA_Z(2.3), 2.8, 1.1, VILLA_Z(2.4)), 1]]);
+      glide([[PV(0, EYE, VILLA_Z(5.5), 0, 1.1, VILLA_Z(11.3)), 1]]);
     },
     startTour() {
       if (tourAt < 0 && greeterHome.lengthSq() > 0) showStop(0);
