@@ -49,7 +49,7 @@ const cuesFor = (text: string) =>
 type Step = "hello" | "menu" | "patients" | "cards" | "welcome";
 
 const LINES: Record<Exclude<Step, "welcome">, { text: string; voice: string }> = {
-  hello: { text: "Happy Halloween, and welcome to Ghost Scribe Clinic! It's clinic day in Ghost Town. I'm Kiro. I check you in, and our scribe listens while you see the doctor, so nobody here has to type.", voice: "hello" },
+  hello: { text: "Happy Halloween, and welcome to Ghost Scribe Clinic! I'm Kiro. Our goal: the doctor looks at the patient, not at a keyboard, and a dangerous pair of medicines never slips through. So nobody types here. Our scribe listens and writes the chart and the note. The AI only writes; a table of twenty fixed rules, each with an FDA source, decides the warnings. Pick one of the waiting patients and watch it happen.", voice: "hello" },
   menu: { text: "What would you like to do?", voice: "menu" },
   patients: { text: "Three patients are waiting. Pick one and I'll check them in.", voice: "patients" },
   cards: { text: "Hold an ID card up to me. Any of these will do.", voice: "cards" },

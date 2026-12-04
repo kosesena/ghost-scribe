@@ -1057,7 +1057,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     }
     const navOn = tourAt < 0 && indoors() && !!villaBox;
     roomNav.style.display = navOn ? "" : "none";
-    story.style.display = tagsOn && roomAt === "Reception" ? "" : "none";
+    story.style.display = "none"; // Kiro says this in the welcome line instead (Sena, 4 Dec: "text everywhere")
     if (host.parentElement) host.parentElement.dataset.room = navOn ? roomAt : "";
     const hitsOn = navOn && roomAt === "Rule Room" && !path && shotName === "lobby";
     const hr = host.getBoundingClientRect();
