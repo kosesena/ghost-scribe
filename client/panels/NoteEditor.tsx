@@ -98,8 +98,8 @@ export function NoteEditor({
       )}
       {signError && <p role="alert">{signError}</p>}
       {onSign && (
-        <button type="button" disabled={!canSign} onClick={onSign}>
-          {signed ? "Signed" : signing ? "Saving…" : "Sign note"}
+        <button type="button" className={signed ? "note-signed" : undefined} disabled={!canSign} onClick={onSign}>
+          {signed ? <><span aria-hidden="true">✓ </span>Signed</> : signing ? "Saving…" : "Sign note"}
         </button>
       )}
       {signed && note && note.addenda.length > 0 && (
@@ -114,7 +114,7 @@ export function NoteEditor({
       )}
       {signed && onAddAddendum && (
         <div>
-          <textarea aria-label="Addendum text" value={addendum} rows={2} style={{ width: "100%", font: "inherit" }} onChange={(e) => setAddendum(e.target.value)} />
+          <textarea className="note-addendum" aria-label="Addendum text" placeholder="Write an addendum to the signed note…" value={addendum} rows={2} style={{ width: "100%", font: "inherit" }} onChange={(e) => setAddendum(e.target.value)} />
           <button
             type="button"
             disabled={addendum.trim() === ""}

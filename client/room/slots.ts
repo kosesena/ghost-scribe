@@ -186,6 +186,9 @@ export const ROOM_CSS = `
 .room-note h3{font-size:.62em!important;letter-spacing:.2em;text-transform:uppercase;color:#6b6780;margin:18px 0 6px;padding-bottom:4px;border-bottom:1px solid rgba(31,29,38,.12);font-weight:700}
 .room-note textarea{border:0!important;background:transparent!important;resize:none;padding:2px 4px!important;margin:0!important;line-height:1.35;color:#1f1d26;border-radius:4px;min-height:0!important;field-sizing:content}
 .room-note textarea:focus{outline:2px solid rgba(14,107,99,.45);background:#fff!important}
+.room-note textarea.note-addendum{display:block;box-sizing:border-box;border:1px solid #cfc9bf!important;background:#fff!important;padding:6px 10px!important;margin:10px 0 6px!important;min-height:2.8em!important;border-radius:8px}
+.room-panel button:disabled{opacity:.45;cursor:default}
+.room-panel button.note-signed:disabled{opacity:1;background:#e3f4ee;border-color:#9fd5c4;color:#0f6b5c;font-weight:600}
 .room-note p{font-size:.7em;color:#6b6780}
 .room-door-button{position:absolute;left:0;top:0;z-index:3;padding:10px 20px 10px 34px;border:1px solid rgba(255,255,255,0.7);border-radius:999px;background:linear-gradient(135deg,rgba(124,92,214,0.92),rgba(31,122,110,0.92));color:#fff;font:600 15px/1 system-ui,sans-serif;letter-spacing:0.02em;cursor:pointer;box-shadow:0 8px 24px rgba(40,30,80,0.35);white-space:nowrap}
 .room-door-button::before{content:"";position:absolute;left:14px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,0.8);animation:room-door-pulse 1.6s ease-out infinite}
