@@ -248,14 +248,14 @@ export const ROOM_CSS = `
 .room-patient-tag:focus-visible{outline:3px solid #7c5cd6;outline-offset:2px}
 /* In the room the waiting patients are the demo picker, so the list leaves the greeting (Sena). */
 .room-lobby-overlay .panel-demo{display:none}
-.kiro-dialogue{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);z-index:4;width:min(760px,92%);padding:22px 26px 18px;border-radius:22px;background:linear-gradient(160deg,rgba(28,22,48,.9),rgba(44,30,78,.88));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(167,139,250,.45);box-shadow:0 18px 50px rgba(20,10,40,.45),0 0 0 1px rgba(255,255,255,.04) inset;color:#f3efff;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif}
-.kiro-dialogue-name{position:absolute;top:-14px;left:24px;padding:4px 14px;border-radius:999px;background:linear-gradient(135deg,#a78bfa,#7c5cd6);color:#fff;font:700 12px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;box-shadow:0 0 18px rgba(167,139,250,.7)}
-.kiro-dialogue-line{margin:4px 0 0;font-size:20px;line-height:1.45;min-height:58px;cursor:pointer}
+.kiro-dialogue{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);z-index:4;width:min(820px,92%);padding:0;background:none;border:0;color:#fff;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.85),0 0 24px rgba(0,0,0,.6)}
+.kiro-dialogue-name{display:inline-block;margin-bottom:4px;color:#d9ccff;font:700 12px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.kiro-dialogue-line{margin:0;font-size:18px;line-height:1.45;font-weight:500;cursor:pointer}
 .kiro-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .kiro-caret{display:inline-block;width:9px;height:18px;margin-left:3px;vertical-align:-2px;background:#a78bfa;animation:kiro-blink .8s steps(1) infinite}
 @keyframes kiro-blink{50%{opacity:0}}
-.kiro-dialogue-choices{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
-.kiro-dialogue-choices button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px;border-radius:12px;border:1px solid rgba(167,139,250,.28);background:rgba(255,255,255,.06);color:#f3efff;font:500 15px "Avenir Next","Helvetica Neue",system-ui,sans-serif;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.kiro-dialogue-choices{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.kiro-dialogue-choices button{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 14px;border-radius:999px;border:1px solid rgba(167,139,250,.5);background:rgba(28,22,48,.72);color:#f3efff;font:500 14px "Avenir Next","Helvetica Neue",system-ui,sans-serif;text-shadow:none;cursor:pointer;transition:background .15s,border-color .15s}
 .kiro-dialogue-choices button:hover,.kiro-dialogue-choices button:focus-visible{background:rgba(167,139,250,.22);border-color:#a78bfa;transform:translateX(4px);outline:none}
 .kiro-dialogue-choices kbd{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:rgba(167,139,250,.3);color:#fff;font:700 12px system-ui,sans-serif}
 @media (prefers-reduced-motion: reduce){.kiro-caret{animation:none}.kiro-dialogue-choices button{transition:none}}

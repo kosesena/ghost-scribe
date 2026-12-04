@@ -31,7 +31,7 @@ interface Props {
 /** One audio context for the page, made on the first line Kiro speaks (after a click, so it may play). */
 let audioCtx: AudioContext | undefined;
 
-export type KiroGesture = "open" | "self" | "point" | "palm";
+export type KiroGesture = "open" | "self" | "point" | "palm" | "exam" | "rules" | "patients";
 /** Words that carry a gesture; each fires when the voice (or the typing) reaches them. */
 const CUES: { re: RegExp; g: KiroGesture }[] = [
   { re: /\bwelcome\b/i, g: "open" },
@@ -39,6 +39,11 @@ const CUES: { re: RegExp; g: KiroGesture }[] = [
   { re: /patients are waiting|Pick one/i, g: "point" },
   { re: /ID card/i, g: "palm" },
   { re: /choose the patient/i, g: "point" },
+  // Camera cues (Sena, 4 Dec: "let Kiro tell about the rooms and the camera move in"): the welcome line
+  // looks into the exam room, then the Rule Room, then back at the waiting patients.
+  { re: /the doctor looks/i, g: "exam" },
+  { re: /table of twenty/i, g: "rules" },
+  { re: /Pick one of the waiting/i, g: "patients" },
 ];
 const cuesFor = (text: string) =>
   CUES.flatMap(({ re, g }) => {
@@ -55,12 +60,23 @@ const LINES: Record<Exclude<Step, "welcome">, { text: string; voice: string }> =
   cards: { text: "Hold an ID card up to me. Any of these will do.", voice: "cards" },
 };
 
+/** The sentence that contains character `reach` of `text`, cut at `reach`. */
+function sentenceAt(text: string, reach: number): string {
+  const parts = text.match(/[^.!?]+[.!?]*\s*/g) ?? [text];
+  let start = 0;
+  for (const p of parts) {
+    if (reach <= start + p.length) return p.slice(0, reach - start).trimEnd();
+    start += p.length;
+  }
+  return parts[parts.length - 1]!.trim();
+}
+
 function useTypewriter(text: string, reduced: boolean): [string, boolean, () => void] {
   const [n, setN] = useState(reduced ? text.length : 0);
   useEffect(() => {
     if (reduced) return setN(text.length);
     setN(0);
-    const t = setInterval(() => setN((i) => (i >= text.length ? i : i + 2)), 22);
+    const t = setInterval(() => setN((i) => (i >= text.length ? i : i + 1)), 55); // about the pace of speech
     return () => clearInterval(t);
   }, [text, reduced]);
   return [text.slice(0, n), n >= text.length, () => setN(text.length)];
@@ -141,6 +157,10 @@ export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMe
   const talking = voice.playing || !done;
   // Gestures on cue: the voice's progress when it plays, else how far the typing has got.
   const progress = voice.playing ? voice.progress : shown.length / Math.max(1, line.text.length);
+  // One sentence at a time (Sena, 4 Dec: "not the whole text, one by one"): the words follow the voice
+  // when it plays, else the typing; only the sentence being said is on screen.
+  const reach = voice.playing ? Math.max(1, Math.round(voice.progress * line.text.length)) : shown.length;
+  const said = sentenceAt(line.text, reach);
   const fired = useRef<{ text: string; n: number }>({ text: "", n: 0 });
   const gestureRef = useRef(onGesture);
   gestureRef.current = onGesture;
@@ -196,7 +216,7 @@ export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMe
     <div className="kiro-dialogue" role="dialog" aria-label="Kiro at reception">
       <div className="kiro-dialogue-name">Kiro</div>
       <p className="kiro-dialogue-line" role="status" aria-live="polite" onClick={skip}>
-        <span aria-hidden="true">{shown}</span>
+        <span aria-hidden="true">{said}</span>
         <span className="kiro-sr">{line.text}</span>
         {!done && <span className="kiro-caret" aria-hidden="true" />}
       </p>

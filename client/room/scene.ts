@@ -58,7 +58,7 @@ export interface RoomScene {
   /** Kiro is speaking a line (a small nod and lifted arms). */
   setKiroTalking?(talking: boolean): void;
   /** A gesture on a cue word: open arms, a hand to its chest, pointing, a raised palm. */
-  kiroGesture?(gesture: "open" | "self" | "point" | "palm"): void;
+  kiroGesture?(gesture: "open" | "self" | "point" | "palm" | "exam" | "rules" | "patients"): void;
   /** Loudness of Kiro's voice, 0 to 1: the mouth opens and the body squashes with it. */
   setKiroLevel?(level: number): void;
   dispose(): void;
@@ -1045,16 +1045,26 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     ruleLight.intensity += ((focusPlate ? 6 : 0) - ruleLight.intensity) * 0.1;
     const showWaiting = shotName === "lobby" && !!villaBox && !!opts.onPatientChosen;
     const tagsOn = showWaiting && tourAt < 0 && indoors() && floorY < 1 && !path && moveDone(move, now);
+    // Name cards side by side, never on top of each other (Sena, 4 Dec): cards that would overlap are
+    // pushed apart along x, and the row stays centred over the patients.
+    const placed: { w: (typeof waiting)[number]; x: number; y: number; half: number }[] = [];
+    const r = host.getBoundingClientRect();
     for (const w of waiting) {
       w.fig.visible = showWaiting;
-
       if (!tagsOn) { w.tag.style.display = "none"; continue; }
       projected.copy(w.fig.position).setY(w.head).project(camera);
-      const r = host.getBoundingClientRect();
       const on = projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.95;
       w.tag.style.display = on ? "" : "none";
-      if (on) w.tag.style.transform = `translate(${((projected.x + 1) / 2) * r.width}px, ${((1 - projected.y) / 2) * r.height}px) translate(-50%, -100%)`;
+      if (on) placed.push({ w, x: ((projected.x + 1) / 2) * r.width, y: ((1 - projected.y) / 2) * r.height, half: (w.tag.offsetWidth || 160) / 2 });
     }
+    placed.sort((p, q) => p.x - q.x);
+    const before = placed.reduce((t, p) => t + p.x, 0);
+    for (let i = 1; i < placed.length; i++) {
+      const min = placed[i - 1]!.x + placed[i - 1]!.half + placed[i]!.half + 8;
+      if (placed[i]!.x < min) placed[i]!.x = min;
+    }
+    const shift = placed.length ? (before - placed.reduce((t, p) => t + p.x, 0)) / placed.length : 0;
+    for (const p of placed) p.w.tag.style.transform = `translate(${p.x + shift}px, ${p.y}px) translate(-50%, -100%)`;
     const navOn = tourAt < 0 && indoors() && !!villaBox;
     roomNav.style.display = navOn ? "" : "none";
     story.style.display = "none"; // Kiro says this in the welcome line instead (Sena, 4 Dec: "text everywhere")
@@ -1336,6 +1346,12 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       kiroLevelAt = nowSec();
     },
     kiroGesture(g) {
+      if (g === "exam" || g === "rules" || g === "patients") {
+        if (!indoors() || tourAt >= 0) return;
+        // Look in through each room's door while Kiro names it, then back at the waiting patients.
+        glide([[g === "exam" ? PV(-3.7, EYE, VILLA_Z(8.3), -8.2, 1.2, VILLA_Z(10.6)) : g === "rules" ? PV(3.0, EYE, VILLA_Z(10), 9.4, 1.45, VILLA_Z(9.25)) : SHOTS.enter, 1.6]]);
+        return;
+      }
       kiroGestureNow = { g, t: nowSec() };
     },
     setNight(on: boolean) {
