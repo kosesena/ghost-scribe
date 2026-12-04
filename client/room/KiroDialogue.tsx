@@ -54,13 +54,36 @@ const cuesFor = (text: string) =>
 type Step = "hello" | "menu" | "patients" | "cards" | "welcome";
 
 const LINES: Record<Exclude<Step, "welcome">, { text: string; voice: string }> = {
-  hello: { text: "Happy Halloween, and welcome to Ghost Scribe Clinic! I'm Kiro. In the US, medicine side effects send about 1.3 million people to the emergency room every year. When older adults are admitted for one, about one in three cases involves warfarin, a blood thinner. Our goal: the doctor looks at the patient, not at a keyboard, and a risky pair of medicines never slips through. Our scribe listens and writes the chart and the note. The AI only writes; a table of twenty fixed rules, each with an FDA source, decides the warnings. Pick one of the waiting patients and watch it happen.", voice: "hello" },
+  hello: { text: "Happy Halloween, and welcome to Ghost Scribe Clinic! I'm Kiro, the AI coding agent from AWS. I helped build this clinic, and today I'm its assistant. In the US, medicine side effects send about 1.3 million people to the emergency room every year. When older adults are admitted for one, about one in three cases involves warfarin, a blood thinner. So we built Ghost Scribe. It listens to the visit and writes the chart and the note, so the doctor looks at the patient, not at a keyboard. And it catches risky medicine pairs: the AI only writes, while a table of twenty fixed rules, each with an FDA source, decides every warning. Pick one of the waiting patients and watch it happen.", voice: "hello" },
   menu: { text: "What would you like to do?", voice: "menu" },
   patients: { text: "Three patients are waiting. Pick one and I'll check them in.", voice: "patients" },
   cards: { text: "Hold an ID card up to me. Any of these will do.", voice: "cards" },
 };
 
 /** The sentence that contains character `reach` of `text`, cut at `reach`. */
+/** When each word on screen starts in the voice (ms). The transcript can split words differently from the
+ * line ("GhostScribe", "20" for "twenty"), so the two are lined up by their letters, not by word count. */
+function wordStarts(all: string[], times: [number, number][], heard: string[] | null): number[] {
+  if (!heard || heard.length !== times.length) {
+    if (times.length === all.length) return times.map((t) => t[0]);
+    return all.map((_, i) => times[Math.round((i * (times.length - 1)) / Math.max(1, all.length - 1))]![0]);
+  }
+  const norm = (w: string) => Math.max(1, w.toLowerCase().replace(/[^a-z0-9]/g, "").length);
+  const hc: number[] = [];
+  let H = 0;
+  for (const w of heard) { hc.push(H); H += norm(w); }
+  const dc: number[] = [];
+  let D = 0;
+  for (const w of all) { dc.push(D); D += norm(w); }
+  return dc.map((c) => {
+    const pos = (c * H) / D;
+    let j = 0;
+    while (j + 1 < hc.length && hc[j + 1]! <= pos + 0.01) j++;
+    const [a, b] = times[j]!;
+    return a + Math.min(1, (pos - hc[j]!) / norm(heard[j]!)) * (b - a);
+  });
+}
+
 /** The words of the sentence that holds word `at`, and the index of its first word. */
 function sentenceWords(all: string[], at: number): { words: string[]; first: number } {
   let first = 0;
@@ -95,7 +118,7 @@ function useTypewriter(text: string, reduced: boolean): [string, boolean, () => 
   return [text.slice(0, n), n >= text.length, () => setN(text.length)];
 }
 
-function useVoice(name: string | undefined, onLevel?: (level: number) => void): { playing: boolean; progress: number; ms: number; words: [number, number][] | null } {
+function useVoice(name: string | undefined, onLevel?: (level: number) => void): { playing: boolean; progress: number; ms: number; words: [number, number][] | null; heard: string[] | null } {
   const levelRef = useRef(onLevel);
   levelRef.current = onLevel;
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -103,12 +126,13 @@ function useVoice(name: string | undefined, onLevel?: (level: number) => void): 
   const [progress, setProgress] = useState(0);
   const [ms, setMs] = useState(0);
   const [words, setWords] = useState<[number, number][] | null>(null);
+  const [heard, setHeard] = useState<string[] | null>(null);
   // Word timings from the voice's own transcript (scripts/kiro-words.py), so the word lit on screen is the one heard.
   useEffect(() => {
     setWords(null);
     if (!name || typeof fetch === "undefined") return;
     let live = true;
-    fetch(`/voice/kiro/${name}.words.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j?.words) setWords(j.words); }).catch(() => undefined);
+    fetch(`/voice/kiro/${name}.words.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j?.words) { setWords(j.words); setHeard(Array.isArray(j.text) ? j.text : null); } }).catch(() => undefined);
     return () => { live = false; };
   }, [name]);
   useEffect(() => {
@@ -168,7 +192,7 @@ function useVoice(name: string | undefined, onLevel?: (level: number) => void): 
       }
     };
   }, [name]);
-  return { playing, progress, ms, words };
+  return { playing, progress, ms, words, heard };
 }
 
 export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMeetPatients, onTour, startAt = "hello", reducedMotion, onTalking, onGesture, onLevel }: Props) {
@@ -192,9 +216,9 @@ export function KiroDialogue({ checkIn, onBeginLive, onBeginChosen, chosen, onMe
   const all = line.text.split(/\s+/).filter(Boolean);
   let at: number;
   if (voice.playing && voice.words?.length) {
-    let k = 0;
-    while (k + 1 < voice.words.length && voice.words[k + 1]![0] <= voice.ms) k++;
-    at = Math.min(all.length - 1, Math.round((k * (all.length - 1)) / Math.max(1, voice.words.length - 1)));
+    const starts = wordStarts(all, voice.words, voice.heard);
+    at = 0;
+    while (at + 1 < starts.length && starts[at + 1]! <= voice.ms) at++;
   } else if (voice.playing) at = Math.min(all.length - 1, Math.floor(voice.progress * all.length));
   else at = done ? all.length : shown.split(/\s+/).filter(Boolean).length - 1;
   const { words: sentence, first } = sentenceWords(all, Math.min(at, all.length - 1));

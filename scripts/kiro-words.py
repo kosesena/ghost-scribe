@@ -3,7 +3,7 @@
     python3 scripts/kiro-words.py [--force]
 
 Transcribes each client/public/voice/kiro/<name>.mp3 once with AssemblyAI and writes <name>.words.json:
-{"words": [[start_ms, end_ms], ...]}. The text on screen stays the line from the code; only the timing
+{"words": [[start_ms, end_ms], ...], "text": [heard word, ...]}. The text on screen stays the line from the code; only the timing
 comes from the transcript. Needs ASSEMBLYAI_API_KEY in .env.local (read, never printed).
 """
 import json
@@ -41,7 +41,7 @@ def main() -> None:
             job = call(k, f"https://api.assemblyai.com/v2/transcript/{job['id']}")
         if job["status"] == "error":
             sys.exit(f"{mp3.name}: {job.get('error')}")
-        out.write_text(json.dumps({"words": [[w["start"], w["end"]] for w in job["words"]]}))
+        out.write_text(json.dumps({"words": [[w["start"], w["end"]] for w in job["words"]], "text": [w["text"] for w in job["words"]]}))
         print(f"{out.relative_to(ROOT)}: {len(job['words'])} words")
 
 

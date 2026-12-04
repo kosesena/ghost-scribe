@@ -680,6 +680,12 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
         void fetch(`/voice/kiro/room-${label.split(" ")[0]!.toLowerCase()}.words.json`).then((r) => (r.ok ? r.json() : null)).then((j: { words?: [number, number][] } | null) => { if (roomVoice === want && j?.words) roomWords = j.words; }).catch(() => undefined);
       }
       navRule = label === "Rule Room" ? "R01" : null; // the rule of our story: warfarin with an NSAID
+      // Kiro goes with you and stands in the picture while it explains the room (Sena, 4 Dec).
+      if (greeterHome.lengthSq() > 0) {
+        if (label === "Rule Room") kiroTo.set(VILLA_X(8.75), 0, VILLA_Z(6.9));
+        else if (label === "Exam room") kiroTo.set(2.0, 0, -0.4);
+        else kiroTo.copy(greeterHome);
+      }
       syncDrawers();
       // The exam room is seen from its doorway with the front wall lifted (Sena, 4 Dec: "we picked the exam
       // room and it only shows a door"): Dr. Nord at the desk, and one button to start the story visit.
@@ -1067,7 +1073,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
       projected.copy(w.fig.position).setY(w.head).project(camera);
       const on = projected.z < 1 && Math.abs(projected.x) < 0.95 && Math.abs(projected.y) < 0.95;
       w.tag.style.display = on ? "" : "none";
-      if (on) placed.push({ w, x: ((projected.x + 1) / 2) * r.width, y: ((1 - projected.y) / 2) * r.height, half: (w.tag.offsetWidth || 160) / 2 });
+      if (on) placed.push({ w, x: ((projected.x + 1) / 2) * r.width, y: ((1 - projected.y) / 2) * r.height, half: (w.tag.offsetWidth || 110) / 2 });
     }
     placed.sort((p, q) => p.x - q.x);
     const before = placed.reduce((t, p) => t + p.x, 0);
@@ -1154,7 +1160,7 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     }
     if (greeterHome.lengthSq() > 0) greeter.position.lerp(kiroTo, reduced ? 1 : 0.05);
     glowMat.emissiveIntensity = reduced ? 0.55 : 0.4 + 0.3 * (0.5 + 0.5 * Math.sin(now * 3.2));
-    const showTour = tourAt < 0 && indoors() && floorY < 1 && !path && moveDone(move, now) && greeterHome.lengthSq() > 0;
+    const showTour = !kiroLine && tourAt < 0 && indoors() && floorY < 1 && !path && moveDone(move, now) && greeterHome.lengthSq() > 0;
     if (showTour) {
       projected.copy(greeter.position).setY(greeter.position.y + 2.6).project(camera);
       const r = host.getBoundingClientRect();
@@ -1372,6 +1378,9 @@ export function start(host: HTMLElement, opts: SceneOptions): RoomScene {
     },
     setKiroTalking(on: boolean) {
       kiroTalking = on;
+      // Kiro is in the picture while it talks (Sena, 4 Dec): from the desk it floats to the front left of
+      // the hall, between the camera and the waiting patients, and stays there for the conversation.
+      if (on && tourAt < 0 && roomAt === "Reception" && shotName === "lobby" && greeterHome.lengthSq() > 0) kiroTo.set(VILLA_X(-0.95), 0, VILLA_Z(4.4));
     },
     setKiroLevel(level: number) {
       kiroLevel = level;

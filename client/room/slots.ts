@@ -233,9 +233,9 @@ export const ROOM_CSS = `
 .room-lobby-overlay .panel-demo label:has(input:focus-visible){outline:3px solid #7c5cd6;outline-offset:2px}
 .room-lobby-overlay .panel-demo input[type=radio]{position:absolute;opacity:0;width:1px;height:1px;margin:0}
 .room-lobby-overlay .panel-demo button{background:none!important;border:0!important;box-shadow:none!important;padding:6px 2px!important;margin-top:4px;color:#5b4a8f!important;font:500 13px system-ui,sans-serif!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.room-patient-tag{position:absolute;left:0;top:0;z-index:3;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 22px rgba(40,30,80,.2);cursor:pointer;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;white-space:nowrap;transition:transform .15s}
-.room-patient-tag b{font-size:14px;font-weight:600;color:#2b2140}
-.room-patient-tag span{font-size:11px;letter-spacing:.06em;color:#7c5cd6;text-transform:uppercase}
+.room-patient-tag{position:absolute;left:0;top:0;z-index:3;display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 6px;border:0;background:none;cursor:pointer;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 10px rgba(0,0,0,.45);transition:transform .15s}
+.room-patient-tag b{font-size:12.5px;font-weight:700;color:#fff}
+.room-patient-tag span{font-size:9.5px;letter-spacing:.08em;color:#fff;font-weight:600;text-transform:uppercase}
 .room-drawer-hit{position:absolute;z-index:2;padding:0;border:2px solid transparent;border-radius:6px;background:transparent;cursor:pointer}.room-drawer-hit:hover{border-color:rgba(255,196,107,.9);background:rgba(255,196,107,.12)}.room-drawer-hit:focus-visible{outline:3px solid #ffc46b}
 .room-view[data-room="Exam room"] .kiro-dialogue,.room-view[data-room="Rule Room"] .kiro-dialogue{display:none}
 .room-exam-start{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 26px;border-radius:16px;border:0;background:rgba(20,28,46,.9);color:#fff;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.25)}.room-exam-start b{font-size:13px;font-weight:500;color:#9fb3d9;letter-spacing:.04em}.room-exam-start span{padding:8px 18px;border-radius:999px;background:#0f6b5c;font-size:16px;font-weight:600}.room-exam-start:hover span{background:#138571}
@@ -243,8 +243,8 @@ export const ROOM_CSS = `
 .room-curtain{inset:0!important;left:0!important;bottom:0!important;display:flex!important;align-items:center;justify-content:center;border-radius:0!important;background:radial-gradient(circle at 50% 45%,#2b1a4a,#120c22)!important;color:#ffd27a!important;font:600 20px "Avenir Next","Helvetica Neue",system-ui,sans-serif!important;letter-spacing:.04em;z-index:6!important}
 .note-origin{margin:2px 0 8px;font-size:12.5px;line-height:1.4;color:#7a6a52;font-style:italic}
 .room-story{position:absolute;left:18px;top:120px;z-index:3;max-width:330px;padding:14px 18px;border-radius:14px;background:rgba(20,28,46,.86);color:#fff;font-family:"Avenir Next","Helvetica Neue",system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.25);pointer-events:none}.room-story small{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#9fb3d9}.room-story p{margin:5px 0 8px;font-size:13.5px;line-height:1.45}.room-story b{display:block;font-size:14px;line-height:1.4;color:#ffd27a}.room-story ol{margin:8px 0 0;padding-left:20px;font-size:13px;line-height:1.6}
-.room-patient-tag i{margin-top:5px;padding:3px 10px;border-radius:999px;background:#0f6b5c;color:#fff;font-style:normal;font-size:11.5px;font-weight:600;letter-spacing:.02em}
-.room-patient-tag:hover{box-shadow:0 10px 26px rgba(80,50,160,.35);border-color:#7c5cd6}
+.room-patient-tag i{margin-top:3px;padding:2px 8px;border-radius:999px;background:#0f6b5c;color:#fff;font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.02em;text-shadow:none}
+.room-patient-tag:hover{filter:brightness(1.12)}
 .room-patient-tag:focus-visible{outline:3px solid #7c5cd6;outline-offset:2px}
 /* In the room the waiting patients are the demo picker, so the list leaves the greeting (Sena). */
 .room-lobby-overlay .panel-demo{display:none}
