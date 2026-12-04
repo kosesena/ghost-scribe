@@ -202,7 +202,9 @@ export function createPanels3D(cssScene: THREE.Scene, gl: THREE.Scene, anchors: 
       camera.getWorldPosition(camPos);
       camera.getWorldDirection(camDir);
       for (const [o, el] of [[warningObj, warning], [doctorBubble.obj, doctorBubble.el], [patientBubble.obj, patientBubble.el]] as const) {
-        o.getWorldPosition(cardPos);
+        // The CSS scene is scaled to CSS pixels (CSS_SCALE); back to metres before comparing with the camera,
+        // or every card reads as "looked away from" and stays invisible (found 4 Dec: the warning never showed).
+        o.getWorldPosition(cardPos).divideScalar(cssScene.scale.x || 1);
         const to = cardPos.sub(camPos);
         const d = to.length();
         const facing = d > 0 ? to.dot(camDir) / d : 1;
