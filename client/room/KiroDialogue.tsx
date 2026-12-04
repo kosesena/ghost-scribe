@@ -54,15 +54,17 @@ const cuesFor = (text: string) =>
 type Step = "hello" | "menu" | "patients" | "cards" | "welcome";
 
 const LINES: Record<Exclude<Step, "welcome">, { text: string; voice: string }> = {
-  hello: { text: "Happy Halloween, and welcome to Ghost Scribe Clinic! I'm Kiro. Our goal: the doctor looks at the patient, not at a keyboard, and a dangerous pair of medicines never slips through. So nobody types here. Our scribe listens and writes the chart and the note. The AI only writes; a table of twenty fixed rules, each with an FDA source, decides the warnings. Pick one of the waiting patients and watch it happen.", voice: "hello" },
+  hello: { text: "Happy Halloween, and welcome to Ghost Scribe Clinic! I'm Kiro. In the US, medicine side effects send about 1.3 million people to the emergency room every year. When older adults are admitted for one, about one in three cases involves warfarin, a blood thinner. Our goal: the doctor looks at the patient, not at a keyboard, and a risky pair of medicines never slips through. Our scribe listens and writes the chart and the note. The AI only writes; a table of twenty fixed rules, each with an FDA source, decides the warnings. Pick one of the waiting patients and watch it happen.", voice: "hello" },
   menu: { text: "What would you like to do?", voice: "menu" },
   patients: { text: "Three patients are waiting. Pick one and I'll check them in.", voice: "patients" },
   cards: { text: "Hold an ID card up to me. Any of these will do.", voice: "cards" },
 };
 
 /** The sentence that contains character `reach` of `text`, cut at `reach`. */
+// Sources for the opening: CDC, Adverse Drug Events (about 1.3 million ED visits a year); Budnitz et al.,
+// NEJM 2011;365:2002-12 (warfarin in 33.3% of emergency hospitalizations for adverse drug events, age 65+).
 function sentenceAt(text: string, reach: number): string {
-  const parts = text.match(/[^.!?]+[.!?]*\s*/g) ?? [text];
+  const parts = text.match(/.+?(?:[.!?]+(?:\s+|$)|$)/g) ?? [text];
   let start = 0;
   for (const p of parts) {
     if (reach <= start + p.length) return p.slice(0, reach - start).trimEnd();
